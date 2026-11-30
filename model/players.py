@@ -1,0 +1,254 @@
+"""Two captains for the simulator: a careless one and a careful one.
+
+Both see the world only through `news.py`, as the player does: prices and job
+boards as old as they are far away. Neither reads the live world, except at
+the port the ship is in, where the news is fresh anyway.
+
+They choose from `Game.legal()`, the list Sable will choose from too.
+"""
+
+import heapq
+import random
+
+from . import places as P
+from . import game as G
+from . import news as N
+
+DIRS = ((0, -1), (0, 1), (-1, 0), (1, 0))
+
+
+def route(g, to, avoid_danger=True):
+    """(first sector to fly to, fuel the whole way costs), or (None, 0) if here."""
+    if g.ship == to:
+        return None, 0
+    danger = set()
+    if avoid_danger:
+        rep = N.report(g, "patrol")
+        if rep:
+            danger = {(x, y) for x in range(P.W) for y in range(P.H)
+                      if G.dist((x, y), rep[0]) <= 1}
+    # Dijkstra: weight is fuel, plus a toll for the Choir's hull and the patrol.
+    best = {g.ship: 0}
+    first = {g.ship: None}
+    fuel = {g.ship: 0}
+    q = [(0, 0, g.ship)]
+    n = 0
+    while q:
+        w, _, s = heapq.heappop(q)
+        if s == to:
+            return first[s], fuel[s]
+        if w > best[s]:
+            continue
+        for dx, dy in DIRS:
+            t = (s[0] + dx, s[1] + dy)
+            if not (0 <= t[0] < P.W and 0 <= t[1] < P.H):
+                continue
+            f = G.CHOIR_FUEL if t in P.CHOIR else 1
+            cost = 4 * f + (24 if t in P.CHOIR else 0) + (1 if t in danger and t != to else 0)
+            if w + cost < best.get(t, 1 << 30):
+                best[t] = w + cost
+                first[t] = t if s == g.ship else first[s]
+                fuel[t] = fuel[s] + f
+                n += 1
+                heapq.heappush(q, (w + cost, n, t))
+    return None, 0
+
+
+def port_pos(i):
+    return P.PORTS[i][1]
+
+
+class Careless:
+    """Picks a port at random, flies straight at it, and does whatever it
+    feels like when it gets there. Never checks the fuel."""
+
+    name = "careless"
+
+    def __init__(self, seed):
+        self.r = random.Random(seed * 7919 + 1)
+        self.target = None
+
+    def choose(self, g):
+        acts = g.legal()
+        port = g.port_here()
+        if port is not None and (self.target is None or port == self.target):
+            here = [a for a in acts if a[0] not in ("fly", "wait")]
+            if here and self.r.random() < 0.6:
+                return self.r.choice(here)
+            self.target = self.r.randrange(P.N_PORTS)
+        if self.target is None:
+            self.target = self.r.randrange(P.N_PORTS)
+        to = G.step_toward(g.ship, port_pos(self.target))
+        if ("fly", to) in acts:
+            return ("fly", to)
+        flies = [a for a in acts if a[0] == "fly"]
+        return self.r.choice(flies) if flies else ("wait",)
+
+
+class Careful:
+    """Trades on the best margin it knows of, keeps fuel for the trip, takes
+    a job when it pays, and pays the loan down whenever it is at the Counting
+    House. Heads home in time to pay it all by the last turn.
+
+    It decides afresh every turn from what it knows, so it has no plan to
+    go stale."""
+
+    name = "careful"
+    KEEP = 40          # credit kept back for fuel and repairs
+    WORK = 360         # kept back when paying early: a full hold and its fuel
+    MAX_JOBS = 2
+
+    def __init__(self, seed):
+        pass
+
+    def choose(self, g):
+        port = g.port_here()
+        target = self.target(g)
+        if port is not None:
+            a = self.at_port(g, port, target)
+            if a:
+                return a
+        if target is None or target[0] == port:
+            return ("wait",)
+        step, need = route(g, port_pos(target[0]))
+        if g.fuel < need:
+            # Short of fuel: fly the straight way if that is enough.
+            straight = G.dist(g.ship, port_pos(target[0]))
+            step = G.step_toward(g.ship, port_pos(target[0]))
+            if g.fuel < straight or g.fly_cost(step) > g.fuel:
+                return ("wait",)
+        return ("fly", step)
+
+    def turns_left(self, g):
+        return G.LOAN_TURNS - g.turn
+
+    def home_fuel(self, g):
+        return route(g, port_pos(P.COUNTING_HOUSE))[1]
+
+    def must_go_home(self, g):
+        return self.turns_left(g) <= self.home_fuel(g) + 4
+
+    def at_port(self, g, port, target):
+        acts = g.legal()
+        has = {a[0]: a for a in acts}
+        if "deliver" in has:
+            return has["deliver"]
+        if "sellnews" in has and any(g.news_value(s, t, port) for s, t in g.news if s != port):
+            return has["sellnews"]
+        for gd in range(P.N_GOODS):
+            if g.goods[gd] and g.price(port, gd):
+                if (target is None or target[0] == port or target[1] != "sell"
+                        or self.must_go_home(g) or port == P.COUNTING_HOUSE):
+                    return ("sell", gd, g.goods[gd])
+        if port == P.COUNTING_HOUSE and "pay" in has:
+            spare = g.credit if g.credit >= g.owed or self.must_go_home(g) else g.credit - self.WORK
+            if spare > 0:
+                return ("pay", min(spare, g.owed))
+        if g.hull < 8 and "repair" in has and g.credit > self.KEEP + 4 * G.REPAIR_PRICE:
+            return ("repair", min(G.HULL_MAX - g.hull, (g.credit - self.KEEP) // G.REPAIR_PRICE))
+        # Fuel for where we are going next, with some spare.
+        need = route(g, port_pos(target[0]))[1] + 3 if target and target[0] != port else 8
+        if g.fuel < need and "refuel" in has:
+            want = min(G.FUEL_MAX, need + 6) - g.fuel
+            return ("refuel", max(1, min(has["refuel"][1], want)))
+        if self.must_go_home(g):
+            return None
+        if "take" in has and len(g.cargo_jobs) < self.MAX_JOBS:
+            job = g.jobs[port]
+            d = max(G.dist(g.ship, port_pos(job.dest)), route(g, port_pos(job.dest))[1])
+            run = self.best_run(g)
+            if (g.turn + d + 1 <= job.due and g.turn + d + 1 < G.LOAN_TURNS
+                    and job.pay * 4 // (d + 2) >= (run[0] * 2 // 3 if run else 0)):
+                return has["take"]
+        if target and target[0] == port and target[1] == "buy":
+            gd = target[2]
+            p = g.price(port, gd)
+            n = min(g.room(), (g.credit - self.KEEP) // p)
+            if n > 0:
+                return ("buy", gd, n)
+        return None
+
+    def sell_value(self, g, i):
+        return sum(g.goods[gd] * N.known_price(g, i, gd)[0] for gd in range(P.N_GOODS))
+
+    def sell_target(self, g):
+        """The buyer that pays best for the trip, as far as we know. Here,
+        if no other port beats this one by more than the fuel and the turns."""
+        here = g.port_here()
+        floor = self.sell_value(g, here) if here is not None else 0
+        best, choice = 0, (here, "sell", None) if floor else None
+        for i in range(P.N_PORTS):
+            d = G.dist(g.ship, port_pos(i))
+            if i == here:
+                continue
+            gain = self.sell_value(g, i) - floor - G.FUEL_PRICE * d - 10 * d
+            rate = gain * 4 // (d + 1)
+            if gain > 0 and rate > best:
+                best, choice = rate, (i, "sell", None)
+        return choice
+
+    def target(self, g):
+        """(port, why, good): where to go next and what for.
+
+        Home if time is short or the purse covers the loan. Otherwise every
+        choice is scored in credits a turn (times 4), and the best wins:
+        delivering a job aboard, selling the goods aboard, a trade run if the
+        hold is free of goods, and paying down the loan once the spare credit
+        is worth the trip."""
+        if g.owed and (self.must_go_home(g) or g.credit - self.KEEP >= g.owed):
+            return (P.COUNTING_HOUSE, "pay", None)
+        cands = []
+        for j in g.cargo_jobs:
+            d = max(G.dist(g.ship, port_pos(j.dest)), route(g, port_pos(j.dest))[1])
+            if g.turn + d <= j.due:
+                cands.append((j.pay * 4 // (d + 1), (j.dest, "deliver", None)))
+        if any(g.goods):
+            sell = self.sell_target(g)
+            if sell:
+                d = G.dist(g.ship, port_pos(sell[0]))
+                cands.append((self.sell_value(g, sell[0]) * 4 // (d + 1), sell))
+        else:
+            run = self.best_run(g)
+            if run:
+                cands.append(run)
+        if not cands:
+            return None
+        return max(cands, key=lambda c: c[0])[1]
+
+    def best_run(self, g):
+        """The best trade run known: (rate, (port to buy at, "buy", good))."""
+        here = g.ship
+        ch = port_pos(P.COUNTING_HOUSE)
+        best = None
+        cash = g.credit - self.KEEP
+        for gd, a in sorted(P.SELLS):
+            pa, _ = N.known_price(g, a, gd)
+            if not pa or cash < pa:
+                continue
+            units = min(g.room(), cash // pa)
+            for b in range(P.N_PORTS):
+                pb, _ = N.known_price(g, b, gd)
+                if pb <= pa:
+                    continue
+                d1, d2 = G.dist(here, port_pos(a)), G.dist(port_pos(a), port_pos(b))
+                if g.turn + d1 + d2 + 2 + G.dist(port_pos(b), ch) >= G.LOAN_TURNS:
+                    continue
+                profit = units * (pb - pa) - G.FUEL_PRICE * (d1 + d2)
+                rate = profit * 4 // (d1 + d2 + 2)
+                if rate > 0 and (best is None or rate > best[0]):
+                    best = (rate, (a, "buy", gd))
+        return best
+
+
+def play(seed, player_cls, trace=False):
+    g = G.Game(seed)
+    p = player_cls(seed)
+    guard = 0
+    while not g.over:
+        a = p.choose(g)
+        if trace:
+            print(g.turn, g.ship, g.line2(), a)
+        g.act(a)
+        guard += 1
+        assert guard < 1000
+    return g

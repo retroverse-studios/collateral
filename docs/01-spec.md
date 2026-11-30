@@ -48,7 +48,7 @@ SELECT steps to the next overlay. RESET starts a new game, after a second press 
 
 ### The event card
 
-After a move, if an event card's conditions match (see "Events"), the card screen opens by itself. It is SwipeVerse's card screen (`../swiprverse2600/docs/how-it-works.md`, "The screen"), unchanged in layout:
+After a move, if an event card's conditions match (see "Events"), the card screen opens by itself. It is SwipeVerse's card screen (`../many-worlds/docs/how-it-works.md`, "The screen"), unchanged in layout:
 
 | Rows | What |
 | --- | --- |
@@ -169,7 +169,7 @@ Twelve endings of five lines each, as SwipeVerse has. At least: loan paid; ship 
 
 - **A 3E cartridge of 128K.** ROM in 64 slices of 2K, RAM in banks of 1K, no processor in the cartridge.
 - **The lab kit**, copied into `kit/` with `../atari-lab-kit/tools/vendor.py` and never edited there. Read `../atari-lab-kit/KIT.md`.
-- **Start from SwipeVerse's cartridge** (`../swiprverse2600/src/`): its kernel `SvKernel` with a colour a row, its copy routines in the fixed slice, its card drawing, its font with a wide M and W, its deck compiler. The game is the kit's room 0, as there, which also means the kit does not take SELECT away from it.
+- **Start from SwipeVerse's cartridge** (`../many-worlds/src/`): its kernel `SvKernel` with a colour a row, its copy routines in the fixed slice, its card drawing, its font with a wide M and W, its deck compiler. The game is the kit's room 0, as there, which also means the kit does not take SELECT away from it.
 - **The window.** Only one thing is in the 2K window at `$F000` at a time: a ROM slice or a RAM bank. Code in a room's slice cannot read cartridge RAM. Only the fixed slice (`$F800-$FFFF`) is always there, and SwipeVerse left 46 bytes of it free. Everything below has to fit that.
 - **RAM banks.** Bank 0 is the kit's picture. Others hold the history ring (about 600 bytes), the game's state beyond zero page, and the chart's kernel and symbols if M0 goes that way.
 - **Time.** About 3,600 cycles with the picture off before it and 3,200 after, each frame. A turn's rules, Sable's turn and redrawing are cut into units that fit, as SwipeVerse does. A turn may take several frames. Target: the chart redrawn within a quarter of a second of the press.

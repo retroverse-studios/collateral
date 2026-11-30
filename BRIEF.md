@@ -81,7 +81,7 @@ Facts from the kit that shape the layout:
 - **The picture flickers at 30 Hz**, because each frame draws half the columns. Stella needs phosphor on. A player looks at this screen for 20 minutes, so judge the flicker early on a real mock.
 - **M and W take two cells each** in SwipeVerse's font. Short names help.
 
-Shade pictures with patterns of lit and unlit dots. `../atari-maze/BRIEF.md` has the notes on shading and what to test. Draw pictures by hand at this size. SwipeVerse found that paintings shrunk down came out as noise.
+Shade pictures with patterns of lit and unlit dots. `../wake-diver/BRIEF.md` has the notes on shading and what to test. Draw pictures by hand at this size. SwipeVerse found that paintings shrunk down came out as noise.
 
 Draw the layouts as pictures in Python before any assembly. Compare the note's two by two against a full-width map with a strip under it, and pick by eye.
 
@@ -92,7 +92,7 @@ Draw the layouts as pictures in Python before any assembly. Compare the note's t
 - A room gets 86 bytes of its own. The map, the news each port last sent and the story flags go in cartridge RAM, where 31 banks sit unused.
 - About 3,600 cycles of work before the picture and 3,200 after, each frame. A turn's rules and the rival's move have to be cut into units that fit. A turn may take several frames.
 
-`../swiprverse2600/docs/how-it-works.md` shows how SwipeVerse added a colour per row to the kit's kernel, a wider M and W to its font, and a deck of cards with endings. Start from that cartridge's kernel and card code, not from the bare kit.
+`../many-worlds/docs/how-it-works.md` shows how SwipeVerse added a colour per row to the kit's kernel, a wider M and W to its font, and a deck of cards with endings. Start from that cartridge's kernel and card code, not from the bare kit.
 
 ## How to prove it works
 
@@ -111,10 +111,10 @@ Story lines need flags, which record what has happened. SwipeVerse put flags off
 5. How clever is Sable? Start with "take the best-paid job in reach" and measure.
 6. Tunes for the crew. The kit has no sound driver, so this is new work.
 7. Voice commands through Hey Stella. The game must play fully on a joystick first.
-8. None left on the maze game. Michael settled on 2026-11-29 that `../atari-maze` is set in the Selvage too, boarding wrecks in the Wake. The two share places and names, and nothing passes between the cartridges. A change to a place or a name here has to be made there as well.
+8. None left on the maze game. Michael settled on 2026-11-29 that `../wake-diver` is set in the Selvage too, boarding wrecks in the Wake. The two share places and names, and nothing passes between the cartridges. A change to a place or a name here has to be made there as well.
 
 ## Next step
 
-Write `docs/01-spec.md` and start `docs/decisions.md`, in the shape `../atari-playtester` uses. Put the settled choices above in as the first decisions. Another model may write the code, so the spec has to stand alone. Cycle and byte figures in it are targets until a build measures them.
+Write `docs/01-spec.md` and start `docs/decisions.md`, in the shape `../cartographer` uses. Put the settled choices above in as the first decisions. Another model may write the code, so the spec has to stand alone. Cycle and byte figures in it are targets until a build measures them.
 
 Writing here follows the plain-writing rules: no em dashes, plain words, sentence-case headings.

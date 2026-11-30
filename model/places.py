@@ -1,0 +1,81 @@
+"""The fixed map of the Selvage (open question E: fixed, jobs and prices seeded).
+
+The deck compiler will read this file too. Positions come from the mock
+(`tools/mock_screens.py`), which Michael approved on 2026-11-30.
+
+A sector is (x, y): x is the column 0..7 (A..H), y the row 0..7 (1..8), so the
+top left is A1 = (0, 0). Port numbers are the order of PORTS and are the index
+the ROM's tables use. Names are at most 14 characters, for the 24-character line.
+"""
+
+W = H = 8
+
+PORTS = [
+    ("COUNTING HOUSE", (1, 1)),   # 0  the Ledger's office; pay the loan here
+    ("HALFWAY", (3, 4)),          # 1  the market station; the game starts here
+    ("LANTERN ROW", (4, 0)),      # 2  the Lamp Guild; also a lit lamp
+    ("FORT PATIENCE", (0, 6)),    # 3
+    ("PLENTY", (5, 5)),           # 4  grain
+    ("THIN SOUP", (6, 5)),        # 5  ore; hungry
+    ("DRY WELL", (2, 7)),         # 6
+    ("TONNES YARD", (7, 7)),      # 7  parts
+    ("NOBODYS", (6, 3)),          # 8
+]
+COUNTING_HOUSE = 0
+HALFWAY = 1
+N_PORTS = len(PORTS)
+PORT_AT = {pos: i for i, (_, pos) in enumerate(PORTS)}
+
+# Lamps, west to east along row 1. Lantern Row is three sectors, Last Lamp the
+# fourth. Lit at the start: the first two, as in the mock.
+LAMPS = [(4, 0), (5, 0), (6, 0), (7, 0)]
+LAMPS_LIT_AT_START = 0b0011          # bit i = LAMPS[i] is lit
+
+CHOIR = {(1, 3), (2, 3), (1, 4)}
+WAKE_START = (4, 6)
+
+# Goods. The price a port pays you; a port in SELLS also sells at that price.
+# 0 means the port does not trade it. Prices drift around these (`game.py`).
+GOODS = ["GRAIN", "ORE", "PARTS"]
+GRAIN, ORE, PARTS = 0, 1, 2
+N_GOODS = len(GOODS)
+
+#               CH  HW  LR  FP  PL  TS  DW  TY  NB
+BASE_PRICE = [
+    [42, 36, 0, 48, 18, 30, 45, 0, 54],    # grain: Plenty grows it; Thin Soup
+                                           # is next door and hungry but poor,
+                                           # and Nobody's, three on, pays best
+    [48, 42, 54, 0, 0, 24, 0, 51, 0],      # ore: mined at Thin Soup
+    [0, 45, 54, 60, 48, 0, 57, 30, 51],    # parts: broken out at Tonne's Yard
+]
+SELLS = {
+    (GRAIN, 4),
+    (ORE, 5),
+    (PARTS, 7),
+}
+
+# The patrol's beat: the Counting House to Halfway and back, columns first.
+def _beat():
+    (x, y), (tx, ty) = PORTS[COUNTING_HOUSE][1], PORTS[HALFWAY][1]
+    path = [(x, y)]
+    while x != tx:
+        x += 1 if tx > x else -1
+        path.append((x, y))
+    while y != ty:
+        y += 1 if ty > y else -1
+        path.append((x, y))
+    return path
+
+PATROL_BEAT = _beat()
+
+
+def name(pos):
+    """What line 1 calls a sector."""
+    col = "ABCDEFGH"[pos[0]] + str(pos[1] + 1)
+    if pos in PORT_AT:
+        return col + " " + PORTS[PORT_AT[pos]][0]
+    if pos in LAMPS:
+        return col + (" LAST LAMP" if pos == LAMPS[-1] else " LANTERN ROW")
+    if pos in CHOIR:
+        return col + " THE CHOIR"
+    return col

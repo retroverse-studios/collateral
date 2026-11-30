@@ -4,7 +4,7 @@ A turn-based game for the Atari 2600. You captain *Collateral*, a small ship you
 
 ![The chart, from the test ROM](m0/chart/docs-look-danger.png)
 
-**Status, 2026-11-30:** a brief, a spec, and the first test ROM. No game yet. The picture above is that test ROM: every sector has its own colour, here the danger overlay. Page: collateral.retroverse.studio (not up yet).
+**Status, 2026-11-30:** a brief, a spec, the first test ROM, and the start of M1: the rules model in `model/`, which plays whole games. No ROM game yet. The picture above is that test ROM: every sector has its own colour, here the danger overlay. Page: collateral.retroverse.studio (not up yet).
 
 ## Read
 
@@ -16,6 +16,7 @@ A turn-based game for the Atari 2600. You captain *Collateral*, a small ship you
 | `docs/setting-ideas.md` | The Selvage, the crew, twelve places, twelve story lines |
 | `docs/display-options.md` | The review of resolution, colour and flicker |
 | `m0/chart/README.md` | Test ROM 2: a colour a sector |
+| `model/README.md` | M1: the rules in Python, and how the numbers stand |
 
 ## Build the test ROM
 
@@ -30,9 +31,9 @@ make
 
 ## Related
 
-- `../atari-maze`, set in the same Selvage: boarding wrecks in the Wake.
+- `../wake-diver`, set in the same Selvage: boarding wrecks in the Wake.
 - The lab kit (`kit/`), copied unchanged from retroverse-studios/atari-lab-kit.
-- Many Worlds (`../swiprverse2600`), whose card screen and kernel this game starts from.
+- Many Worlds (`../many-worlds`), whose card screen and kernel this game starts from.
 
 ## Licence
 

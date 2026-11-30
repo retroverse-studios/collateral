@@ -24,19 +24,19 @@ Settled choices and open questions. Add to this file as things are decided. Star
 
 **10. Danger is old news too.** Michael, 2026-11-30. The patrol and Sable are shown where they were last reported. Around that, the danger overlay spreads one sector for each turn the report is old.
 
-**11. The event card screen is SwipeVerse's card screen.** 2026-11-30. Four gauge bands, a 96 by 25 picture, three lines of words and two answers, as `../swiprverse2600` draws them. It is built and tested there.
+**11. The event card screen is SwipeVerse's card screen.** 2026-11-30. Four gauge bands, a 96 by 25 picture, three lines of words and two answers, as `../many-worlds` draws them. It is built and tested there.
 
 **12. Fix the flicker in the cartridge if a test ROM says it can be done.** 2026-11-30. Try the line-interleaved kernel (`display-options.md`, idea 1). The web player also blends frames, as the AI lab's does. Choose by eye on a real console.
 
-**13. The maze game shares the setting.** Michael, 2026-11-29. `../atari-maze` is set in the Selvage, boarding wrecks in the Wake. A change to a place or a name here has to be made there as well. Nothing passes between the cartridges.
+**13. The maze game shares the setting.** Michael, 2026-11-29. `../wake-diver` is set in the Selvage, boarding wrecks in the Wake. A change to a place or a name here has to be made there as well. Nothing passes between the cartridges.
 
 **14. The name is Collateral.** Michael, 2026-11-30. The ship's name, and the stakes: the ship is the loan's security. Short and dry, like the game. The folder and the repository are `collateral`, and the page is collateral.retroverse.studio. Quadrant was the working title. No search of AtariAge for a clash yet (see I).
 
 ## Open
 
-**A. How the chart's colour a sector is drawn.** Test ROM 2 (`m0/chart/`) does it, 2026-11-30: every frame 262 lines in two emulators, both overlays, kernel run from cartridge RAM across two banks. Still to try on a Harmony and a real television before this is settled. The fallback, if hardware disagrees, is one colour a row with danger shown by fill patterns.
+**A. How the chart's colour a sector is drawn.** Michael likes the mocks (2026-11-30). Test ROM 2 (`m0/chart/`) does it, 2026-11-30: every frame 262 lines in two emulators, both overlays, kernel run from cartridge RAM across two banks. Still to try on a Harmony and a real television before this is settled. The fallback, if hardware disagrees, is one colour a row with danger shown by fill patterns.
 
-**B. How long the loan is, and what else ends a game.** The setting suggests 40 turns. The Python model sets it.
+**B. How long the loan is, and what else ends a game.** The setting suggests 40 turns. The Python model sets it. First run, 2026-11-30: with the spec's numbers (200 credits to start, 1,500 owed, the first price table) the careful captain never paid. Every port action costs a turn and ports are about 5 sectors apart, so a trade run takes 8 turns or more. Provisional now: prices three times the first table, 300 to start, 1,000 owed, 40 turns. The careful captain pays in 80% of 2,000 games, median turn 30; the careless one never. Not settled. Other levers: let one port visit do more than one thing a turn, or move ports closer. `model/README.md` has the figures.
 
 **C. Gauges.** Proposed: four bars (fuel, hull, hold, credit) and the crew's trust shown through the crew. Not yet agreed.
 
@@ -52,4 +52,10 @@ Settled choices and open questions. Add to this file as things are decided. Star
 
 **I. Is this a first?** Nothing on the 2600 that two web searches found is about one ship, a crew and jobs. Search AtariAge properly before claiming it.
 
-**J. A git repository and a licence.** Not created yet.
+**J. A git repository and a licence.** Done: the repository exists, code under MIT (`LICENSE`), writing under CC BY-NC-SA 4.0 (`LICENSE-DOCS`).
+
+**K. News as cargo never pays under the delay rule.** Found by the model, 2026-11-30. If ports hear each other's news at a sector a turn, the same speed as the ship, news the ship carries is never fresher than what the buyer already has. The model makes ports hear each other at half that speed (`PORT_NEWS_SLOW = 2`: traffic is slower than a ship flying straight), so carried news gains up to a turn per sector. To settle.
+
+**L. The lamps barely change the delay where they are.** Found by the model, 2026-11-30. All four lamps are side by side on row 1, so a route through them never beats flying straight: with every lamp lit the mean delay over the map falls from 5.25 turns to 5.13. For relighting a lamp to make the map's news fresher, as the spec wants, lamps need to be spread over the map, for example one in each quarter with Lantern Row as the hub. To settle with the map (E).
+
+**M. Line 2 overflows at the top of its ranges.** `F20 H20 C16 $9999 TURN 40` is 25 characters. The model writes `T40` when `TURN 40` does not fit.

@@ -1,0 +1,431 @@
+"""The rules of Collateral, in whole numbers. This is the reference.
+
+When the ROM and this file differ, one of them has a bug. Every rule here is
+something the 6507 can do: adds, compares, shifts, small multiplies by a
+constant, tables. Nothing divides except by 50 (interest) and by 4 (shifts).
+
+A turn, in this order (spec, "Turns"):
+
+1. The player's action. Flying into the Choir draws 1 coin.
+2. Sable's turn. Not yet (M6). Sable is absent and reported nowhere.
+3. The patrol: learns, moves, inspects. No coins.
+4. The world: for each port in order, for each good it trades, 1 coin of drift.
+   Then for each port in order: an old job expires (no coin); an empty board
+   draws 1 coin to post a job, and 2 more if it does. Then, if the turn is a
+   multiple of 4, 1 coin for the Wake.
+5. Interest, if the turn is a multiple of 5.
+6. The history records the world.
+7. The turn counter goes up, and the endings are checked.
+
+Numbers marked "tune" are for the simulator (`sim.py`) to set.
+"""
+
+from . import places as P
+from .rng import Rng
+
+# Gauges (open question C, as proposed in the spec)
+FUEL_MAX, FUEL_START = 20, 12
+HULL_MAX, HULL_START = 20, 16
+HOLD_MAX = 16
+CREDIT_START, CREDIT_MAX = 300, 9999   # tune
+
+# The loan (open question B)
+LOAN_START = 1000            # tune: the spec's 1,500 is out of reach (decisions B)
+LOAN_TURNS = 40              # tune: owed in full by the end of this turn
+INTEREST_EVERY = 5           # owed += owed // 50 (2%), rounded down
+
+# Prices
+FUEL_PRICE = 4               # tune: a unit of fuel at any port
+REPAIR_PRICE = 10            # tune: a point of hull
+DRIFT_LIMIT = 9              # a price wanders at most this far from its base
+TRADE_PUSH = 4               # every 4 units bought or sold moves the price by 1
+
+# Flying
+CHOIR_FUEL = 2
+CHOIR_HULL = 2               # hull lost on a bad coin in the Choir
+CHOIR_HULL_CHANCE = 128      # in 256
+
+# Jobs
+JOB_POST_CHANCE = 64         # tune: in 256, per empty board per turn
+JOB_PAY = 9                  # tune: pay = JOB_PAY * dist * (units + 4)
+
+# News as cargo
+NEWS_PRICE = 10              # tune
+NEWS_RATE = 8                # tune: credits per turn of freshness gained
+PORT_NEWS_SLOW = 2           # tune: see `port_delay`
+
+# The patrol
+FINE = 50                    # tune
+CHASE_TURNS = 3
+COOL_TURNS = 3               # after an inspection the patrol leaves you alone
+
+WAKE_EVERY = 4
+HISTORY = 16
+MAX_DELAY = 15
+
+ENDINGS = ("PAID", "SEIZED", "STRANDED", "BROKE UP")
+
+
+def dist(a, b):
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+
+def step_toward(a, b):
+    """One sector from a toward b: along the longer axis, x on a tie."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    if dx == 0 and dy == 0:
+        return a
+    if abs(dx) >= abs(dy):
+        return (a[0] + (1 if dx > 0 else -1), a[1])
+    return (a[0], a[1] + (1 if dy > 0 else -1))
+
+
+def lit_lamps(mask):
+    return [p for i, p in enumerate(P.LAMPS) if mask >> i & 1]
+
+
+def lamp_route(a, b, mask, slow=1):
+    """Turns for news from a to b through the lamps, or None if none are lit.
+
+    The spec's min over lit lamps x, y of dist(a, x) + 1 + dist(y, b) splits
+    into two separate minimums, which is what the ROM should do.
+    """
+    lit = lit_lamps(mask)
+    if not lit:
+        return None
+    return (slow * min(dist(a, x) for x in lit) + 1
+            + slow * min(dist(y, b) for y in lit))
+
+
+def delay(s, ship, mask):
+    """How many turns the news of sector s takes to reach the ship."""
+    d = dist(s, ship)
+    via = lamp_route(s, ship, mask)
+    if via is not None:
+        d = min(d, via)
+    return min(d, MAX_DELAY)
+
+
+def port_delay(p, q, mask):
+    """How old port q's own news of port p is.
+
+    Ports hear of each other only by passing traffic, which is slower than a
+    ship that flies straight there. Without this, news carried by the ship
+    could never be fresher than what the buyer already has, and NEWS would
+    never pay (see `docs/decisions.md`, K).
+    """
+    d = PORT_NEWS_SLOW * dist(p, q)
+    via = lamp_route(p, q, mask, PORT_NEWS_SLOW)
+    if via is not None:
+        d = min(d, via)
+    return min(d, MAX_DELAY)
+
+
+class Snapshot:
+    """What the history keeps of one turn: what the player can learn."""
+    __slots__ = ("offsets", "jobs", "patrol", "sable", "wake", "lamps")
+
+    def __init__(self, s):
+        self.offsets = tuple(tuple(r) for r in s.offsets)
+        self.jobs = tuple(s.jobs)
+        self.patrol = s.patrol
+        self.sable = None
+        self.wake = s.wake
+        self.lamps = s.lamps
+
+    def price(self, port, good):
+        return price_of(port, good, self.offsets[port][good])
+
+
+def price_of(port, good, offset):
+    base = P.BASE_PRICE[good][port]
+    return max(1, base + offset) if base else 0
+
+
+class Job:
+    __slots__ = ("dest", "units", "pay", "due")
+
+    def __init__(self, dest, units, pay, due):
+        self.dest, self.units, self.pay, self.due = dest, units, pay, due
+
+    def __repr__(self):
+        return f"Job(to {P.PORTS[self.dest][0]}, {self.units}u, {self.pay}, by {self.due})"
+
+
+class Game:
+    def __init__(self, seed):
+        self.rng = Rng(seed)
+        self.turn = 1
+        self.ship = P.PORTS[P.HALFWAY][1]
+        self.fuel, self.hull = FUEL_START, HULL_START
+        self.credit, self.owed = CREDIT_START, LOAN_START
+        self.goods = [0] * P.N_GOODS          # units of each good aboard
+        self.cargo_jobs = []                  # jobs taken, not yet delivered
+        self.news = []                        # (port, turn bought), a unit each
+        self.offsets = [[0] * P.N_GOODS for _ in range(P.N_PORTS)]
+        self.jobs = [None] * P.N_PORTS
+        self.patrol = P.PATROL_BEAT[0]
+        self.beat_i, self.beat_dir = 1, 1     # the beat sector it heads for next
+        self.chase = self.cool = 0
+        self.wake = P.WAKE_START
+        self.lamps = P.LAMPS_LIT_AT_START
+        self.over = None
+        self.inspections = 0
+        self.log = []
+        # Start the world: seeded prices and a first job board, then a history
+        # of 16 copies, as if nothing had changed before the game began.
+        for i in range(P.N_PORTS):
+            for g in range(P.N_GOODS):
+                if P.BASE_PRICE[g][i]:
+                    self.offsets[i][g] = self.rng.below(2 * DRIFT_LIMIT + 1) - DRIFT_LIMIT
+        self._post_jobs()
+        snap = Snapshot(self)
+        self.history = [snap] * HISTORY       # history[k] is k turns old
+
+    # -- what the ship holds -------------------------------------------------
+
+    def hold_used(self):
+        return sum(self.goods) + sum(j.units for j in self.cargo_jobs) + len(self.news)
+
+    def room(self):
+        return HOLD_MAX - self.hold_used()
+
+    def port_here(self):
+        return P.PORT_AT.get(self.ship)
+
+    def price(self, port, good):
+        return price_of(port, good, self.offsets[port][good])
+
+    # -- the player's actions ------------------------------------------------
+
+    def legal(self):
+        """Every action the player could take now. Sable will use this too."""
+        if self.over:
+            return []
+        acts = [("wait",)]
+        for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+            to = (self.ship[0] + dx, self.ship[1] + dy)
+            if 0 <= to[0] < P.W and 0 <= to[1] < P.H and self.fuel >= self.fly_cost(to):
+                acts.append(("fly", to))
+        port = self.port_here()
+        if port is None:
+            return acts
+        for g in range(P.N_GOODS):
+            p = self.price(port, g)
+            if (g, port) in P.SELLS and self.room() and self.credit >= p:
+                acts.append(("buy", g, min(self.room(), self.credit // p)))
+            if p and self.goods[g]:
+                acts.append(("sell", g, self.goods[g]))
+        if self.fuel < FUEL_MAX and self.credit >= FUEL_PRICE:
+            acts.append(("refuel", min(FUEL_MAX - self.fuel, self.credit // FUEL_PRICE)))
+        if self.hull < HULL_MAX and self.credit >= REPAIR_PRICE:
+            acts.append(("repair", min(HULL_MAX - self.hull, self.credit // REPAIR_PRICE)))
+        if port == P.COUNTING_HOUSE and self.credit:
+            acts.append(("pay", min(self.credit, self.owed)))
+        job = self.jobs[port]
+        if job and job.units <= self.room():
+            acts.append(("take",))
+        if any(j.dest == port for j in self.cargo_jobs):
+            acts.append(("deliver",))
+        if self.room() and self.credit >= NEWS_PRICE:
+            acts.append(("buynews",))
+        if any(src != port for src, _ in self.news):
+            acts.append(("sellnews",))
+        return acts
+
+    def fly_cost(self, to):
+        return CHOIR_FUEL if to in P.CHOIR else 1
+
+    def act(self, a):
+        """Apply one action, then the rest of the turn."""
+        assert not self.over, "the game is over"
+        kind = a[0]
+        port = self.port_here()
+        if kind == "fly":
+            to = a[1]
+            assert dist(to, self.ship) == 1, a
+            assert 0 <= to[0] < P.W and 0 <= to[1] < P.H, a
+            cost = self.fly_cost(to)
+            assert self.fuel >= cost, "not enough fuel"
+            self.fuel -= cost
+            self.ship = to
+            if to in P.CHOIR and self.rng.chance(CHOIR_HULL_CHANCE):
+                self.hull = max(0, self.hull - CHOIR_HULL)
+        elif kind == "wait":
+            pass
+        else:
+            assert port is not None, "not at a port"
+            if kind == "buy":
+                g, n = a[1], a[2]
+                assert (g, port) in P.SELLS and 0 < n <= self.room()
+                cost = n * self.price(port, g)
+                assert cost <= self.credit
+                self.credit -= cost
+                self.goods[g] += n
+                self._push(port, g, n // TRADE_PUSH)
+            elif kind == "sell":
+                g, n = a[1], a[2]
+                p = self.price(port, g)
+                assert p and 0 < n <= self.goods[g]
+                self.goods[g] -= n
+                self._add_credit(n * p)
+                self._push(port, g, -(n // TRADE_PUSH))
+            elif kind == "refuel":
+                n = a[1]
+                assert 0 < n <= FUEL_MAX - self.fuel and n * FUEL_PRICE <= self.credit
+                self.fuel += n
+                self.credit -= n * FUEL_PRICE
+            elif kind == "repair":
+                n = a[1]
+                assert 0 < n <= HULL_MAX - self.hull and n * REPAIR_PRICE <= self.credit
+                self.hull += n
+                self.credit -= n * REPAIR_PRICE
+            elif kind == "pay":
+                n = a[1]
+                assert port == P.COUNTING_HOUSE and 0 < n <= min(self.credit, self.owed)
+                self.credit -= n
+                self.owed -= n
+            elif kind == "take":
+                job = self.jobs[port]
+                assert job and job.units <= self.room()
+                self.cargo_jobs.append(job)
+                self.jobs[port] = None
+            elif kind == "deliver":
+                keep = []
+                for j in self.cargo_jobs:
+                    if j.dest == port:
+                        if self.turn <= j.due:
+                            self._add_credit(j.pay)
+                    else:
+                        keep.append(j)
+                assert len(keep) < len(self.cargo_jobs)
+                self.cargo_jobs = keep
+            elif kind == "buynews":
+                assert self.room() and self.credit >= NEWS_PRICE
+                self.credit -= NEWS_PRICE
+                self.news.append((port, self.turn))
+            elif kind == "sellnews":
+                keep = []
+                for src, t in self.news:
+                    if src == port:
+                        keep.append((src, t))
+                    else:
+                        self._add_credit(self.news_value(src, t, port))
+                assert len(keep) < len(self.news)
+                self.news = keep
+            else:
+                raise ValueError(a)
+        self.log.append(a)
+        self._end_turn()
+
+    def news_value(self, src, bought, port):
+        """What news of port src, bought on turn `bought`, fetches at `port`."""
+        gain = port_delay(P.PORTS[src][1], P.PORTS[port][1], self.lamps) - (self.turn - bought)
+        return max(0, gain) * NEWS_RATE
+
+    def _add_credit(self, n):
+        self.credit = min(CREDIT_MAX, self.credit + n)
+
+    def _push(self, port, good, n):
+        o = self.offsets[port][good] + n
+        self.offsets[port][good] = max(-DRIFT_LIMIT, min(DRIFT_LIMIT, o))
+
+    # -- the rest of the turn ------------------------------------------------
+
+    def _end_turn(self):
+        # 2. Sable: M6.
+        self._patrol_turn()
+        self._world_turn()
+        if self.turn % INTEREST_EVERY == 0:
+            self.owed += self.owed // 50
+        self.history = [Snapshot(self)] + self.history[:HISTORY - 1]
+        self.turn += 1
+        self._check_endings()
+
+    def _patrol_turn(self):
+        if self.cool:
+            self.cool -= 1
+        elif dist(self.patrol, self.ship) <= 2:
+            self.chase = CHASE_TURNS
+        if self.chase:
+            self.chase -= 1
+            self.patrol = step_toward(self.patrol, self.ship)
+        else:
+            if self.patrol == P.PATROL_BEAT[self.beat_i]:
+                if not 0 <= self.beat_i + self.beat_dir < len(P.PATROL_BEAT):
+                    self.beat_dir = -self.beat_dir
+                self.beat_i += self.beat_dir
+            self.patrol = step_toward(self.patrol, P.PATROL_BEAT[self.beat_i])
+        if self.patrol == self.ship and not self.cool:
+            self.inspections += 1
+            self.credit -= min(self.credit, FINE)
+            self.chase, self.cool = 0, COOL_TURNS
+
+    def _world_turn(self):
+        for i in range(P.N_PORTS):
+            for g in range(P.N_GOODS):
+                if P.BASE_PRICE[g][i]:
+                    r = self.rng.rand8() & 3
+                    o = self.offsets[i][g]
+                    if r == 0:
+                        o -= 1
+                    elif r == 1:
+                        o += 1
+                    elif r == 2:
+                        o -= (o > 0) - (o < 0)     # back toward the base price
+                    self.offsets[i][g] = max(-DRIFT_LIMIT, min(DRIFT_LIMIT, o))
+        self._post_jobs()
+        if self.turn % WAKE_EVERY == 0:
+            d = self.rng.below(4)
+            dx, dy = ((0, -1), (0, 1), (-1, 0), (1, 0))[d]
+            to = (self.wake[0] + dx, self.wake[1] + dy)
+            if (0 <= to[0] < P.W and 0 <= to[1] < P.H
+                    and to not in P.PORT_AT and to not in P.LAMPS):
+                self.wake = to
+
+    def _post_jobs(self):
+        for i in range(P.N_PORTS):
+            job = self.jobs[i]
+            here = P.PORTS[i][1]
+            if job and self.turn + dist(here, P.PORTS[job.dest][1]) > job.due:
+                self.jobs[i] = job = None
+            if job is None and self.rng.chance(JOB_POST_CHANCE):
+                dest = self.rng.below(P.N_PORTS - 1)
+                if dest >= i:
+                    dest += 1
+                units = 2 + self.rng.below(4)
+                d = dist(here, P.PORTS[dest][1])
+                self.jobs[i] = Job(dest, units, JOB_PAY * d * (units + 4),
+                                   self.turn + 2 * d + 4)
+
+    def _check_endings(self):
+        if self.owed == 0:
+            self.over = "PAID"
+        elif self.hull == 0:
+            self.over = "BROKE UP"
+        elif self._stranded():
+            self.over = "STRANDED"
+        elif self.turn > LOAN_TURNS:
+            self.over = "SEIZED"
+
+    def _stranded(self):
+        if self.fuel >= 1:
+            return False
+        port = self.port_here()
+        if port is None:
+            return True
+        if self.credit >= FUEL_PRICE:
+            return False
+        sellable = any(self.goods[g] and self.price(port, g) for g in range(P.N_GOODS))
+        deliverable = any(j.dest == port and self.turn <= j.due for j in self.cargo_jobs)
+        news = any(src != port and self.news_value(src, t, port) for src, t in self.news)
+        return not (sellable or deliverable or news)
+
+    # -- the screen ----------------------------------------------------------
+
+    def line2(self):
+        """The chart's second text line: gauges and the turn. 24 characters at most."""
+        s = f"F{self.fuel} H{self.hull} C{self.hold_used()} ${self.credit} TURN {self.turn}"
+        if len(s) > 24:
+            s = s.replace("TURN ", "T")
+        return s

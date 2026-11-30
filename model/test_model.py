@@ -1,0 +1,145 @@
+"""Tests for the rules model.  python3 -m pytest model  (or python3 -m model.test_model)"""
+
+import random
+
+from . import game as G
+from . import news as N
+from . import places as P
+from .players import Careful, Careless, play
+from .rng import Rng
+
+ALL = [(x, y) for y in range(P.H) for x in range(P.W)]
+
+
+def test_rng_is_a_16_bit_lfsr():
+    r = Rng(0)
+    assert r.s == 1                      # zero would lock the register
+    seen = set()
+    for _ in range(70000):
+        r.step()
+        seen.add(r.s)
+    assert len(seen) == 65535            # maximal length: every state but 0
+    a, b = Rng(1234), Rng(1234)
+    assert [a.rand8() for _ in range(50)] == [b.rand8() for _ in range(50)]
+    assert all(0 <= Rng(s).below(9) < 9 for s in range(1, 500))
+
+
+def test_same_seed_same_game():
+    for seed in (1, 77, 4242):
+        a, b = play(seed, Careful), play(seed, Careful)
+        assert a.log == b.log and a.over == b.over and a.credit == b.credit
+        assert a.rng.s == b.rng.s
+
+
+def test_delay_is_distance_without_lamps():
+    for s in ALL:
+        for ship in ALL[::7]:
+            assert G.delay(s, ship, 0) == min(G.dist(s, ship), G.MAX_DELAY)
+
+
+def test_lamp_route_matches_the_spec_formula():
+    """The spec's min over pairs of lit lamps, done the cheap way."""
+    for mask in range(1, 16):
+        lit = G.lit_lamps(mask)
+        for s in ALL:
+            for ship in ALL[::5]:
+                brute = min(G.dist(s, a) + 1 + G.dist(b, ship) for a in lit for b in lit)
+                assert G.lamp_route(s, ship, mask) == brute
+                assert G.delay(s, ship, mask) == min(G.dist(s, ship), brute, G.MAX_DELAY)
+
+
+def test_interest_every_five_turns():
+    g = G.Game(5)
+    while g.turn <= 5:
+        g.act(("wait",))
+    assert g.owed == G.LOAN_START + G.LOAN_START // 50
+
+
+def test_patrol_walks_its_beat_and_back():
+    g = G.Game(9)
+    g.ship = (7, 7)                      # far away: no chase
+    beat = P.PATROL_BEAT
+    seen = []
+    for _ in range(2 * len(beat)):
+        g._patrol_turn()
+        seen.append(g.patrol)
+    assert seen[:len(beat) - 1] == beat[1:]
+    assert seen[len(beat) - 1] == beat[-2]   # turned round at Halfway
+
+
+def test_inspection_fines_once_then_cools():
+    g = G.Game(3)
+    g.ship = g.patrol = (3, 2)
+    g.chase = 1
+    g.credit = 500
+    g._patrol_turn()
+    assert g.inspections == 1 and g.credit == 500 - G.FINE and g.cool == G.COOL_TURNS
+    for _ in range(G.COOL_TURNS - 1):
+        g.patrol = g.ship
+        g._patrol_turn()
+    assert g.inspections == 1
+
+
+def test_report_follows_the_definition():
+    rnd = random.Random(1)
+    for seed in range(1, 60):
+        g = G.Game(seed)
+        p = Careless(seed)
+        for _ in range(rnd.randrange(5, 30)):
+            if g.over:
+                break
+            g.act(p.choose(g))
+        rep = N.report(g, "patrol")
+        ks = [k for k in range(16) if G.delay(g.history[k].patrol, g.ship, g.lamps) <= k]
+        assert rep == ((g.history[ks[0]].patrol, ks[0]) if ks else None)
+
+
+def test_overlays_have_64_levels():
+    g = play(11, Careful)
+    for name in N.OVERLAYS:
+        o = N.overlay(g, name)
+        assert len(o) == 64 and set(o) <= {N.DIM, N.MIDDLE, N.BRIGHT}
+    rep = N.report(g, "patrol")
+    if rep:
+        o = N.overlay(g, "DANGER")
+        assert o[rep[0][1] * 8 + rep[0][0]] == N.BRIGHT
+
+
+def check_invariants(g):
+    assert 0 <= g.fuel <= G.FUEL_MAX
+    assert 0 <= g.hull <= G.HULL_MAX
+    assert 0 <= g.hold_used() <= G.HOLD_MAX
+    assert 0 <= g.credit <= G.CREDIT_MAX
+    assert g.owed >= 0
+    assert all(abs(o) <= G.DRIFT_LIMIT for row in g.offsets for o in row)
+    assert len(g.history) == G.HISTORY
+    assert 0 <= g.ship[0] < 8 and 0 <= g.ship[1] < 8
+    assert len(g.line2()) <= 24, g.line2()
+
+
+def test_random_legal_play_never_breaks_a_rule():
+    rnd = random.Random(2)
+    for seed in range(1, 400):
+        g = G.Game(seed)
+        while not g.over:
+            check_invariants(g)
+            g.act(rnd.choice(g.legal()))
+        check_invariants(g)
+        assert g.over in G.ENDINGS
+
+
+def test_careful_pays_most_games():
+    """A guard while the numbers are tuned. M1 wants every seed (decisions B)."""
+    paid = sum(play(s, Careful).over == "PAID" for s in range(1, 201))
+    assert paid >= 150
+
+
+def test_careless_does_not_pay():
+    assert not any(play(s, Careless).over == "PAID" for s in range(1, 201))
+
+
+if __name__ == "__main__":
+    for name, f in list(globals().items()):
+        if name.startswith("test_"):
+            f()
+            print("ok", name)
