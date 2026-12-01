@@ -13,6 +13,7 @@ Reset   sei
 .clr    sta 0,x                 ; the TIA and the RAM, $FF down to $01
         dex
         bne .clr
+    IFNCONST KIT_NO_MULTIPLY
         lda #>SqLo              ; MulQS's pointers: the high bytes never change
         sta pSL+1
         lda #>SqHi
@@ -21,6 +22,7 @@ Reset   sei
         sta pDL+1
         lda #>NgHi
         sta pDH+1
+    ENDIF
         lda #6                  ; three copies of each sprite, 32 dots apart
         sta NUSIZ0
         sta NUSIZ1
@@ -52,9 +54,19 @@ Frame   lda #2
         sta TIM64T
         inc frame
 
+    IFCONST KIT_DISPLAY_SWITCH
+        ldx #0                  ; scanlines: both sprites to the even place
+        lda flicker
+        beq .place
+    ENDIF
+    IF KIT_FLICK
         lda frame               ; both sprites to this frame's place, as B3/S23 does:
         and #1                  ; player 0 at 32 or 40, player 1 sixteen dots right of it
         tax
+    ELSE
+        ldx #0                  ; both sprites to the even place: the kernel moves them
+    ENDIF
+.place
         sta WSYNC
         lda PlaceP0,x           ; 4
         sta HMP0                ; 7
@@ -99,6 +111,10 @@ Frame   lda #2
         lda clearing
         bne .hires              ; not while the room is still starting
         ldx room
+    IFCONST ROOMTAB_SLICE
+        lda #ROOMTAB_SLICE      ; the table of rooms in the window (HiGo puts the picture's RAM back)
+        sta $3F
+    ENDIF
         lda RoomKernHi,x
         beq .hires
         pha
@@ -120,7 +136,72 @@ HiGo    ldx #ENABL
         txs
         lda #RAM_PIC
         sta $3E
-        lda frame
+    IFCONST KIT_DISPLAY_SWITCH
+        lda flicker             ; the cartridge's choice, this frame
+        beq .scan
+        jmp HiFlick
+.scan
+    ENDIF
+    IF KIT_SCAN
+; Scanlines (KIT.md, "Scanlines, not flicker"): the top line of each row
+; shows the even strips and the bottom line the odd strips, on every frame.
+; The players go 8 dots right with an ordinary HMOVE at the start of the
+; bottom line, and 8 dots back with one at its very end, cycle 73, which
+; moves every object 8 dots further left than an ordinary HMOVE would: so
+; the ball's HMBL is 0 for the first and $80 for the second, and it stays
+; put. The bottom line's last cycle is the top line's first: no WSYNC.
+      IF (<*) > $98             ; the loop must not cross a page: a taken branch
+        jmp .s                  ; across one costs a cycle, and every cycle counts
+        IF (<*) <= $100 - 32    ; the gap holds the picture's tables, if they fit
+KIT_GAP = 1
+ColWLo  .byte <(COL0+WOFF),<(COL1+WOFF),<(COL2+WOFF),<(COL3+WOFF),<(COL4+WOFF),<(COL5+WOFF)
+        .byte <(COL6+WOFF),<(COL7+WOFF),<(COL8+WOFF),<(COL9+WOFF),<(COL10+WOFF),<(COL11+WOFF)
+ColWHi  .byte >(COL0+WOFF),>(COL1+WOFF),>(COL2+WOFF),>(COL3+WOFF),>(COL4+WOFF),>(COL5+WOFF)
+        .byte >(COL6+WOFF),>(COL7+WOFF),>(COL8+WOFF),>(COL9+WOFF),>(COL10+WOFF),>(COL11+WOFF)
+BitMask .byte $80,$40,$20,$10,$08,$04,$02,$01
+        ENDIF
+        ALIGN 256
+      ENDIF
+.s      sta WSYNC
+HiS     HLINE COL0,COL2,COL4,COL6,COL8,COL10,0      ; 57
+        lda #$80                ; 59: right 8 at the next line's start
+        sta HMP0                ; 62
+        sta HMP1                ; 65
+        lda #0                  ; 67
+        sta HMBL                ; 70: the ball stays
+        sta WSYNC
+        sta HMOVE               ; 3: so every write is 3 cycles later, as HLINE's odd frame
+        lda COL1,y              ; 7
+        sta GRP0                ; 10
+        lda COL3,y              ; 14
+        sta GRP1                ; 17
+        ldx COL9,y              ; 21
+        cpy cur                 ; 24: is this the cursor's row?
+        php                     ; 27
+        pla                     ; 31
+        lda #$80                ; 33: the late HMOVE moves the ball 8 left of this,
+        sta HMBL                ; 36: so not at all
+        lda COL5,y              ; 40
+        sta GRP0                ; 43
+        lda COL7,y              ; 47
+        sta GRP1                ; 50
+        stx GRP0                ; 53
+        lda COL11,y             ; 57
+        sta GRP1                ; 60
+        lda #0                  ; 62
+        sta HMP0                ; 65
+        sta HMP1                ; 68
+        dey                     ; 70
+        sta HMOVE               ; 73: late, so 0 is 8 dots left
+        bpl HiS                 ; 76, the next line's 0
+      IF >HiS != >*
+        ECHO "the scanline kernel's loop crosses a page"
+        ERR
+      ENDIF
+        jmp HiOff               ; 2 of the line after the picture, as after HiEnd's WSYNC
+    ENDIF
+    IF KIT_FLICK
+HiFlick lda frame
         lsr
         bcs .odd
 HiA     sta WSYNC
@@ -137,11 +218,15 @@ HiB     sta WSYNC
         HLINE COL1,COL3,COL5,COL7,COL9,COL11,1
         dey
         bpl HiB
+    ENDIF
 HiEnd   sta WSYNC
-        lda #0
+HiOff   lda #0
         sta GRP0
         sta GRP1
         sta ENABL
+    IF KIT_SCAN
+        sta HMCLR               ; HMBL is $80: the next HMOVE would move the ball
+    ENDIF
         ldx #$FF
         txs
 Overscan
@@ -185,27 +270,35 @@ Work    ldx clearing
 .init   lda #$FF                ; no cursor until the room asks for one
         sta cur
         ldx room                ; the room's start routine
-        lda RoomSlice,x
-        sta curslice
+    IFCONST ROOMTAB_SLICE
+        lda #ROOMTAB_SLICE
         sta $3F
+    ENDIF
         lda RoomInitHi,x
         pha
         lda RoomInitLo,x
         pha
+        lda RoomSlice,x
+        sta curslice
+        sta $3F
         rts
 
         SUBROUTINE
 ; RoomWork: A = 0 for the first picture-off part (input is new), 1 for the second.
 RoomWork
         ldx room
-        ldy RoomSlice,x
-        sty curslice
-        sty $3F
         tay
+    IFCONST ROOMTAB_SLICE
+        lda #ROOMTAB_SLICE
+        sta $3F
+    ENDIF
         lda RoomWorkHi,x
         pha
         lda RoomWorkLo,x
         pha
+        lda RoomSlice,x
+        sta curslice
+        sta $3F
         tya
         rts                     ; to the room's work routine, which returns to our caller
 
@@ -259,10 +352,12 @@ COL10   = $F300+81
 COL11   = $F300+162
 WOFF    = $400                  ; add to write
 
+    IFNCONST KIT_GAP
 ColWLo  .byte <(COL0+WOFF),<(COL1+WOFF),<(COL2+WOFF),<(COL3+WOFF),<(COL4+WOFF),<(COL5+WOFF)
         .byte <(COL6+WOFF),<(COL7+WOFF),<(COL8+WOFF),<(COL9+WOFF),<(COL10+WOFF),<(COL11+WOFF)
 ColWHi  .byte >(COL0+WOFF),>(COL1+WOFF),>(COL2+WOFF),>(COL3+WOFF),>(COL4+WOFF),>(COL5+WOFF)
         .byte >(COL6+WOFF),>(COL7+WOFF),>(COL8+WOFF),>(COL9+WOFF),>(COL10+WOFF),>(COL11+WOFF)
+    ENDIF
 
 ; Plot: light the dot at column X (0-95), row Y (0-79).
         SUBROUTINE
@@ -299,11 +394,20 @@ Plot    txa
         sta $3F
         rts
 
+    IFNCONST KIT_GAP
 BitMask .byte $80,$40,$20,$10,$08,$04,$02,$01
+    ENDIF
 
 ; Unplot: put out the dot at column X (0-95), row Y (0-79).
+; FlipDot: turn it over. A = what it was, 0 off and not 0 on, with Z set
+; if it was off. Both use g1 and wp, as Plot does, and FlipDot three bytes
+; of stack. Plot keeps a copy of their first part, for speed.
         SUBROUTINE
-Unplot  txa
+Unplot  lda #0
+        beq .go
+FlipDot lda #1
+.go     pha                     ; which
+        txa
         and #7
         sta g1
         txa
@@ -324,10 +428,21 @@ Unplot  txa
         lda #RAM_PIC
         sta $3E
         ldx g1
+        pla
+        bne .flip
         lda BitMask,x
         eor #$FF
         and (wp),y
-        tax
+        jmp .put
+.flip   lda (wp),y
+        pha                     ; as it was
+        eor BitMask,x
+        jsr .put
+        ldx g1
+        pla
+        and BitMask,x
+        rts
+.put    tax
         lda wp+1
         ora #$04                ; the write port
         sta wp+1
@@ -496,7 +611,8 @@ PutPair lda tcol
         rts
 
 ; DrawCell: A = shade 0-16, X = column 0-11, Y = row 0-7 of the 12 by 8
-; map of 8 by 8 squares in picture rows 0-63.
+; map of 8 by 8 squares in picture rows 0-63. Left out with KIT_NO_CELLS.
+    IFNCONST KIT_NO_CELLS
         SUBROUTINE
 DrawCell
         asl
@@ -528,16 +644,26 @@ DrawCell
         lda curslice
         sta $3F
         rts
+    ENDIF
 
+; The multiply, left out with KIT_NO_MULTIPLY; then the cartridge needs no
+; SL_SQUARES slice either.
+    IFNCONST KIT_NO_MULTIPLY
         include "mul.inc"
+    ENDIF
         include "font.inc"
+    IFNCONST KIT_NO_CELLS
         include "dither.inc"
+    ENDIF
 
 PlaceP0 .byte $40,$C0           ; the fine shift for each frame: even, odd
 PlaceP1 .byte $30,$B0
 
-; The cartridge's table of rooms: RoomSlice, RoomInitLo/Hi, RoomWorkLo/Hi.
+; The cartridge's table of rooms: RoomSlice, RoomInitLo/Hi, RoomWorkLo/Hi,
+; RoomKernLo/Hi. Here, unless the cartridge keeps it in slice ROOMTAB_SLICE.
+    IFNCONST ROOMTAB_SLICE
         include "cart_rooms.inc"
+    ENDIF
 
         ECHO "fixed slice:", [$FFFC - *]d, "bytes free"
         org (SLICES - 1) * $800 + $7FC

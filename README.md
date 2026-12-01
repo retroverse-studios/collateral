@@ -27,7 +27,7 @@ cd m0/chart
 make
 ```
 
-`build/chart.bin` is a 32K 3E cartridge. In Stella, set the cartridge type to 3E and turn phosphor on. Press fire on the menu; fire again switches overlays.
+`build/chart.bin` is a 32K 3E cartridge. In Stella, set the cartridge type to 3E and turn phosphor on. Press fire on the menu; fire again switches overlays. The menu's second entry switches the picture between scanlines and flicker.
 
 ## The page
 

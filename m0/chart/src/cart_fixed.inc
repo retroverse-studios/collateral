@@ -4,6 +4,8 @@
 ;   ChartKern  the chart room's kernel: into RAM bank A, or a blank map
 ;   CkCopy     64 bytes from a ROM slice to a RAM bank
 ;   CkPatch    one sector row's 8 store opcodes into its blocks
+;   CartMenuInit  the menu's start: the player's picture, then the kit's
+;   PicInit    the picture's switch: the other picture, back to the menu
 
 ; The room's kernel. Entered early in the blank line before the picture.
 ; Until the RAM holds the kernel, 127 black lines, then the kit's text.
@@ -77,3 +79,29 @@ CkPatch lda #BANK_A
 
 PatE    .byte <CkBE0, <CkBE1, <CkBE2, <CkBE3
 PatO    .byte <CkBO0, <CkBO1, <CkBO2, <CkBO3
+
+; The menu's start. The chart room always flickers, so coming back puts the
+; player's choice back. Just after a switch, the menu shows that item.
+        SUBROUTINE
+CartMenuInit
+        jsr MenuInit            ; slice SL_MENU is in the window
+        lda picture
+        and #1
+        sta flicker
+        bit picture
+        bpl .x
+        sta picture             ; bit 7 off
+        lda #ITEM_PICTURE
+        sta msel
+.x      rts
+
+; The picture's switch: started from the menu like a room, it turns the
+; picture over and goes straight back.
+        SUBROUTINE
+PicInit lda picture
+        eor #1
+        ora #$80
+        sta picture
+        lda #ROOM_MENU
+        sta nextroom
+        rts

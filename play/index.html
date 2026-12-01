@@ -38,7 +38,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
 </div>
 <p id="note"></p>
 <p id="keys">
-  Click the picture first. <b>Space</b> is fire: on the menu it opens the chart, and on the chart it switches between the danger and news-age colours.
+  Click the picture first. <b>Up</b> and <b>down</b> choose on the menu, and <b>Space</b> is fire: it opens the chart, or switches the picture between scanlines and flicker. On the chart, fire switches between the danger and news-age colours.
   <b>Shift+Enter</b> is RESET and <b>Shift+Space</b> is SELECT. <b>P</b> pauses the emulator. <b>Enter</b> is full screen.
 </p>
 
@@ -71,7 +71,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
         gamma: 1,
         scalingMode: S.ScalingMode.qis,
         tvEmulation: S.TvEmulation.composite,
-        phosphorLevel: 0.5,              // the 96-dot symbols draw half their columns a frame
+        phosphorLevel: 0.5,              // nothing to blend for scanlines; with flicker, and on the chart, it joins the two halves
         scanlineLevel: 0.2
       });
       // A 32K 3E cartridge looks like F4 by its size, so the type is given.

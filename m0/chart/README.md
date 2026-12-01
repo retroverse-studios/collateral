@@ -14,6 +14,8 @@ python3 ../../kit/tools/run_rom.py build/chart.bin build/chart.sym --frames 400 
 
 Press fire on the menu to open the room. Fire switches between the danger and news-age overlays. In Stella, set the cartridge type to 3E and turn phosphor on.
 
+The menu's second entry, SCANLINES OR FLICKER, switches the kit's picture (`KIT_DISPLAY_SWITCH`). Scanlines, at power on, draw the whole menu every frame, each dot one line tall with a dark line under it. Flicker draws half the columns a frame, with solid dots, and wants phosphor on. The chart room itself always flickers: its kernel draws the symbols half a frame each, timed for the players' flicker places, so it turns flicker on when it starts and the menu puts the player's choice back. A chart that does not flicker needs a kernel of its own (`docs/decisions.md`, 12).
+
 ## How it works
 
 `src/ck_image.inc` has the whole story in its header. In short:
@@ -23,7 +25,7 @@ Press fire on the menu to open the room. Fire switches between the danger and ne
 - Symbol lines between the colour lines draw the 96-dot picture on black, with the kit's timing.
 - Bank 1 holds sector rows 1 to 4, bank 2 rows 5 to 8. The kernel switches banks on the grid line under row 4 and carries on, because the code is the same in both.
 - A reflected black playfield hides the background colour outside the map.
-- The fixed slice gives 3 routines and 289 bytes are left in it.
+- The fixed slice gives 5 routines: the kernel's entry, the copy, the patch, the menu's start and the picture's switch. With both of the kit's kernels in it, 92 bytes are left.
 
 ## Measured
 

@@ -7,8 +7,13 @@ CK_PATCH        = 32            ; ckstep 0-31: copying
 CK_TEXT         = 40            ; 32-39: a sector row's opcodes each
 CK_DONE         = 44            ; 40-43: half lines of text
 
+; The chart's symbols are drawn half a frame each, timed for the players'
+; flicker places, so the room flickers whatever the menu says. A scanline
+; chart needs its own kernel: docs/decisions.md, 12.
         SUBROUTINE
 ChartInit
+        lda #1
+        sta flicker
         lda #0
         sta ckready
         sta ckstep
