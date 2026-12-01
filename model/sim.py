@@ -12,7 +12,7 @@ import argparse
 from collections import Counter
 
 from . import game as G
-from .players import Careful, Careless, play
+from .players import Careful, Careless, Oracle, play
 
 
 def run(player_cls, seeds):
@@ -47,13 +47,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--games", type=int, default=10000)
     ap.add_argument("--trace", type=int, help="print one careful game")
+    ap.add_argument("--oracle", type=int, default=0,
+                    help="also play this many seeds with the oracle (about 0.5 s a game)")
     args = ap.parse_args()
     if args.trace is not None:
         g = play(args.trace, Careful, trace=True)
         print(g.over, "turn", g.turn - 1, "owed", g.owed, "credit", g.credit)
         return
     seeds = range(1, args.games + 1)
-    for cls in (Careful, Careless):
+    plan = [(Careful, seeds), (Careless, seeds)]
+    if args.oracle:
+        plan.append((Oracle, range(1, args.oracle + 1)))
+    for cls, seeds in plan:
         endings, turns, paid, insp, left, losses = run(cls, seeds)
         n = len(seeds)
         print(f"{cls.name}: {n} games")
@@ -63,7 +68,7 @@ def main():
         print(f"  paid on turn  {spread(paid)}")
         print(f"  credit left   {spread(left)}")
         print(f"  inspections   {insp / n:.2f} a game")
-        if cls is Careful and losses:
+        if cls is not Careless and losses:
             print(f"  first losses  {losses[:8]}")
         print()
 

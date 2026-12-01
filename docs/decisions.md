@@ -40,11 +40,21 @@ Settled choices and open questions. Add to this file as things are decided. Star
 
 **16. Ports before news.** Michael, 2026-12-01. The ROM's order is now the chart (M2), then ports, trade, refuel, the loan and its endings (M3), which is a game you can win or lose, then news, the patrol, jobs and the overlays (M4). Spec, "Milestones".
 
+**17. Upgrades for the ship.** Michael, 2026-12-01, from `prior-art.md`, proposal 1. At Tonne's Yard, once each: a bigger hold (16 to 24) and a bigger tank (20 to 30). Credit spent on them is credit not paid to the bank, which is the choice the middle of the game was missing. Prices are for the model to tune (`model/game.py`).
+
+**18. Shortages, and the sum shown for you.** Michael, 2026-12-01, proposal 2. Now and then a port runs short of a good it buys and does not make, and pays a large extra for it. The extra falls by a fixed amount each turn, and each unit sold into it takes some off, so the first ship there gets the best of it. You hear of it as late as the delay says. Because the fall is fixed, an old report can be aged exactly: extra when you arrive = extra heard - fall x (age of the news + turns to fly there). Michael asked how a player would know whether the trip is worth it. The game does the sum: with the cursor on such a port, line 1 shows what the extra should be when you get there. Only the price's ordinary drift is left unknown. The model's captains use the same sum (`news.forecast`).
+
+**19. With the screens: sensible amounts, how close, the seed, Sable's jobs.** Michael, 2026-12-01, proposals 3, 4, 6 and 7. The port screen starts each amount at the useful one (as much as fits and you can afford; sell all), and the stick changes it. The ending says how close a loss came ("SEIZED, 126 SHORT"). The game's seed is shown, so a game can be played again or compared. Sable's jobs are in the news, at the delay, so its moves can be read.
+
+**20. An oracle in the model.** 2026-12-01, proposal 5. `players.Oracle` tries every port as its next stop on copies of the game, plays each to the end with the careful captain, and takes the best. It sees the coins to come, so it is a ceiling, not a fair player: a seed it cannot pay from is one the numbers make impossible.
+
 ## Open
 
 **A. How the chart's colour a sector is drawn.** Michael likes the mocks (2026-11-30). Test ROM 2 (`m0/chart/`) does it, 2026-11-30: every frame 262 lines in two emulators, both overlays, kernel run from cartridge RAM across two banks. Still to try on a Harmony and a real television before this is settled. The fallback, if hardware disagrees, is one colour a row with danger shown by fill patterns.
 
 **B. How long the loan is, and what else ends a game.** The setting suggests 40 turns. The Python model sets it. First run, 2026-11-30: with the spec's numbers (200 credits to start, 1,500 owed, the first price table) the careful captain never paid. Every port action costs a turn and ports are about 5 sectors apart, so a trade run takes 8 turns or more. Provisional now: prices three times the first table, 300 to start, 1,000 owed, 40 turns. The careful captain pays in 80% of 2,000 games, median turn 30; the careless one never. Not settled. Other levers: let one port visit do more than one thing a turn, or move ports closer. `model/README.md` has the figures.
+
+  2026-12-01: the oracle (decisions 20) pays from every seed the careful captain lost, so the spec's test for M1 ("the careful captain pays from every seed") was testing the captain. Proposed test instead: the oracle pays from 99% of seeds or more, the careful captain from most, the careless from none. A loan of 1,250 gives 99.2%, 72% and 0%, with the oracle paying by turn 27 (median). Provisional, with the bigger hold at 150, which no captain yet buys (`model/README.md`).
 
 **C. Gauges.** Settled, Michael, 2026-12-01: four bars (fuel, hull, hold, credit), and the crew's trust shown at ports.
 
@@ -67,3 +77,6 @@ Settled choices and open questions. Add to this file as things are decided. Star
 **L. The lamps barely change the delay where they are.** Settled 2026-12-01 (Michael left it to the recommendation). The four lamps were side by side on row 1, so with all lit the mean delay over the map fell only from 5.25 turns to 5.13. Now one stands in each quarter, with Lantern Row as the hub and Last Lamp near the far corner (`model/places.py`). All lit, the mean delay is 3.97. The mocks still show the old row.
 
 **M. Line 2 overflows at the top of its ranges.** `F20 H20 C16 $9999 TURN 40` is 25 characters. The model writes `T40` when `TURN 40` does not fit.
+
+**N. Coming back to a game later.** Asked by Michael, 2026-12-01. The cartridge forgets everything at power off. Proposed: a code, as Agar (a five-character code for a strain) and Deep Six (passwords between games) settled on, with no SaveKey. While docked, the port screen offers the ship's log: about 16 characters to write down. Typing it on the title puts the ship back. It holds what the ship owns: the port, the turn, fuel, hull, credit and the loan (in tens), the hold, the upgrades, the lit lamps, and later the crew's trust and the story flags, about 80 bits with a check so a mistyped or edited code is refused. The world outside is not in it: prices, jobs and the patrol start afresh from a seed in the code, and the news begins as fresh as at a new game. Jobs aboard have to be delivered before a log is given. Sable's state would add about 4 characters once Sable exists. A game is 20 to 30 minutes, so this is a convenience, and one more screen. Not settled.
+

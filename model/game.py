@@ -16,6 +16,8 @@ Flying away undocks.
 2. Sable's turn. Not yet (M6). Sable is absent and reported nowhere.
 3. The patrol: learns, moves, inspects. No coins.
 4. The world: for each port in order, for each good it trades, 1 coin of drift.
+   Then shortages fade (no coin), and 1 coin for whether a new one starts:
+   if it does, 1 coin for the port and 1 for the good (see `_shortages`).
    Then for each port in order: an old job expires (no coin); an empty board
    draws 1 coin to post a job, and 2 more if it does. Then, if the turn is a
    multiple of 4, 1 coin for the Wake.
@@ -33,10 +35,15 @@ from .rng import Rng
 FUEL_MAX, FUEL_START = 20, 12
 HULL_MAX, HULL_START = 20, 16
 HOLD_MAX = 16
+
+# Upgrades, bought once each at Tonne's Yard (decisions 17)
+YARD = 7
+HOLD_UP, HOLD_UP_PRICE = 8, 150      # tune: the hold becomes 24
+TANK_UP, TANK_UP_PRICE = 10, 150     # tune: the tank becomes 30
 CREDIT_START, CREDIT_MAX = 300, 9999   # tune
 
 # The loan (open question B)
-LOAN_START = 1000            # tune: the spec's 1,500 is out of reach (decisions B)
+LOAN_START = 1250            # tune: the oracle pays 99% of seeds at this (decisions B)
 LOAN_TURNS = 40              # tune: owed in full by the end of this turn
 INTEREST_EVERY = 5           # owed += owed // 50 (2%), rounded down
 
@@ -45,6 +52,14 @@ FUEL_PRICE = 4               # tune: a unit of fuel at any port
 REPAIR_PRICE = 10            # tune: a point of hull
 DRIFT_LIMIT = 9              # a price wanders at most this far from its base
 TRADE_PUSH = 4               # every 4 units bought or sold moves the price by 1
+
+# Shortages (decisions 18): a port pays far over the odds for one good, and
+# the extra falls by a fixed amount a turn, so an old report can be aged by
+# the player: extra now = extra reported - SHORT_FALL * its age.
+SHORT_CHANCE = 48            # tune: in 256, a turn, that a shortage starts
+SHORT_START = 40             # tune: the extra on the price when it starts
+SHORT_FALL = 4               # tune: less each turn; gone in 10 turns
+SHORT_FILL = 2               # each unit sold into it takes this off the extra
 
 # Flying
 CHOIR_FUEL = 2
@@ -129,10 +144,11 @@ def port_delay(p, q, mask):
 
 class Snapshot:
     """What the history keeps of one turn: what the player can learn."""
-    __slots__ = ("offsets", "jobs", "patrol", "sable", "wake", "lamps")
+    __slots__ = ("offsets", "short", "jobs", "patrol", "sable", "wake", "lamps")
 
     def __init__(self, s):
         self.offsets = tuple(tuple(r) for r in s.offsets)
+        self.short = tuple(s.short)
         self.jobs = tuple(s.jobs)
         self.patrol = s.patrol
         self.sable = None
@@ -140,12 +156,21 @@ class Snapshot:
         self.lamps = s.lamps
 
     def price(self, port, good):
-        return price_of(port, good, self.offsets[port][good])
+        return price_of(port, good, self.offsets[port][good], self.short[port])
 
 
-def price_of(port, good, offset):
+def price_of(port, good, offset, short=None):
+    """A port's price. `short` is the port's shortage, (good, extra) or None."""
     base = P.BASE_PRICE[good][port]
-    return max(1, base + offset) if base else 0
+    if not base:
+        return 0
+    extra = short[1] if short and short[0] == good else 0
+    return max(1, base + offset) + extra
+
+
+def can_be_short(port, good):
+    """A shortage needs a port that buys the good and does not make it."""
+    return P.BASE_PRICE[good][port] and (good, port) not in P.SELLS
 
 
 class Job:
@@ -169,6 +194,8 @@ class Game:
         self.cargo_jobs = []                  # jobs taken, not yet delivered
         self.news = []                        # (port, turn bought), a unit each
         self.offsets = [[0] * P.N_GOODS for _ in range(P.N_PORTS)]
+        self.short = [None] * P.N_PORTS        # (good, extra) or None
+        self.hold_max, self.fuel_max = HOLD_MAX, FUEL_MAX
         self.jobs = [None] * P.N_PORTS
         self.patrol = P.PATROL_BEAT[0]
         self.beat_i, self.beat_dir = 1, 1     # the beat sector it heads for next
@@ -189,19 +216,35 @@ class Game:
         snap = Snapshot(self)
         self.history = [snap] * HISTORY       # history[k] is k turns old
 
+    def clone(self):
+        """A copy to try moves on. The history's entries never change, so
+        they are shared."""
+        c = Game.__new__(Game)
+        c.__dict__.update(self.__dict__)
+        c.rng = Rng(self.rng.s)
+        c.goods = list(self.goods)
+        c.cargo_jobs = list(self.cargo_jobs)
+        c.news = list(self.news)
+        c.offsets = [list(r) for r in self.offsets]
+        c.short = list(self.short)
+        c.jobs = list(self.jobs)
+        c.history = list(self.history)
+        c.log = []
+        return c
+
     # -- what the ship holds -------------------------------------------------
 
     def hold_used(self):
         return sum(self.goods) + sum(j.units for j in self.cargo_jobs) + len(self.news)
 
     def room(self):
-        return HOLD_MAX - self.hold_used()
+        return self.hold_max - self.hold_used()
 
     def port_here(self):
         return P.PORT_AT.get(self.ship)
 
     def price(self, port, good):
-        return price_of(port, good, self.offsets[port][good])
+        return price_of(port, good, self.offsets[port][good], self.short[port])
 
     # -- the player's actions ------------------------------------------------
 
@@ -230,8 +273,13 @@ class Game:
                 acts.append(("buy", g, min(self.room(), self.credit // p)))
             if p and self.goods[g]:
                 acts.append(("sell", g, self.goods[g]))
-        if self.fuel < FUEL_MAX and self.credit >= FUEL_PRICE:
-            acts.append(("refuel", min(FUEL_MAX - self.fuel, self.credit // FUEL_PRICE)))
+        if self.fuel < self.fuel_max and self.credit >= FUEL_PRICE:
+            acts.append(("refuel", min(self.fuel_max - self.fuel, self.credit // FUEL_PRICE)))
+        if port == YARD:
+            if self.hold_max == HOLD_MAX and self.credit >= HOLD_UP_PRICE:
+                acts.append(("upgrade", "hold"))
+            if self.fuel_max == FUEL_MAX and self.credit >= TANK_UP_PRICE:
+                acts.append(("upgrade", "tank"))
         if self.hull < HULL_MAX and self.credit >= REPAIR_PRICE:
             acts.append(("repair", min(HULL_MAX - self.hull, self.credit // REPAIR_PRICE)))
         if port == P.COUNTING_HOUSE and self.credit:
@@ -247,7 +295,8 @@ class Game:
             acts.append(("sellnews",))
         return acts
 
-    FREE = ("buy", "sell", "refuel", "repair", "pay", "take", "deliver", "buynews", "sellnews")
+    FREE = ("buy", "sell", "refuel", "repair", "pay", "take", "deliver", "buynews", "sellnews",
+            "upgrade")
 
     def fly_cost(self, to):
         return CHOIR_FUEL if to in P.CHOIR else 1
@@ -290,9 +339,13 @@ class Game:
                 self.goods[g] -= n
                 self._add_credit(n * p)
                 self._push(port, g, -(n // TRADE_PUSH))
+                sh = self.short[port]
+                if sh and sh[0] == g:             # the goods ease the shortage
+                    left = sh[1] - SHORT_FILL * n
+                    self.short[port] = (g, left) if left > 0 else None
             elif kind == "refuel":
                 n = a[1]
-                assert 0 < n <= FUEL_MAX - self.fuel and n * FUEL_PRICE <= self.credit
+                assert 0 < n <= self.fuel_max - self.fuel and n * FUEL_PRICE <= self.credit
                 self.fuel += n
                 self.credit -= n * FUEL_PRICE
             elif kind == "repair":
@@ -320,6 +373,16 @@ class Game:
                         keep.append(j)
                 assert len(keep) < len(self.cargo_jobs)
                 self.cargo_jobs = keep
+            elif kind == "upgrade":
+                assert port == YARD
+                if a[1] == "hold":
+                    assert self.hold_max == HOLD_MAX and self.credit >= HOLD_UP_PRICE
+                    self.credit -= HOLD_UP_PRICE
+                    self.hold_max += HOLD_UP
+                else:
+                    assert self.fuel_max == FUEL_MAX and self.credit >= TANK_UP_PRICE
+                    self.credit -= TANK_UP_PRICE
+                    self.fuel_max += TANK_UP
             elif kind == "buynews":
                 assert self.room() and self.credit >= NEWS_PRICE
                 self.credit -= NEWS_PRICE
@@ -397,6 +460,7 @@ class Game:
                     elif r == 2:
                         o -= (o > 0) - (o < 0)     # back toward the base price
                     self.offsets[i][g] = max(-DRIFT_LIMIT, min(DRIFT_LIMIT, o))
+        self._shortages()
         self._post_jobs()
         if self.turn % WAKE_EVERY == 0:
             d = self.rng.below(4)
@@ -405,6 +469,21 @@ class Game:
             if (0 <= to[0] < P.W and 0 <= to[1] < P.H
                     and to not in P.PORT_AT and to not in P.LAMPS):
                 self.wake = to
+
+    def _shortages(self):
+        """Old shortages fade; then 1 coin for a new one, and if it comes up,
+        1 for the port and 1 for the good. It starts only where that port
+        buys the good, does not make it, and has no shortage already."""
+        for i in range(P.N_PORTS):
+            sh = self.short[i]
+            if sh:
+                left = sh[1] - SHORT_FALL
+                self.short[i] = (sh[0], left) if left > 0 else None
+        if self.rng.chance(SHORT_CHANCE):
+            i = self.rng.below(P.N_PORTS)
+            gd = self.rng.below(P.N_GOODS)
+            if self.short[i] is None and can_be_short(i, gd):
+                self.short[i] = (gd, SHORT_START)
 
     def _post_jobs(self):
         for i in range(P.N_PORTS):

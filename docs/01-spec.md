@@ -71,6 +71,7 @@ When docked. Built in the same kernel as the card: the four gauge bands at the t
 | NEWS | Buy the port's news to carry, or sell news you carry |
 | REFUEL | Fuel and repairs, for credit |
 | PAY LOAN | At the Counting House only |
+| UPGRADE | At Tonne's Yard only: a bigger hold, a bigger tank, once each (decisions 17) |
 | LEAVE | Back to the chart |
 
 Docking uses the turn. While docked, the items are free: buy, sell, refuel and pay as much as you like, then LEAVE (decisions 15).
@@ -136,6 +137,8 @@ delay(s)    = min(delay(s), 15)
 **The patrol and Sable.** Their last report is the newest history entry `k` turns old for which `delay` of where they were then is `k` or less. The chart shows them there. The danger overlay paints red on that sector and its neighbours, and amber on every sector within `k` of it, since that is where they could be now.
 
 **News as cargo.** At a port, NEWS sells you the port's news for this turn, which is a hold unit. Sold at another port, it pays by how much older that port's own news of the first port is. It is worth less each turn you carry it.
+
+**Shortages.** A port may run short of a good it buys and does not make, and pay an extra that falls each turn and as goods are sold into it. You hear of it at the delay. Line 1 shows what the extra should be by the time you could get there (decisions 18).
 
 **Lamps.** A lit lamp is part of a chain that passes news in one turn. Relighting a dark lamp is a job (take a lamp part from Lantern Row to it), and it makes the whole map's news fresher.
 

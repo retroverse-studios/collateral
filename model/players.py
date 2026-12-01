@@ -97,6 +97,8 @@ class Careful:
     KEEP = 40          # credit kept back for fuel and repairs
     WORK = 360         # kept back when paying early: a full hold and its fuel
     MAX_JOBS = 2
+    HOLD_BY = 14       # buy the bigger hold at the Yard up to this turn
+    TANK_BY = 0        # never: see decisions 17
 
     def __init__(self, seed):
         pass
@@ -150,10 +152,13 @@ class Careful:
         # Fuel for where we are going next, with some spare.
         need = route(g, port_pos(target[0]))[1] + 3 if target and target[0] != port else 8
         if g.fuel < need and "refuel" in has:
-            want = min(G.FUEL_MAX, need + 6) - g.fuel
+            want = min(g.fuel_max, need + 6) - g.fuel
             return ("refuel", max(1, min(has["refuel"][1], want)))
         if self.must_go_home(g):
             return None
+        for kind, price, by in (("hold", G.HOLD_UP_PRICE, self.HOLD_BY), ("tank", G.TANK_UP_PRICE, self.TANK_BY)):
+            if ("upgrade", kind) in acts and g.turn <= by and g.credit - price >= self.WORK:
+                return ("upgrade", kind)
         if "take" in has and len(g.cargo_jobs) < self.MAX_JOBS:
             job = g.jobs[port]
             d = max(G.dist(g.ship, port_pos(job.dest)), route(g, port_pos(job.dest))[1])
@@ -170,7 +175,8 @@ class Careful:
         return None
 
     def sell_value(self, g, i):
-        return sum(g.goods[gd] * N.known_price(g, i, gd)[0] for gd in range(P.N_GOODS))
+        trip = G.dist(g.ship, port_pos(i))
+        return sum(g.goods[gd] * N.forecast(g, i, gd, trip) for gd in range(P.N_GOODS))
 
     def sell_target(self, g):
         """The buyer that pays best for the trip, as far as we know. Here,
@@ -228,7 +234,7 @@ class Careful:
                 continue
             units = min(g.room(), cash // pa)
             for b in range(P.N_PORTS):
-                pb, _ = N.known_price(g, b, gd)
+                pb = N.forecast(g, b, gd, G.dist(here, port_pos(a)) + G.dist(port_pos(a), port_pos(b)))
                 if pb <= pa:
                     continue
                 d1, d2 = G.dist(here, port_pos(a)), G.dist(port_pos(a), port_pos(b))
@@ -239,6 +245,81 @@ class Careful:
                 if rate > 0 and (best is None or rate > best[0]):
                     best = (rate, (a, "buy", gd))
         return best
+
+
+class Heading(Careful):
+    """The careful captain, sent to one port first. Used by the oracle."""
+
+    def __init__(self, seed, to=None):
+        self.to = to
+
+    def choose(self, g):
+        if self.to is not None:
+            if g.ship == port_pos(self.to):
+                self.to = None
+            else:
+                step, need = route(g, port_pos(self.to))
+                if step is not None and g.fuel >= g.fly_cost(step):
+                    return ("fly", step)
+                self.to = None
+        return Careful.choose(self, g)
+
+
+def score(g):
+    if g.over == "PAID":
+        return 100000 - 100 * g.turn + g.credit
+    return g.credit - g.owed
+
+
+class Oracle(Careful):
+    """A ceiling, not a fair player. Each time it is about to leave a port,
+    and before an upgrade, it tries every port as the next place to go, plays
+    each try to the end with the careful captain, and takes the best. The
+    tries run on copies of the game, so it sees the coins to come: no player
+    can do better. A seed the oracle cannot pay from is a seed the numbers
+    make impossible; one it pays and the careful captain does not is a seed
+    the careful captain plays badly (decisions B)."""
+
+    name = "oracle"
+
+    def __init__(self, seed):
+        self.go = Heading(seed)
+
+    def rollout(self, g, first, to):
+        c = g.clone()
+        cap = Heading(0, to)
+        if first:
+            c.act(first)
+        guard = 0
+        while not c.over and guard < 3000:
+            c.act(cap.choose(c))
+            guard += 1
+        return score(c)
+
+    def choose(self, g):
+        a = self.go.choose(g) if self.go.to is not None else Careful.choose(self, g)
+        port = g.port_here()
+        if port is None or self.go.to is not None:
+            return a
+        tries = []
+        if a[0] in ("fly", "wait"):
+            tries = [(self.rollout(g, None, None), None, None)]
+            for i in range(P.N_PORTS):
+                if i != port:
+                    tries.append((self.rollout(g, None, i), None, i))
+        elif a[0] != "upgrade" and g.docked and any(x[0] == "upgrade" for x in g.legal()):
+            ups = [x for x in g.legal() if x[0] == "upgrade"]
+            tries = [(self.rollout(g, a, None), a, None)]
+            tries += [(self.rollout(g, u, None), u, None) for u in ups]
+        if not tries:
+            return a
+        best = max(tries, key=lambda t: t[0])
+        if best[1] is not None:
+            return best[1]
+        if best[2] is not None:
+            self.go.to = best[2]
+            return self.go.choose(g)
+        return a
 
 
 def play(seed, player_cls, trace=False):

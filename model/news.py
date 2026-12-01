@@ -6,7 +6,7 @@ The ROM's chart must match `overlay()` sector for sector.
 """
 
 from . import places as P
-from .game import delay, dist, MAX_DELAY
+from .game import delay, dist, MAX_DELAY, SHORT_FALL, price_of
 
 DIM, MIDDLE, BRIGHT = 0, 1, 2
 OVERLAYS = ("DANGER", "NEWS AGE", "MARKET", "LAMPS")
@@ -26,6 +26,26 @@ def known_price(g, port, good):
     """(price, age) as the player knows it. Price 0: the port does not trade it."""
     snap, k = seen(g, P.PORTS[port][1])
     return snap.price(port, good), k
+
+
+def known_short(g, port):
+    """The port's shortage as last heard: (good, extra then, age), or None."""
+    snap, k = seen(g, P.PORTS[port][1])
+    sh = snap.short[port]
+    return (sh[0], sh[1], k) if sh else None
+
+
+def forecast(g, port, good, trip):
+    """What the port will pay for the good if the ship gets there in `trip`
+    turns, as far as the player can tell: the last price heard, with any
+    shortage aged by the report's age plus the trip. The drift is a coin, so
+    it is left as it was heard. This is the sum the port line shows (decisions 18)."""
+    snap, k = seen(g, P.PORTS[port][1])
+    sh = snap.short[port]
+    if sh:
+        extra = sh[1] - SHORT_FALL * (k + trip)
+        sh = (sh[0], extra) if extra > 0 else None
+    return price_of(port, good, snap.offsets[port][good], sh)
 
 
 def known_job(g, port):
