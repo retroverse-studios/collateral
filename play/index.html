@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Collateral: the chart test in the browser</title>
+<meta name="description" content="Collateral's chart test ROM for the Atari 2600, running in the browser.">
+<style>
+:root{--bg:#070b12;--panel:#0d1420;--line:#1f2c40;--gold:#e6d250;--body:#c9d0dc;--dim:#8592a8;--red:#e0503c}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--body);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.45;
+     display:flex;flex-direction:column;align-items:center}
+#box{position:relative;width:min(100vw,calc((100vh - 150px)*4/3));aspect-ratio:4/3;background:#000;border:1px solid var(--line)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#power{position:absolute;inset:0;margin:auto;width:13em;height:3.2em;background:var(--bg);color:var(--gold);
+       border:2px solid var(--gold);font:inherit;font-size:1.1em;letter-spacing:.12em;cursor:pointer}
+#power:hover{background:var(--gold);color:#140f00}
+#power[disabled]{cursor:default;opacity:.8}
+#box.on #power{display:none}
+#bar{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;align-items:center;padding:.6rem .5rem .3rem}
+#bar button{background:var(--panel);color:var(--body);border:1px solid var(--line);padding:.3rem .7rem;font:inherit;cursor:pointer}
+#bar button:hover{border-color:var(--gold);color:var(--gold)}
+#keys{color:var(--dim);font-size:.9em;text-align:center;padding:.2rem .6rem .6rem;max-width:60rem}
+#keys b{color:var(--body);font-weight:normal}
+#note{color:var(--red);min-height:1.2em;text-align:center}
+</style>
+</head>
+<body>
+<div id="box">
+  <canvas id="screen" tabindex="0"></canvas>
+  <button id="power">POWER ON</button>
+</div>
+<div id="bar">
+  <button id="reset" title="The console's RESET switch">RESET</button>
+  <button id="select" title="The console's SELECT switch">SELECT</button>
+  <button id="full">Full screen</button>
+</div>
+<p id="note"></p>
+<p id="keys">
+  Click the picture first. <b>Space</b> is fire: on the menu it opens the chart, and on the chart it switches between the danger and news-age colours.
+  <b>Shift+Enter</b> is RESET and <b>Shift+Space</b> is SELECT. <b>P</b> pauses the emulator. <b>Enter</b> is full screen.
+</p>
+
+<script src="stellerator-embedded.js"></script>
+<script>
+(function () {
+  'use strict';
+  var ROM = '../downloads/collateral-chart-test.bin';
+  var box = document.getElementById('box'), canvas = document.getElementById('screen');
+  var power = document.getElementById('power'), note = document.getElementById('note');
+  var st = null, panel = null;
+
+  function hold(sw) {                      // a console switch pressed for a moment
+    if (!sw) return;
+    sw.toggle(true);
+    setTimeout(function () { sw.toggle(false); }, 150);
+    canvas.focus();
+  }
+
+  async function start() {
+    if (st) return;
+    power.disabled = true;
+    power.textContent = 'LOADING';
+    try {
+      var S = $6502.Stellerator;
+      var response = await fetch(ROM);
+      if (!response.ok) throw new Error('the ROM did not load: ' + response.status);
+      var rom = new Uint8Array(await response.arrayBuffer());
+      st = new S(canvas, 'worker/stellerator.js', {
+        gamma: 1,
+        scalingMode: S.ScalingMode.qis,
+        tvEmulation: S.TvEmulation.composite,
+        phosphorLevel: 0.5,              // the 96-dot symbols draw half their columns a frame
+        scanlineLevel: 0.2
+      });
+      // A 32K 3E cartridge looks like F4 by its size, so the type is given.
+      await st.run(rom, S.TvMode.ntsc, { cartridgeType: 'bankswitch_3E' });
+      panel = st.getControlPanel();
+      box.classList.add('on');
+      canvas.focus();
+      window.addEventListener('resize', function () { st.isFullscreen() || st.resize(); });
+      window.sv = st;
+    } catch (e) {
+      st = null;
+      power.disabled = false;
+      power.textContent = 'POWER ON';
+      note.textContent = 'Could not start: ' + e.message + '. This page has to come from a web server, not from a file.';
+    }
+  }
+
+  power.addEventListener('click', start);
+  document.getElementById('reset').addEventListener('click', function () { hold(panel && panel.reset()); });
+  document.getElementById('select').addEventListener('click', function () { hold(panel && panel.select()); });
+  document.getElementById('full').addEventListener('click', function () { st && st.toggleFullscreen(); });
+  // the keys that play should not scroll the page
+  window.addEventListener('keydown', function (e) {
+    if (st && [32, 37, 38, 39, 40].indexOf(e.keyCode) >= 0 && e.target.tagName !== 'INPUT') e.preventDefault();
+  });
+  // ?autostart=1 powers on without a click, for checking the page.
+  if (new URLSearchParams(location.search).get('autostart') === '1') start();
+})();
+</script>
+</body>
+</html>

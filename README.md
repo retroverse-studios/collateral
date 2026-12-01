@@ -4,7 +4,7 @@ A turn-based game for the Atari 2600. You captain *Collateral*, a small ship you
 
 ![The chart, from the test ROM](m0/chart/docs-look-danger.png)
 
-**Status, 2026-11-30:** a brief, a spec, the first test ROM, and the start of M1: the rules model in `model/`, which plays whole games. No ROM game yet. The picture above is that test ROM: every sector has its own colour, here the danger overlay. Page: collateral.retroverse.studio (not up yet).
+**Status, 2026-11-30:** a brief, a spec, the first test ROM, and the start of M1: the rules model in `model/`, which plays whole games. No ROM game yet. The picture above is that test ROM: every sector has its own colour, here the danger overlay. Page: [collateral.retroverse.studio](https://collateral.retroverse.studio/), where the test ROM runs in the browser.
 
 ## Read
 
@@ -28,6 +28,10 @@ make
 ```
 
 `build/chart.bin` is a 32K 3E cartridge. In Stella, set the cartridge type to 3E and turn phosphor on. Press fire on the menu; fire again switches overlays.
+
+## The page
+
+`index.html` is the landing page, served by GitHub Pages from `main`. `play/` is the browser player (Stellerator, see `play/LICENSE-stellerator.md`), and `downloads/collateral-chart-test.bin` is the ROM it runs. After rebuilding the test ROM, copy it there: `cp m0/chart/build/chart.bin downloads/collateral-chart-test.bin`. `python3 kit/tools/check_page.py` checks in headless Chrome that the player boots it.
 
 ## Related
 
