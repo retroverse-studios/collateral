@@ -10,21 +10,12 @@
 ; The stick moves the cursor a sector a push. Fire flies the ship to the
 ; cursor's sector if it is next door, or waits a turn on the ship's own.
 
-; FAR Label: jsr to Label in the game's slice, through the fixed slice.
-        MAC FAR
-        lda #<{1}
-        sta fvec
-        lda #>{1}
-        sta fvec+1
-        lda #SL_GAME
-        jsr FarCall
-        ENDM
-
 CK_PATCH        = 32            ; ckstep 0-31: copying the kernel
 CK_DONE         = 40            ; 32-39: a sector row's colour levels each
 PAIR_TICKS      = 33            ; a pair: measured at most 30.8 ticks
 BUILD_TICKS     = 34            ; building a line of text in buf: 31.1 measured
-NEW_TICKS       = 20            ; a piece of a new game: 17.2 measured
+NEW_TICKS       = 31            ; a stage of a new game: 28.1 measured
+TURN_TICKS      = 26            ; a stage of the world's turn: 19.9 measured
 
         SUBROUTINE
 ChartInit
@@ -35,12 +26,16 @@ ChartInit
         bne .k                  ; in the work, deals the rest
         lda #START_SEC
         sta ship
-.k      lda #0
-        sta ckready
+        lda #0
+        sta nstep
+.k      lda docked              ; not on the way into the port
+        and #1
+        sta docked
+        lda #0
+        sta tstage
         sta ckstep
         sta blink
-        sta lhalf
-        sta lbuilt
+        sta lstate
         sta msg
         lda #$FF
         sta pdirty
@@ -51,13 +46,7 @@ ChartInit
         sta ldirty
         lda ship
         sta cursor
-        lda over                ; a game already over says so
-        beq .x
-        bmi .x
-        clc
-        adc #MSG_STRANDED-1
-        sta msg
-.x      rts
+        rts
 
 ; A = 0 in the frame's first spell (input is fresh), 1 in the second.
         SUBROUTINE
@@ -68,16 +57,27 @@ ChartWork
         bne .go
         TIME_LEFT NEW_TICKS
         bcc .go
-        FAR NewStep
+        FAR NewStep, SL_RULES
         jmp .new
-.go     lda ckspell             ; set the flags
+.go     lda tstage              ; then the rest of a turn
+        beq .go2
+        TIME_LEFT TURN_TICKS
+        bcc .go2
+        FAR TurnStep, SL_RULES
+        lda tstage
+        bne .go
+        jsr ChTurnDone
+.go2    lda ckspell             ; set the flags
         bne .units
-        lda ckready             ; before the picture, once ready: the
-        beq .units              ; kernel's set-up first, while time is sure
+        lda ckstep              ; before the picture, once ready: the
+        cmp #CK_DONE            ; kernel's set-up first, while time is sure
+        bcc .units
         jsr CkFrame
         lda ckstep
         cmp #CK_DONE
         bcc .units
+        lda tstage              ; no input while a turn is under way
+        bne .units
         jsr ChInput
         jsr ChBlink
 .units  lda ckstep
@@ -97,13 +97,14 @@ ChartWork
         lda ckstep
         cmp #CK_DONE
         bne .units
-        lda #1                  ; ready: if this is before the picture,
-        sta ckready             ; set the kernel up now, inside this unit
-        lda ckspell
+        lda ckspell             ; ready: if this is before the picture,
+                                ; set the kernel up now, inside this unit
         bne .units
         jsr CkFrame
         jmp .units
-.pairs  lda lbuilt              ; a line half drawn owns buf: finish it
+.pairs  lda tstage              ; the rules own buf while a turn is under way
+        bne .out
+        lda lstate              ; a line half drawn owns buf: finish it
         bne .text
         lda over                ; no icons until the game is dealt
         cmp #$FF
@@ -119,7 +120,7 @@ ChartWork
         jmp .pairs
 .text   lda ldirty
         beq .out
-        lda lbuilt
+        lda lstate
         bne .draw
         TIME_LEFT BUILD_TICKS
         bcc .out
@@ -206,8 +207,16 @@ ChFire  lda cursor
         lda SecKind,x
         bmi .port
         jmp ChTurn              ; wait a turn
-.port   lda #MSG_PORT           ; docking is M3
-        bne .say
+.port   lda docked              ; docked: back into the port, no turn
+        beq .dock
+        lda #ROOM_PORT
+        sta nextroom
+        rts
+.dock   lda #$81                ; docking is the turn; bit 7: into the
+        sta docked              ; port room once the turn is done
+        lda turn
+        sta dturn
+        jmp ChTurn
 .away   sec
         sbc ship                ; the cursor less the ship
         cmp #8
@@ -243,37 +252,72 @@ ChFire  lda cursor
         bne .say
 .fly    sbc t0                  ; carry is set
         sta fuel
+        lda #0
+        sta docked
         lda ship
         jsr ChMark
         lda cursor
         sta ship
         jsr ChMark
-        ; the hull's coin in the Choir is M3's, with the world's coins
+        ldx ship                ; into the Choir: a coin for the hull
+        lda SecLevel,x
+        beq ChTurn
+        FAR ChoirCoin, SL_RULES
         ; fall into ChTurn
 
-; ChTurn: the rest of the turn, then the endings, in the model's order.
+; ChTurn: the rest of the turn starts: TurnStep's stages, in the work.
         SUBROUTINE
-ChTurn  FAR GmTurnEnd
-        inc turn
+ChTurn  lda #1
+        sta tstage
         lda #0
         sta msg
+        sta lstate              ; the rules will use buf
+        rts
+
+; ChTurnDone: the turn moves on, and the endings, in the model's order:
+; paid, broken up, stranded, seized. Then into the port if docking.
+        SUBROUTINE
+ChTurnDone
+        inc turn
         lda #3
         jsr ChDirty
-        lda fuel                ; stranded: no fuel, and no port to buy it at
-        bne .seize
-        ldx ship
-        lda SecKind,x
-        bmi .seize
-        lda #1
+        ldx #END_PAID
+        lda owed
+        ora owed+1
+        beq .end
+        ldx #END_BROKEUP
+        lda hull
+        beq .end
+        FAR Stranded, SL_RULES
+        ldx #END_STRANDED
+        tya                     ; FarCall gives back Y, not A
         bne .end
-.seize  lda turn
+        lda turn
         cmp #LOAN_TURNS+1
-        bcc .x
-        lda #2
-.end    sta over
-        clc
-        adc #MSG_STRANDED-1
-        sta msg
+        bcc .ok
+        lda docked              ; the grace: docked at the Counting House on
+        beq .seize              ; the last turn, the ship may still pay
+        lda ship
+        cmp #CH_SEC
+        bne .seize
+        lda dturn
+        cmp #LOAN_TURNS
+        bne .seize
+        lda turn
+        cmp #LOAN_TURNS+1
+        beq .ok
+.seize  ldx #END_SEIZED
+.end    stx over
+        jmp .clr
+.ok     lda docked
+        bpl .x
+.clr    lda docked
+        and #1
+        sta docked
+        lda over
+        bne .x
+        lda #ROOM_PORT
+        sta nextroom
 .x      rts
 
 ; ChMark: A = a sector. Its pair is to be drawn again. X is kept.
@@ -312,8 +356,7 @@ ChBit   .byte 1, 2, 4, 8, 16, 32, 64, 128
 ChDirty ora ldirty
         sta ldirty
         lda #0
-        sta lhalf
-        sta lbuilt
+        sta lstate
         rts
 
 ; ChBlink: the cursor's corners show for 16 frames in 32.
@@ -514,11 +557,11 @@ ChIcon  tax
 ChBuild lda ldirty
         lsr
         bcc .two
-        FAR GmLine1
+        FAR GmLine1, SL_WORDS
         jmp .b
-.two    FAR GmLine2
+.two    FAR GmLine2, SL_WORDS
 .b      lda #1
-        sta lbuilt
+        sta lstate
         rts
 
 ; ChLine: half of the lowest dirty line, from buf.
@@ -532,10 +575,9 @@ ChLine  lda ldirty
 .two    lda #KN_ROW
         ldx #2
 .draw   sta trow
-        lda lhalf
-        beq .h
-        lda #12
-.h      sta tcol
+        ldy lstate              ; 1: the left half, 2: the right
+        lda HalfCol-1,y
+        sta tcol
         clc
         adc #buf
         sta tptr
@@ -547,16 +589,18 @@ ChLine  lda ldirty
         pha
         jsr DrawStr
         pla
-        ldx lhalf
-        bne .done
-        inc lhalf
+        ldx lstate
+        cpx #2
+        beq .done
+        inc lstate
         rts
 .done   eor ldirty
         sta ldirty
         lda #0
-        sta lhalf
-        sta lbuilt
+        sta lstate
         rts
+
+HalfCol .byte 0, 12
 
 ; ------------------------------------------------------------------ the kernel
 ; What the kernel needs each frame: run first in the spell before the

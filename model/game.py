@@ -72,6 +72,7 @@ CHOIR_HULL_CHANCE = 128      # in 256
 # Jobs
 JOB_POST_CHANCE = 64         # tune: in 256, per empty board per turn
 JOB_PAY = 9                  # tune: pay = JOB_PAY * dist * (units + 4)
+MAX_JOBS = 4                 # jobs aboard at once: the cartridge keeps four
 
 # News as cargo
 NEWS_PRICE = 10              # tune
@@ -298,7 +299,7 @@ class Game:
         if port == P.COUNTING_HOUSE and self.credit:
             acts.append(("pay", min(self.credit, self.owed)))
         job = self.jobs[port]
-        if job and job.units <= self.room():
+        if job and job.units <= self.room() and len(self.cargo_jobs) < MAX_JOBS:
             acts.append(("take",))
         if any(j.dest == port for j in self.cargo_jobs):
             acts.append(("deliver",))
@@ -374,7 +375,7 @@ class Game:
                 self.owed -= n
             elif kind == "take":
                 job = self.jobs[port]
-                assert job and job.units <= self.room()
+                assert job and job.units <= self.room() and len(self.cargo_jobs) < MAX_JOBS
                 self.cargo_jobs.append(job)
                 self.jobs[port] = None
             elif kind == "deliver":

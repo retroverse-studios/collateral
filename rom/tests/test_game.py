@@ -1,0 +1,449 @@
+"""The game, driven by the joystick beside the model: the chart and the port.
+
+    python3 tests/test_game.py [--games N] [--steps N] [--seed N]
+
+Each game sets sail at a different frame, so from a different seed, then
+plays: it picks a port, flies there a sector a turn, docks, and in the port
+chooses items, changes their amounts and fires, then leaves. After every
+push it compares, with the model:
+
+- the game's state in zero page;
+- the ledger in RAM bank 3: every price's drift, the shortages, the job
+  boards and the jobs aboard;
+- every line of text on the screen, and on the chart every dot of the map.
+
+The model plays without the patrol, which comes with M4.
+"""
+import argparse
+from collections import Counter
+import os
+import random
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, "..", "..")
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "kit", "tools"))
+sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+sys.path.insert(0, HERE)
+from labtest import Lab, report      # noqa: E402
+from make_font import G as FONT      # noqa: E402
+from model import game as GM         # noqa: E402
+from model import places as P        # noqa: E402
+import map as MAP                    # noqa: E402
+from test_chart import (ROM, SYM, LEVEL_OF_ROM, MSG, MSG_TEXT, M2Game,   # noqa: E402
+                        expected_symbols, rom_symbols)
+
+IT_FUEL, IT_REPAIR, IT_PAY, IT_UPG, IT_JOB, IT_LEAVE = 3, 4, 5, 6, 7, 8
+LEDGER = 3
+
+
+def s8(b):
+    return b - 256 if b >= 128 else b
+
+
+# ------------------------------------------------------------------ the model's side
+def port_of(g):
+    return P.PORT_AT.get(g.ship)
+
+
+def hold_max(g):
+    return g.hold_max
+
+
+def can_buy(price, cap, credit):
+    n = 0
+    while n < cap and (n + 1) * price <= credit:
+        n += 1
+    return n
+
+
+def items_of(g, port):
+    out = [gd for gd in range(3) if P.BASE_PRICE[gd][port]]
+    out += [IT_FUEL, IT_REPAIR]
+    if port == P.COUNTING_HOUSE:
+        out.append(IT_PAY)
+    if port == GM.YARD:
+        out.append(IT_UPG)
+    if g.jobs[port] is not None:
+        out.append(IT_JOB)
+    out.append(IT_LEAVE)
+    return out
+
+
+def buy_max(g, port, gd):
+    if (gd, port) not in P.SELLS:
+        return 0
+    return can_buy(g.price(port, gd), g.room(), g.credit)
+
+
+def default_amount(g, port, item):
+    if item < 3:
+        if g.goods[item]:
+            return -g.goods[item]
+        return buy_max(g, port, item)
+    if item == IT_FUEL:
+        return can_buy(GM.FUEL_PRICE, g.fuel_max - g.fuel, g.credit)
+    if item == IT_REPAIR:
+        return can_buy(GM.REPAIR_PRICE, GM.HULL_MAX - g.hull, g.credit)
+    if item == IT_UPG:
+        return 1 if g.hold_max != GM.HOLD_MAX else 0
+    return 0
+
+
+def amount_range(g, port, item):
+    if item < 3:
+        return -g.goods[item], buy_max(g, port, item)
+    if item == IT_FUEL:
+        return 0, can_buy(GM.FUEL_PRICE, g.fuel_max - g.fuel, g.credit)
+    if item == IT_REPAIR:
+        return 0, can_buy(GM.REPAIR_PRICE, GM.HULL_MAX - g.hull, g.credit)
+    return None
+
+
+def end_line(g):
+    if g.over == "PAID":
+        return "PAID. THE SHIP IS YOURS"
+    return f"{g.over}: {max(0, g.owed - g.credit)} SHORT"
+
+
+def port_lines(g, port, items, sel, amt, board):
+    name = P.PORTS[port][0]
+    lines = [f"{name.ljust(14)}  TURN {g.turn}",
+             f"F{g.fuel} H{g.hull} C{g.hold_used()}/{g.hold_max} ${g.credit}",
+             f"OWED {g.owed} BY TURN {GM.LOAN_TURNS}"]
+    for i in range(7):
+        if i >= len(items):
+            lines.append("")
+            continue
+        it = items[i]
+        a = ">" if i == sel else " "
+        if it < 3:
+            n = amt if i == sel else 0
+            price = g.price(port, it)
+            verb = f"BUY {n} " if n > 0 else f"SELL {-n} " if n < 0 else ""
+            t = f"{verb}{P.GOODS[it]} AT {price}"
+        elif it == IT_FUEL:
+            t = f"REFUEL{' ' + str(amt) if i == sel else ''} AT {GM.FUEL_PRICE}"
+        elif it == IT_REPAIR:
+            t = f"REPAIR{' ' + str(amt) if i == sel else ''} AT {GM.REPAIR_PRICE}"
+        elif it == IT_PAY:
+            t = f"PAY {min(g.credit, g.owed)}"
+        elif it == IT_UPG:
+            kind, bit = ("TANK", 2) if amt and i == sel else ("HOLD", 1)
+            owned = (g.fuel_max != GM.FUEL_MAX) if bit == 2 else (g.hold_max != GM.HOLD_MAX)
+            t = f"BIGGER {kind}" + (": DONE" if owned else f" {GM.HOLD_UP_PRICE}")
+        elif it == IT_JOB:
+            if board is None:
+                t = "NO JOB HERE"
+            else:
+                t = f"{board.units} TO {P.PORTS[board.dest][0][:9].rstrip()} ${board.pay}"
+        else:
+            t = "LEAVE"
+        lines.append(f"{a} {t}")
+    return [ln.rstrip() for ln in lines]
+
+
+# ------------------------------------------------------------------ the ROM's side
+def ledger(lab):
+    ram = lab.m.e3ram[LEDGER]
+    offs = [s8(ram[i]) for i in range(27)]
+    short = [ram[0x20 + i] for i in range(9)]
+    jobs = [tuple(ram[0x30 + 5 * i: 0x35 + 5 * i]) for i in range(9)]
+    cargo = [tuple(ram[0x60 + 5 * i: 0x65 + 5 * i]) for i in range(4)]
+    return offs, short, jobs, cargo
+
+
+def model_ledger(g):
+    offs = [g.offsets[i][gd] for i in range(9) for gd in range(3)]
+    short = [0 if s is None else s[0] * 64 + s[1] for s in g.short]
+    return offs, short
+
+
+def job_rec(j):
+    return (j.dest, j.units, j.pay & 255, j.pay >> 8, j.due)
+
+
+def settle(lab, limit=600):
+    for _ in range(limit):
+        room = lab.z("room")
+        if lab.z("nextroom") == 0xFF and lab.z("clearing") == 0:
+            if room == 1:
+                if (lab.z("over") != 0xFF and lab.z("tstage") == 0 and lab.z("ckstep") >= 40
+                        and lab.z("ldirty") == 0 and not any(lab.z("pdirty", i) for i in range(4))):
+                    return True
+            elif room == 2:
+                if lab.z("psel") != 0xFF and lab.z("plines") == 0 and lab.z("plines", 1) == 0:
+                    return True
+        lab.frame()
+    return False
+
+
+class Game:
+    def __init__(self, seed_frame, rnd, rich=False):
+        self.lab = Lab(ROM, SYM)
+        self.rnd = rnd
+        self.bad = []
+        self.lab.frames(seed_frame)
+        self.lab.press(fire=True)
+        self.ok = settle(self.lab)
+        seed = self.lab.z("seed") | self.lab.z("seed", 1) << 8
+        self.seed = seed
+        self.g = M2Game(seed, LEVEL_OF_ROM[self.lab.z("level")])
+        self.cursor = self.g.ship
+        self.msg = 0
+        self.target = None
+        self.step = 0
+        # the port room's state, mirrored
+        self.items = None
+        self.sel = 0
+        self.amt = 0
+        self.board = None
+        self.rich = rich
+        if rich and self.ok:
+            # 5,000 credits in the ROM and the model alike: a game that pays
+            v = 5000
+            self.lab.m.ram[(self.lab.sym["credit"] & 0x7F)] = v & 255
+            self.lab.m.ram[(self.lab.sym["credit"] & 0x7F) + 1] = v >> 8
+            self.g.credit = v
+            self.lab.m.ram[self.lab.sym["ldirty"] & 0x7F] = 3   # draw the lines again
+            settle(self.lab)
+
+    def push(self, stick="", fire=False):
+        self.lab.press(stick, fire=fire)
+        self.step += 1
+        if not settle(self.lab):
+            self.bad.append(f"step {self.step}: never settled (room {self.lab.z('room')})")
+
+    # -------------------------------------------------- checks
+    def check(self):
+        lab, g = self.lab, self.g
+        z = lab.z
+        ship = z("ship")
+        got = {"ship": (ship & 7, ship >> 3), "fuel": z("fuel"), "hull": z("hull"), "turn": z("turn"),
+               "credit": z("credit") | z("credit", 1) << 8, "owed": z("owed") | z("owed", 1) << 8,
+               "goods": [z("goods", i) for i in range(3)], "docked": z("docked") & 1,
+               "upg": z("upg"), "cargo": z("cargo")}
+        want = {"ship": g.ship, "fuel": g.fuel, "hull": g.hull, "turn": g.turn, "credit": g.credit,
+                "owed": g.owed, "goods": g.goods, "docked": int(g.docked),
+                "upg": (g.hold_max != GM.HOLD_MAX) | (g.fuel_max != GM.FUEL_MAX) << 1,
+                "cargo": sum(j.units for j in g.cargo_jobs)}
+        for k in want:
+            if got[k] != want[k]:
+                self.bad.append(f"step {self.step}: {k} ROM {got[k]} model {want[k]}")
+        offs, short, jobs, cargo = ledger(lab)
+        moffs, mshort = model_ledger(g)
+        if offs != moffs:
+            self.bad.append(f"step {self.step}: drift ROM {offs} model {moffs}")
+        if short != mshort:
+            self.bad.append(f"step {self.step}: shortages ROM {short} model {mshort}")
+        for i in range(9):
+            j = g.jobs[i]
+            if (j is None) != (jobs[i][0] == 0xFF) or (j is not None and jobs[i] != job_rec(j)):
+                self.bad.append(f"step {self.step}: board {i} ROM {jobs[i]} model {j}")
+        rc = sorted(c for c in cargo if c[0] != 0xFF)
+        mc = sorted(job_rec(j) for j in g.cargo_jobs)
+        if rc != mc:
+            self.bad.append(f"step {self.step}: jobs aboard ROM {rc} model {mc}")
+        if z("room") == 1:
+            self.check_chart()
+        elif z("room") == 2:
+            self.check_port()
+
+    def check_chart(self):
+        lab, g = self.lab, self.g
+        t1, t2 = lab.text(64, FONT).rstrip(), lab.text(72, FONT).rstrip()
+        want1 = end_line(g) if g.over else (MSG_TEXT[self.msg] if self.msg else P.name(self.cursor))
+        if t1 != want1:
+            self.bad.append(f"step {self.step}: line 1 ROM {t1!r} model {want1!r}")
+        if t2 != g.line2():
+            self.bad.append(f"step {self.step}: line 2 ROM {t2!r} model {g.line2()!r}")
+        if rom_symbols(lab) != expected_symbols(g, self.cursor, lab.z("blink")):
+            self.bad.append(f"step {self.step}: the map's symbols differ")
+
+    def check_port(self):
+        lab, g = self.lab, self.g
+        port = port_of(g)
+        want = port_lines(g, port, self.items, self.sel, self.amt, self.board)
+        rows = [8 * k for k in range(8)] + [64, 72]
+        for k, row in enumerate(rows):
+            got = lab.text(row, FONT).rstrip()
+            if got != want[k]:
+                self.bad.append(f"step {self.step}: port line {k} ROM {got!r} model {want[k]!r}")
+        if lab.z("psel") != self.sel or s8(lab.z("pamt")) != self.amt:
+            self.bad.append(f"step {self.step}: port choice ROM {lab.z('psel')},{s8(lab.z('pamt'))}"
+                            f" model {self.sel},{self.amt}")
+
+    # -------------------------------------------------- playing
+    def steer(self, to):
+        """Pushes that move the cursor to a sector."""
+        while self.cursor != to and not self.bad:
+            cx, cy = self.cursor
+            if to[0] > cx:
+                d, self.cursor = "R", (cx + 1, cy)
+            elif to[0] < cx:
+                d, self.cursor = "L", (cx - 1, cy)
+            elif to[1] > cy:
+                d, self.cursor = "D", (cx, cy + 1)
+            else:
+                d, self.cursor = "U", (cx, cy - 1)
+            self.msg = 0
+            self.push(d)
+            self.check()
+
+    def enter_port(self):
+        g = self.g
+        port = port_of(g)
+        if any(j.dest == port for j in g.cargo_jobs):
+            g.act(("deliver",))
+        self.items = items_of(g, port)
+        self.board = g.jobs[port]
+        self.sel = 0
+        self.amt = default_amount(g, port, self.items[0])
+
+    def chart_turn(self):
+        """One action on the chart: fly toward the target, dock, or wait."""
+        g, rnd = self.g, self.rnd
+        if self.rich:
+            self.target = P.COUNTING_HOUSE
+        elif self.target is None or rnd.random() < 0.05:
+            self.target = rnd.randrange(P.N_PORTS)
+        tpos = P.PORTS[self.target][1]
+        if g.ship == tpos or (port_of(g) is not None and not self.rich and rnd.random() < 0.25):
+            # dock here, or go back in if docked
+            self.steer(g.ship)
+            was = g.docked
+            if not was:
+                g.act(("dock",))
+            self.push(fire=True)
+            if not g.over:
+                self.enter_port()
+            self.target = None
+            return
+        to = GM.step_toward(g.ship, tpos)
+        if rnd.random() < 0.08:
+            to = g.ship                     # wait a turn (or dock, at a port)
+            if port_of(g) is not None:
+                to = GM.step_toward(g.ship, tpos)
+        self.steer(to)
+        if to == g.ship:
+            g.act(("wait",))
+            self.msg = 0
+        elif g.fuel >= g.fly_cost(to):
+            g.act(("fly", to))
+            self.msg = 0
+        else:
+            self.msg = MSG["FUEL"]
+        self.push(fire=True)
+
+    def port_round(self):
+        """A few things in the port, then LEAVE."""
+        g, rnd = self.g, self.rnd
+        port = port_of(g)
+        for k in range(rnd.randrange(2 if self.rich else 1, 5)):
+            if g.over or self.bad:
+                return
+            want = rnd.randrange(len(self.items))
+            if k == 0 and g.fuel < 8 and rnd.random() < 0.8:
+                want = self.items.index(IT_FUEL)        # a captain who refuels
+            if self.rich and IT_PAY in self.items and k == 1:
+                want = self.items.index(IT_PAY)
+            self.choose(want)
+            r = amount_range(g, port, self.items[self.sel])
+            if r and rnd.random() < 0.5:
+                for _ in range(rnd.randrange(1, 4)):
+                    d = rnd.choice((-1, 1))
+                    if self.items[self.sel] == IT_UPG:
+                        pass
+                    if r[0] <= self.amt + d <= r[1]:
+                        self.amt += d
+                    self.push("L" if d < 0 else "R")
+                    self.check()
+            elif self.items[self.sel] == IT_UPG and rnd.random() < 0.5:
+                self.amt ^= 1
+                self.push("R")
+                self.check()
+            if self.items[self.sel] == IT_LEAVE:
+                break
+            self.fire_item()
+            if not g.over:
+                self.check()
+        if not g.over and not self.bad:
+            self.choose(len(self.items) - 1)
+            self.push(fire=True)
+            self.items = None
+
+    def choose(self, want):
+        g = self.g
+        port = port_of(g)
+        while self.sel != want and not self.bad:
+            d = "D" if want > self.sel else "U"
+            self.sel += 1 if d == "D" else -1
+            self.amt = default_amount(g, port, self.items[self.sel])
+            self.push(d)
+            self.check()
+
+    def fire_item(self):
+        g = self.g
+        port = port_of(g)
+        it, n = self.items[self.sel], self.amt
+        if it < 3:
+            if n > 0:
+                g.act(("buy", it, n))
+            elif n < 0:
+                g.act(("sell", it, -n))
+        elif it == IT_FUEL and n:
+            g.act(("refuel", n))
+        elif it == IT_REPAIR and n:
+            g.act(("repair", n))
+        elif it == IT_PAY and min(g.credit, g.owed):
+            g.act(("pay", min(g.credit, g.owed)))
+        elif it == IT_UPG:
+            kind = "tank" if n else "hold"
+            if ("upgrade", kind) in g.legal():
+                g.act(("upgrade", kind))
+        elif it == IT_JOB:
+            if ("take",) in g.legal():
+                g.act(("take",))
+                self.board = None
+        self.push(fire=True)
+        if not g.over:
+            self.amt = default_amount(g, port, self.items[self.sel])
+
+    def play(self, steps):
+        self.check()
+        while self.step < steps and not self.g.over and len(self.bad) < 6:
+            if self.lab.z("room") == 2:
+                self.port_round()
+            else:
+                self.chart_turn()
+            if not self.g.over:
+                self.check()
+        if self.g.over and not self.bad:
+            self.check()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--games", type=int, default=4)
+    ap.add_argument("--steps", type=int, default=400)
+    ap.add_argument("--seed", type=int, default=2026)
+    a = ap.parse_args()
+    rnd = random.Random(a.seed)
+    results = []
+    for n in range(a.games + 1):
+        game = Game(40 + 29 * n, rnd, rich=(n == a.games))   # the last: a rich one that pays
+        if game.ok:
+            game.play(a.steps)
+        g = game.g
+        results.append((not game.bad and game.ok,
+                        f"game {n + 1}: seed {game.seed}, turn {g.turn}, {game.step} pushes, "
+                        f"ended {g.over or 'playing'}, owed {g.owed}, credit {g.credit}; "
+                        + ", ".join(f"{k} {v}" for k, v in sorted(Counter(x[0] for x in g.log).items()))
+                        + ("" if not game.bad else "; " + "; ".join(game.bad[:6]))))
+        game.lab.finish(results)
+    report(results)
+
+
+if __name__ == "__main__":
+    main()

@@ -7,26 +7,22 @@ cksidx  ds 1                    ; symbol line index in the bank, 27 down to 0
 ckc0    ds 1                    ; the three colour levels: 0 (A),
 ckc1    ds 1                    ; 1 (X)
 ckc2    ds 1                    ; 2 (Y)
-; for the copy and patch routines in the fixed slice
-ckcs    ds 1                    ; the slice to copy from
-ckcb    ds 1                    ; the RAM bank to copy to
-ckcsrc  ds 2
-ckcdst  ds 2
-ckcn    ds 1                    ; how many bytes
 ; the room's own
-ckready ds 1                    ; 1 once the RAM holds the kernel
 ckstep  ds 1                    ; the setting up still to do: copy, rows
-ckspell ds 1                    ; this spell: 0 before the picture, 1 after
 cursor  ds 1                    ; the cursor's sector, y * 8 + x
 blink   ds 1                    ; 1 while the cursor's corners show
 pdirty  ds 4                    ; sector pairs to draw again: bit q, q = y * 4 + x / 2
 ldirty  ds 1                    ; bit 0 line 1, bit 1 line 2, to draw again
-lhalf   ds 1                    ; the half of the line drawn next
-lbuilt  ds 1                    ; 1 once buf holds the line being drawn
+lstate  ds 1                    ; 0, or buf holds the line: 1 left half next, 2 right
 msg     ds 1                    ; line 1 shows this message, or 0: the sector
-cpair   ds 1                    ; the pair being drawn: p, 0-3
-crow    ds 1                    ; and its sector row, 0-7
-ic0     ds 1                    ; its icons' offsets in Icons
-ic1     ds 1
-buf     ds 24                   ; a pair's 21 bytes, or a line of text
+nstep   ds 1                    ; NewStep's stage
+tstage  ds 1                    ; TurnStep's stage: 0 when no turn is under way
 ckop    = buf                   ; a sector row's eight store opcodes
+; Scratch that lasts only one unit, in the kit's bytes that only its text
+; routines use (never in the same unit):
+ckspell = pDH                   ; this spell: 0 before the picture, 1 after
+cpair   = r0                    ; ChPair: the pair being drawn, p 0-3
+crow    = r1                    ; and its sector row, 0-7
+ic0     = mw                    ; its icons' offsets in Icons
+ic1     = mw+1
+tport   = r2                    ; the rules: a port

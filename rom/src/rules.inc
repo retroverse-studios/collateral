@@ -1,12 +1,509 @@
-; The rules of a turn that run after the player's action, in the model's
-; order (model/game.py, _end_turn). In the game's slice, by FarCall. M2 has
-; the interest; the patrol and the world come with M3 and M4.
+; The rules: the seeded coin, a new game, and the world's turn, in the
+; model's order (model/game.py). In their own slice, reached by FarCall from
+; the rooms. The world's state beyond zero page is in the ledger, RAM bank
+; 3 (main.asm), loaded into buf a piece at a time and stored back.
+;
+; A new game and a turn are each cut into stages, one a call, so each fits
+; in a unit of the chart room's work: NewStep while over is $FF, TurnStep
+; while tstage is not 0.
 
-; GmTurnEnd: the rest of the turn, before the turn counter moves on.
+t1      = mb                    ; the kit's scratch, beside t0
+
+; ------------------------------------------------------------------ the coin
+; Rand8: steps the register 8 times and returns its new low byte in A.
+; s' = (s >> 8) ^ T[s & $FF] (tools/map.py, rng_tables). Y is used; X kept.
         SUBROUTINE
-GmTurnEnd
-        ; interest on a turn that is a multiple of INTEREST_EVERY:
-        ; owed += owed // 50, rounded down
+Rand8   ldy rng
+        lda rng+1
+        eor RngLo,y
+        sta rng
+        lda RngHi,y
+        sta rng+1
+        lda rng
+        rts
+
+; Below: A = n (1 to 31): a coin b, and (b * n) >> 8 in A: the model's
+; below(n). X is kept.
+        SUBROUTINE
+Below   sta t1
+        jsr Rand8
+        sta t0
+        lda #0
+        sta pDL                 ; the product's high byte
+        lda #0
+.a      clc
+        adc t0
+        bcc .n
+        inc pDL
+.n      dec t1
+        bne .a
+        lda pDL
+        rts
+
+; Chance: A = k. A coin; carry clear if it is under k (k times in 256),
+; the model's chance(k). X is kept.
+        SUBROUTINE
+Chance  sta t1
+        jsr Rand8
+        cmp t1
+        rts
+
+; ------------------------------------------------------------------ the ledger
+; LedLoad: A = an offset in the ledger, X = how many bytes: into buf.
+; LedStore: the same, from buf back into the ledger. Both keep nothing.
+        SUBROUTINE
+LedLoad sta ckcsrc
+        lda #>$F000
+        sta ckcsrc+1
+        lda #buf
+        sta ckcdst
+        lda #0
+        sta ckcdst+1
+        stx ckcn
+        lda #LEDGER
+        sta ckcb
+        jmp RamLoad
+
+        SUBROUTINE
+LedStore
+        sta ckcdst
+        lda #>$F400
+        sta ckcdst+1
+        lda #buf
+        sta ckcsrc
+        lda #0
+        sta ckcsrc+1
+        stx ckcn
+        lda #LEDGER
+        sta ckcb
+        lda #SL_RULES
+        sta ckcs
+        jmp CkCopy
+
+; PortDist: X, Y = two ports. Returns the sectors between them in A.
+        SUBROUTINE
+PortDist
+        lda PortX,x
+        sec
+        sbc PortX,y
+        bcs .x
+        eor #$FF
+        adc #1
+.x      sta t0
+        lda PortY,x
+        sec
+        sbc PortY,y
+        bcs .y
+        eor #$FF
+        adc #1
+.y      clc
+        adc t0
+        rts
+
+; ------------------------------------------------------------------ a new game
+; NewStep: as Game(seed, level) deals one, a stage a call; nstep counts.
+;   0      the ship's state; the first boards cleared in the ledger
+;   1      the other boards and the hold cleared
+;   2      the shortages cleared
+;   3-11   port nstep-3's starting drift: a coin for each good it trades
+;   12     the second lamp, the Wake, the patrol
+;   13-21  port nstep-13's first job, as _post_jobs posts it
+; Then over is 0.
+        SUBROUTINE
+NewStep lda nstep
+        bne .on
+        jmp .start
+.on     cmp #1
+        bne .n0
+        jsr .ff
+        lda #L_JOBS+24
+        ldx #9*JOB_SIZE-24
+        jsr LedStore
+        lda #L_CARGO
+        ldx #MAX_CARGO*JOB_SIZE
+        jsr LedStore
+        inc nstep
+        rts
+.n0     cmp #2
+        bne .n1
+        ldx #8                  ; no shortages
+        lda #0
+.z      sta buf,x
+        dex
+        bpl .z
+        ldx #9
+        lda #L_SHORT
+        jsr LedStore
+        inc nstep
+        rts
+.n1     cmp #12
+        bcc .drift
+        bne .jobs
+        ; the lamps: Lantern Row and one other
+        lda #N_LAMPS-1
+        jsr Below
+        tax
+        lda #2
+.l      dex
+        bmi .lit
+        asl
+        bne .l
+.lit    ora #1
+        sta lamps
+        lda #N_WAKE
+        jsr Below
+        tax
+        lda WakeAt,x
+        sta wake
+        lda #BEAT_LEN-1
+        jsr Below
+        tax
+        lda BeatAt,x
+        sta patrol
+        inx
+        stx beati
+        inc nstep
+        rts
+.jobs   sec
+        sbc #13
+        tax
+        jsr JobStep
+        inc nstep
+        lda nstep
+        cmp #22
+        bne .x
+        lda #0
+        sta nstep
+        sta over                ; dealt
+.x      rts
+.drift  sec                     ; port nstep - 3: below(19) - 9 for each good
+        sbc #3                  ; it trades, 0 for the others
+        sta tport
+        asl
+        adc tport               ; carry clear: port * 3
+        sta pSH                 ; (Below uses t0)
+        ldx #0
+.d      txa
+        clc
+        adc pSH
+        tay
+        lda BasePrice,y
+        beq .zero
+        lda #2*DRIFT_LIMIT+1
+        jsr Below
+        sec
+        sbc #DRIFT_LIMIT
+.zero   sta buf,x
+        inx
+        cpx #3
+        bne .d
+        lda pSH
+        ldx #3
+        jsr LedStore
+        inc nstep
+        rts
+.start  lda seed
+        ora seed+1
+        bne .s
+        inc seed                ; zero would lock the register: the model uses 1
+.s      lda seed
+        sta rng
+        lda seed+1
+        sta rng+1
+        lda #START_SEC
+        sta ship
+        lda #FUEL_START
+        sta fuel
+        lda #HULL_START
+        sta hull
+        lda #<CREDIT_START
+        sta credit
+        lda #>CREDIT_START
+        sta credit+1
+        ldx level
+        lda LoanLo,x
+        sta owed
+        lda LoanHi,x
+        sta owed+1
+        lda #1
+        sta turn
+        lda #0
+        sta docked
+        sta dturn
+        sta upg
+        sta goods
+        sta goods+1
+        sta goods+2
+        sta cargo
+        jsr .ff                 ; every board and every slot in the hold empty
+        lda #L_JOBS
+        ldx #24
+        jsr LedStore
+        inc nstep
+        rts
+.ff     ldx #23
+        lda #$FF
+.f      sta buf,x
+        dex
+        bpl .f
+        rts
+
+; ------------------------------------------------------------------ a port's job board
+; JobStep: X = a port. Its job expires if it can no longer be delivered in
+; time; an empty board draws a coin to post one, and two more if it does
+; (model/game.py, _post_jobs). The turn is the one still being played.
+        SUBROUTINE
+JobStep stx tport
+        txa
+        asl
+        asl
+        adc tport               ; port * 5
+        adc #L_JOBS
+        sta pSH                 ; the board's place in the ledger
+        lda pSH
+        ldx #JOB_SIZE
+        jsr LedLoad
+        ldy buf                 ; the destination
+        bmi .empty
+        ldx tport
+        jsr PortDist
+        clc
+        adc turn
+        cmp buf+4               ; turn + dist > due: it expires
+        beq .x
+        bcc .x                  ; still deliverable: no coin
+        lda #$FF
+        sta buf
+.empty  lda #JOB_POST_CHANCE
+        jsr Chance
+        bcs .store
+        lda #N_PORTS-1          ; a destination, never this port
+        jsr Below
+        cmp tport
+        bcc .d
+        adc #0                  ; carry set: one more
+.d      sta buf
+        lda #4
+        jsr Below
+        clc
+        adc #2
+        sta buf+1               ; units
+        ldx tport
+        ldy buf
+        jsr PortDist
+        sta t1                  ; dist
+        asl
+        adc turn                ; due = turn + 2 * dist + 4
+        adc #4
+        sta buf+4
+        lda buf+1               ; pay = JOB_PAY * dist * (units + 4)
+        clc
+        adc #4
+        tax
+        lda #0
+.m      clc
+        adc t1                  ; dist * (units + 4): under 256
+        dex
+        bne .m
+        sta buf+2
+        lda #0
+        sta buf+3
+        ldx #JOB_PAY-1          ; times JOB_PAY: add it on JOB_PAY - 1 more times
+        lda buf+2
+        sta t1
+.p      lda buf+2
+        clc
+        adc t1
+        sta buf+2
+        bcc .q
+        inc buf+3
+.q      dex
+        bne .p
+.store  lda pSH
+        ldx #JOB_SIZE
+        jmp LedStore
+.x      rts
+
+; ------------------------------------------------------------------ the world's turn
+; TurnStep: one stage of the rest of the turn, after the player's action.
+;   1-3   the drift of ports 0-2, 3-5, 6-8: a coin for each price
+;   4     shortages fade; a coin for a new one, and two more if it comes
+;   5-13  port tstage-5's job board
+;   14    the Wake, every WAKE_EVERY turns
+;   15    interest, every INTEREST_EVERY turns
+; Then tstage is 0 and the chart moves the turn on and checks the endings.
+; The patrol (before the world) comes with M4.
+        SUBROUTINE
+TurnStep
+        lda tstage
+        cmp #4
+        bcc .drift
+        bne .n4
+        jmp Shortages
+.n4     cmp #14
+        bcs .late
+        sbc #5-1                ; carry clear: tstage - 5
+        tax
+        jsr JobStep
+        inc tstage
+        rts
+.late   bne .int
+        jsr Wake
+        inc tstage
+        rts
+.int    jsr Interest
+        lda #0
+        sta tstage
+        rts
+.drift  sbc #0                  ; carry clear: tstage - 1
+        sta t0
+        asl
+        adc t0                  ; the first port of three
+        sta tport
+        asl
+        adc tport               ; its first byte: port * 3
+        sta t0
+        ldx #9
+        jsr LedLoad
+        ldx #0
+.g      txa
+        clc
+        adc t0
+        tay
+        lda BasePrice,y
+        beq .ng
+        jsr Rand8               ; keeps X
+        and #3
+        tay                     ; 0 down, 1 up, 2 back toward 0, 3 still
+        beq .dn
+        dey
+        beq .up
+        dey
+        bne .ng
+        lda buf,x               ; back toward the base price
+        beq .ng
+        bmi .up
+.dn     lda buf,x
+        cmp #256-DRIFT_LIMIT
+        beq .ng
+        dec buf,x
+        jmp .ng
+.up     lda buf,x
+        cmp #DRIFT_LIMIT
+        beq .ng
+        inc buf,x
+.ng     inx
+        cpx #9
+        bne .g
+        lda t0
+        ldx #9
+        jsr LedStore
+        inc tstage
+        rts
+
+; Shortages: each fades by SHORT_FALL; then a coin, and if it comes up,
+; a port and a good. A new one starts only where none is and the port
+; buys the good and does not make it.
+        SUBROUTINE
+Shortages
+        lda #L_SHORT
+        ldx #9
+        jsr LedLoad
+        ldx #8
+.f      lda buf,x
+        beq .n
+        and #63
+        sec
+        sbc #SHORT_FALL
+        beq .gone
+        bcc .gone
+        sta t0
+        lda buf,x
+        and #$C0
+        ora t0
+        bne .s
+.gone   lda #0
+.s      sta buf,x
+.n      dex
+        bpl .f
+        lda #SHORT_CHANCE
+        jsr Chance
+        bcs .st
+        lda #N_PORTS
+        jsr Below
+        sta tport
+        lda #N_GOODS
+        jsr Below
+        sta t0
+        ldx tport
+        lda buf,x
+        bne .st                 ; one already
+        txa
+        asl
+        adc tport
+        adc t0                  ; port * 3 + good
+        tay
+        lda CanShort,y
+        beq .st
+        lda t0
+        lsr
+        ror
+        ror                     ; good * 64
+        ora #SHORT_START
+        sta buf,x
+.st     lda #L_SHORT
+        ldx #9
+        jsr LedStore
+        inc tstage
+        rts
+
+; Wake: every WAKE_EVERY turns a coin for a direction; it drifts that way
+; unless that is off the map, a port or a lamp.
+        SUBROUTINE
+Wake    lda turn
+.m      sec
+        sbc #WAKE_EVERY
+        beq .due
+        bcs .m
+        rts
+.due    lda #4
+        jsr Below
+        tax                     ; 0 up, 1 down, 2 left, 3 right
+        lda wake
+        cpx #2
+        bcs .lr
+        cpx #0
+        bne .down
+        cmp #8                  ; up
+        bcc .x
+        sbc #8
+        bcs .to
+.down   cmp #56
+        bcs .x
+        adc #8
+        bcc .to
+.lr     tay
+        and #7
+        cpx #2
+        bne .right
+        cmp #0                  ; left
+        beq .x
+        dey
+        tya
+        bpl .to
+.right  cmp #7
+        beq .x
+        iny
+        tya
+.to     tax
+        lda Blocked,x
+        bne .x
+        stx wake
+.x      rts
+
+; Interest: on a turn that is a multiple of INTEREST_EVERY, owed += owed // 50.
+        SUBROUTINE
+Interest
         lda turn
 .m      sec
         sbc #INTEREST_EVERY
@@ -37,3 +534,76 @@ GmTurnEnd
         bcc .x
         inc owed+1
 .x      rts
+
+; ------------------------------------------------------------------ for the chart
+; ChoirCoin: flying into the Choir, a coin: CHOIR_HULL off the hull
+; CHOIR_HULL_CHANCE times in 256.
+        SUBROUTINE
+ChoirCoin
+        lda #CHOIR_HULL_CHANCE
+        jsr Chance
+        bcs .x
+        lda hull
+        sec
+        sbc #CHOIR_HULL
+        bcs .h
+        lda #0
+.h      sta hull
+.x      rts
+
+; Stranded: no fuel, and no way to buy any: away from a port, or at one
+; with credit under FUEL_PRICE and nothing to sell or deliver there.
+; Returns Y = 1 if stranded, else 0: FarCall gives back Y, not A.
+        SUBROUTINE
+Stranded
+        lda fuel
+        bne .no
+        ldx ship
+        ldy #N_PORTS-1
+.p      lda PortSec,y
+        stx t0
+        cmp t0
+        beq .port
+        dey
+        bpl .p
+        bmi .yes
+.port   lda credit+1
+        bne .no
+        lda credit
+        cmp #FUEL_PRICE
+        bcs .no
+        sty tport               ; anything aboard this port buys?
+        tya
+        asl
+        adc tport
+        tay
+        ldx #0
+.g      lda goods,x
+        beq .ng
+        lda BasePrice,y
+        bne .no
+.ng     iny
+        inx
+        cpx #3
+        bne .g
+        lda #L_CARGO            ; a job for here, still in time?
+        ldx #MAX_CARGO*JOB_SIZE
+        jsr LedLoad
+        ldx #0
+.c      lda buf,x
+        cmp tport
+        bne .nc
+        lda turn
+        cmp buf+4,x
+        beq .no
+        bcc .no
+.nc     txa
+        clc
+        adc #JOB_SIZE
+        tax
+        cpx #MAX_CARGO*JOB_SIZE
+        bne .c
+.yes    ldy #1
+        rts
+.no     ldy #0
+        rts

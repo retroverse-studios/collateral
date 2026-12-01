@@ -5,15 +5,16 @@
 ;   CkCopy     bytes from a ROM slice, or zero page, to a RAM bank
 ;   CkPatch    one sector row's 8 store opcodes into its blocks
 ;   TitleKern  the title's picture, with a colour for every row
-;   TiCopy     a column of the title's picture, from its slice to the RAM
+;   RamLoad    bytes from a RAM bank to zero page
 ;   FarCall    a routine in another slice
 
 ; The room's kernel. Entered early in the blank line before the picture.
 ; Until the RAM holds the kernel, 127 black lines, then the kit's text.
         SUBROUTINE
 ChartKern
-        lda ckready
-        bne .go
+        lda ckstep
+        cmp #CK_DONE
+        bcs .go
         sta WSYNC               ; the end of the blank line
         ldx #127
 .l      sta WSYNC
@@ -192,26 +193,18 @@ TiFlick lda frame
         bpl .odd
         jmp HiEnd
 
-; TiCopy: column X (0-11) of the title's picture, TI_ROWS bytes from tsrc
-; in the title's slice, to the picture's rows 0 to TI_ROWS-1. One byte at a
-; time: the slice in, read, the RAM in, write. About 1,250 cycles.
+; RamLoad: ckcn bytes (1-255) from RAM bank ckcb at ckcsrc (the read half,
+; $F000-$F3FF) to ckcdst, which must not be in the window: zero page.
+; The bank stays in the window for the whole copy. About 16 cycles a byte.
         SUBROUTINE
-TiCopy  lda ColWLo,x
-        clc
-        adc #80-TI_ROWS         ; the index of row TI_ROWS-1
-        sta wp
-        lda ColWHi,x
-        adc #0
-        sta wp+1
-        ldy #TI_ROWS-1
-.c      lda curslice
-        sta $3F
-        lda (tsrc),y
-        ldx #RAM_PIC
-        stx $3E
-        sta (wp),y
-        dey
-        bpl .c
+RamLoad lda ckcb
+        sta $3E
+        ldy #0
+.l      lda (ckcsrc),y
+        sta (ckcdst),y
+        iny
+        cpy ckcn
+        bne .l
         lda curslice
         sta $3F
         rts

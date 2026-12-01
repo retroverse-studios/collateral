@@ -1,20 +1,21 @@
 ; Collateral, the game cartridge. A lab kit cartridge of 128K, 3E, with
-; two rooms so far: the title (room 0, in place of the kit's menu) and the
-; chart, where the game is played. The rules are the Python model's
+; three rooms: the title (room 0, in place of the kit's menu), the chart,
+; where the game is played, and the port. The rules are the Python model's
 ; (../model/), and tests/ drives this ROM beside it.
 
         processor 6502
 
 SLICES          = 64            ; 128K
-SL_MENU         = 0             ; the title, room 0
+SL_MENU         = 0             ; the title, room 0, and the table of rooms
 SL_SQUARES      = 1             ; unused: the kit's multiply is left out
 SL_DATA         = 2
-SL_CHART        = 3             ; the chart room's code
+SL_CHART        = 3             ; the chart room
 SL_CKA          = 4             ; the chart kernel's RAM image
-SL_GAME         = 5             ; the game's rules and words, reached by FarCall
+SL_RULES        = 5             ; the coin, a new game, the world's turn: by FarCall
+SL_WORDS        = 6             ; the words of every screen: by FarCall
+SL_PORT         = 7             ; the port room
 
-; The table of rooms is in the title's slice, to spare the fixed slice.
-ROOMTAB_SLICE   = SL_MENU
+ROOMTAB_SLICE   = SL_MENU       ; the table of rooms, out of the fixed slice
 
 ; Both of the kit's pictures, chosen on the title: scanlines (at power on),
 ; or flicker. The chart's own kernel always flickers its symbols.
@@ -27,8 +28,18 @@ KIT_NO_MULSA    = 1
         include "map_const.inc"
 
 ROOM_CHART      = 1
-BANK_A          = 1             ; RAM banks: 0 is the kit's picture
-BANK_B          = 2
+ROOM_PORT       = 2
+BANK_A          = 1             ; RAM banks: 0 is the kit's picture,
+BANK_B          = 2             ; 1 and 2 the chart's kernel,
+LEDGER          = 3             ; 3 the world's state (below)
+
+; The ledger, RAM bank 3: offsets from $F000 (read) and $F400 (write).
+L_OFFS          = $00           ; 27: each price's drift, port * 3 + good, signed
+L_SHORT         = $20           ; 9: each port's shortage: good * 64 + extra, or 0
+L_JOBS          = $30           ; 9 * 5: each port's board: dest ($FF none), units, pay (2), due
+L_CARGO         = $60           ; 4 * 5: the jobs aboard, the same way
+JOB_SIZE        = 5
+MAX_CARGO       = 4
 
 ; ------------------------------------------------------------------ zero page
 ; The game: shared by every room, kept while the player moves between them.
@@ -47,26 +58,51 @@ lamps   ds 1                    ; bit i: lamp i is lit
 wake    ds 1                    ; the Wake's sector
 patrol  ds 1                    ; the patrol's sector
 beati   ds 1                    ; the beat sector it heads for next
-over    ds 1                    ; 0 playing; $FF: the title asks for a new game; else how it ended
+over    ds 1                    ; 0 playing; $FF: the title asks for a new game; else END_
+docked  ds 1                    ; 1 while docked
+dturn   ds 1                    ; the turn the ship docked
+goods   ds 3                    ; units of each good aboard
+cargo   ds 1                    ; units of the jobs aboard
+upg     ds 1                    ; bit 0 the bigger hold, bit 1 the bigger tank
 fvec    ds 2                    ; FarCall: the routine
 fsave   ds 1                    ; FarCall: the slice to go back to
-ncoin   ds 1                    ; NewStep: 0 to start, then coins still to draw + 1
+; for CkCopy and RamLoad in the fixed slice, which every room uses
+ckcs    ds 1                    ; the slice to copy from
+ckcb    ds 1                    ; the RAM bank to copy to, or from
+ckcsrc  ds 2
+ckcdst  ds 2
+ckcn    ds 1                    ; how many bytes
 GAMEZP_END
-        org GAMEZP_END
+; A work buffer for the chart and the port: a line of text, a pair of
+; sectors, or a piece of the ledger. Each use finishes in its unit, except a
+; line of text, which keeps it until both halves are drawn.
+buf     ds 24
+BUFZP_END
+        org GAMEZP_END          ; the title needs no buf
         include "title_zp.inc"
 MENUZP_END
-        org GAMEZP_END
+        org BUFZP_END
         include "chart_zp.inc"
 CHARTZP_END
-    IF CHARTZP_END > MENUZP_END
-ZPEND   = CHARTZP_END           ; for the tests: the deepest variables end here
-    ELSE
-ZPEND   = MENUZP_END
-    ENDIF
-        IF MENUZP_END > $F4 || CHARTZP_END > $F4
-            ECHO "a room's variables run into the stack:", MENUZP_END, CHARTZP_END
+        org BUFZP_END
+        include "port_zp.inc"
+PORTZP_END
+        IF MENUZP_END > $F4 || CHARTZP_END > $F4 || PORTZP_END > $F4
+            ECHO "a room's variables run into the stack:", MENUZP_END, CHARTZP_END, PORTZP_END
             ERR
         ENDIF
+ZPEND   = CHARTZP_END           ; for the tests: the deepest room's variables end here
+        ECHO "zero page left: title", [$F4 - MENUZP_END]d, "chart", [$F4 - CHARTZP_END]d, "port", [$F4 - PORTZP_END]d
+
+; FAR Label, Slice: jsr to Label in another slice, through the fixed slice.
+        MAC FAR
+        lda #<{1}
+        sta fvec
+        lda #>{1}
+        sta fvec+1
+        lda #{2}
+        jsr FarCall
+        ENDM
 
         seg code
 
@@ -93,17 +129,26 @@ ZPEND   = MENUZP_END
         rorg $F000
         include "ck_image.inc"
 
-        org SL_GAME * $800
+        org SL_RULES * $800
         rorg $F000
-        include "game_new.inc"
-        include "text.inc"
         include "rules.inc"
-        include "map_game.inc"
-        ECHO "slice 5, the game:", [$F800 - *]d, "bytes free"
+        include "map_rules.inc"
+        ECHO "slice 5, the rules:", [$F800 - *]d, "bytes free"
 
-        org 6 * $800
+        org SL_WORDS * $800
         rorg $F000
-        ds (SLICES - 7) * $800, $FF
+        include "text.inc"
+        include "map_words.inc"
+        ECHO "slice 6, the words:", [$F800 - *]d, "bytes free"
+
+        org SL_PORT * $800
+        rorg $F000
+        include "port.inc"
+        ECHO "slice 7, the port:", [$F800 - *]d, "bytes free"
+
+        org 8 * $800
+        rorg $F000
+        ds (SLICES - 9) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

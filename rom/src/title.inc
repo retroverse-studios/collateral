@@ -46,14 +46,27 @@ TitleWork
 .units  lda tstep
         cmp #12
         bcs .text
-        TIME_LEFT 24            ; a column: about 1,300 cycles
+        TIME_LEFT 28            ; a column: about 1,650 cycles
         bcc .out
-        ldx tstep
-        lda TiColLo,x
-        sta tsrc
+        ldx tstep               ; column x of the picture: TI_ROWS bytes
+        lda TiColLo,x           ; into rows 0 to TI_ROWS-1
+        sta ckcsrc
         lda TiColHi,x
-        sta tsrc+1
-        jsr TiCopy
+        sta ckcsrc+1
+        lda ColWLo,x
+        clc
+        adc #80-TI_ROWS         ; the index of row TI_ROWS-1
+        sta ckcdst
+        lda ColWHi,x
+        adc #0
+        sta ckcdst+1
+        lda #SL_MENU
+        sta ckcs
+        lda #RAM_PIC
+        sta ckcb
+        lda #TI_ROWS
+        sta ckcn
+        jsr CkCopy
         inc tstep
         jmp .units
 .text   lda tdirty
@@ -96,8 +109,6 @@ TiInput lda joyNew
         sta seed+1
         lda #$FF
         sta over
-        lda #0
-        sta ncoin
         lda #ROOM_CHART
         sta nextroom
         rts

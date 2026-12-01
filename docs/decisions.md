@@ -52,6 +52,8 @@ Settled choices and open questions. Add to this file as things are decided. Star
 
 **22. Levels, and no two games alike.** Michael, 2026-12-01: replayable, with levels, never the same game twice. The title offers EASY, NORMAL and HARD, which set what is owed (1,000, 1,250, 1,500 to start; `model/README.md` has each level's figures). Each new game also draws which second lamp is lit, where the Wake starts and where the patrol starts on its beat, on top of the prices, jobs and shortages that already vary. The seed comes from the frame count at the first press, so no two games are alike, and the seed shown (decisions 19) lets a game be played again. The map and its places stay fixed, since they are named and shared with Wake Diver.
 
+**23. What the cartridge needed of the rules.** 2026-12-01, building the ports. At most four jobs aboard at once (`MAX_JOBS`), since the cartridge keeps four slots; the model has the same limit. Jobs for a port are delivered as the ship docks there, with nothing to choose, since there is no reason not to. Paying at the Counting House pays as much as the credit covers. The rest of the port is as the spec has it, with docking as the turn (15) and amounts that start at the useful one (19).
+
 ## Open
 
 **A. How the chart's colour a sector is drawn.** Michael likes the mocks (2026-11-30). Test ROM 2 (`m0/chart/`) does it, 2026-11-30: every frame 262 lines in two emulators, both overlays, kernel run from cartridge RAM across two banks. Still to try on a Harmony and a real television before this is settled. The fallback, if hardware disagrees, is one colour a row with danger shown by fill patterns.

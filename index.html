@@ -165,7 +165,7 @@ footer p { max-width: 52rem; }
         <a class="btn go" href="#play">Try the first build</a>
         <a class="btn" href="downloads/collateral.bin" download>Download it</a>
       </div>
-      <p class="small">Not a whole game yet. Today you can choose a level, set sail and fly the chart until the fuel runs out. Ports come next. 128K, cartridge type 3E. Plays in your browser, in Stella, or on a Harmony, UnoCart or PlusCart.</p>
+      <p class="small">A first playable build: choose a level, trade between the ports, take jobs, and pay off the bank or lose the ship. No news, patrol or story yet. 128K, cartridge type 3E. Plays in your browser, in Stella, or on a Harmony, UnoCart or PlusCart.</p>
     </div>
     <div class="screenwrap">
       <img class="screen" src="assets/title.png" width="640" height="424" alt="The title: COLLATERAL in gold fading to red, a container ship among stars, the line THE SHIP IS THE SECURITY, and three choices: set sail, the level, and the picture setting">
@@ -220,8 +220,9 @@ footer p { max-width: 52rem; }
     <li><span class="state done">Done</span><b>A colour a sector</b>The 2600 colours a whole row at once. A test ROM gives each of the 64 sectors its own colour by running code from the cartridge's RAM.</li>
     <li><span class="state done">Done</span><b>The rules model</b>The rules in whole numbers, in Python, with three levels. On NORMAL a careful captain pays off the loan in 70 games of 100, a careless one never, and a captain who could see the dice in 99.</li>
     <li><span class="state done">Done</span><b>The chart</b>The first build: a title with three levels, the real map, flying, fuel and interest. The seed comes from the moment you set sail, so no two games are alike.</li>
-    <li><span class="state next">Next</span><b>Ports</b>Dock, trade, refuel and pay the bank: the first build you can win.</li>
-    <li><span class="state next">Then</span><b>The rest</b>News and the patrol, event cards, Sable, and a code from the Counting House to come back to a game later.</li>
+    <li><span class="state done">Done</span><b>Ports</b>Dock, trade, refuel, mend the hull, take jobs, buy a bigger hold and pay the bank. Prices drift and shortages come and go. The first build you can win.</li>
+    <li><span class="state next">Next</span><b>News and the patrol</b>What you know of a port is as old as it is far away, and a cutter that fines what it catches.</li>
+    <li><span class="state next">Then</span><b>The rest</b>Event cards, Sable, and a code from the Counting House to come back to a game later.</li>
   </ul>
   <p class="small" style="margin-top:2rem">Not checked yet: the cartridge on a real console and a real television. <a href="https://github.com/retroverse-studios/collateral/blob/main/docs/decisions.md">The decisions file</a> has what is settled and what is open.</p>
 </section>
@@ -231,7 +232,7 @@ footer p { max-width: 52rem; }
 <section id="play">
   <p class="over">The first build</p>
   <h2>Set sail</h2>
-  <p class="lede">Choose a level and SET SAIL. Move the cursor next to the ship and fire to fly there; each sector costs a fuel, two in the Choir. There are no ports yet, so the fuel runs out.</p>
+  <p class="lede">Choose a level and SET SAIL. Move the cursor next to the ship and fire to fly there; each sector costs a fuel, two in the Choir. Fire on the ship at a port to dock. Buy where it is cheap, sell where it is dear, and pay the bank at the Counting House before turn 40.</p>
   <div class="player">
     <div>
       <div class="tv" id="box">
@@ -249,7 +250,9 @@ footer p { max-width: 52rem; }
         <tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd></td><td>Choose on the title</td></tr>
         <tr><td><kbd>Space</kbd></td><td>Fire: set sail, change the level, or switch the picture</td></tr>
         <tr><td><kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&rarr;</kbd></td><td>On the chart: move the cursor a sector</td></tr>
-        <tr><td><kbd>Space</kbd></td><td>On the chart: fly to the cursor's sector, if it is next to the ship. On the ship's own sector, wait a turn</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>On the chart: fly to the cursor's sector, if it is next to the ship. On the ship's own sector: dock at a port, or wait a turn</td></tr>
+        <tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&larr;</kbd> <kbd>&rarr;</kbd></td><td>In port: choose a line, and change its amount</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>In port: do it. LEAVE goes back to the chart</td></tr>
         <tr><td><kbd>Shift</kbd>+<kbd>Space</kbd></td><td>SELECT: back to the title</td></tr>
         <tr><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>RESET: back to the title</td></tr>
         <tr><td><kbd>P</kbd></td><td>Pause the emulator</td></tr>
