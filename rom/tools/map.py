@@ -31,7 +31,7 @@ import mock_screens as M          # noqa: E402
 
 # Icons, in the order of the ICON_ constants below. The cursor is ORed over
 # whatever is in the sector, so it is drawn as corners round the 12 by 7.
-ICONS = ["blank", "port", "lamp", "dark", "ship", "cursor"]
+ICONS = ["blank", "port", "lamp", "dark", "ship", "cursor", "patrol", "wake"]
 CURSOR = ["##........##", "#..........#", "............", "............",
           "............", "#..........#", "##........##"]
 
@@ -231,6 +231,7 @@ def main(outdir):
     table(words, "WBase", base, 9)
     news = [head, ""]
     news.append("NBeatAt .byte " + ",".join(str(y * 8 + x) for x, y in P.PATROL_BEAT))
+    news.append("NLampAt .byte " + ",".join(str(y * 8 + x) for x, y in P.LAMPS))
 
     for name, lines in (("map_const.inc", const), ("map_chart.inc", chart),
                         ("map_rules.inc", rules), ("map_words.inc", words),

@@ -15,8 +15,12 @@ pdirty  ds 4                    ; sector pairs to draw again: bit q, q = y * 4 +
 ldirty  ds 1                    ; bit 0 line 1, bit 1 line 2, to draw again
 lstate  ds 1                    ; 0, or buf holds the line: 1 left half next, 2 right
 msg     ds 1                    ; line 1 shows this message, or 0: the sector
-nstep   ds 1                    ; NewStep's stage
 tstage  ds 1                    ; TurnStep's stage: 0 when no turn is under way
+nstep   = tstage                ; NewStep's stage: a new game and a turn never overlap
+rpat    ds 1                    ; the patrol's last reported sector, $FF none
+rpatk   ds 1                    ; how many turns old the report is
+rwake   ds 1                    ; the Wake's last reported sector, $FF none
+rstale  ds 1                    ; reports to work out: 2 both, 1 the Wake's, 0 none
 ckop    = buf                   ; a sector row's eight store opcodes
 ; Scratch that lasts only one unit, in the kit's bytes that only its text
 ; routines use (never in the same unit):

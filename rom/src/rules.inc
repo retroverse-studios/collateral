@@ -108,7 +108,7 @@ PortDist
 ;   3-11   port nstep-3's starting drift: a coin for each good it trades
 ;   12     the second lamp, the Wake, the patrol
 ;   13-21  port nstep-13's first job, as _post_jobs posts it
-; Then over is 0.
+; Then nstep is 32, and the news slice's NewHist takes over.
         SUBROUTINE
 NewStep lda nstep
         bne .on
@@ -180,9 +180,8 @@ NewStep lda nstep
         lda nstep
         cmp #22
         bne .x
-        lda #0
+        lda #32                 ; the news slice fills the history next
         sta nstep
-        sta over                ; dealt
 .x      rts
 .drift  sec                     ; port nstep - 3: below(19) - 9 for each good
         sbc #3                  ; it trades, 0 for the others
@@ -360,8 +359,7 @@ TurnStep
         inc tstage
         rts
 .int    jsr Interest
-        lda #0
-        sta tstage
+        inc tstage              ; on to the news slice: the history
         rts
 .drift  sbc #1                  ; carry clear: tstage - 2
         sta t0

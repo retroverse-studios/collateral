@@ -40,21 +40,28 @@ def settle(lab, limit=400):
     return False
 
 
-def sector_icon(g, s):
+def sector_icon(g, s, rpat=None, rwake=None):
     if s == g.ship:
         return "ship"
+    if s == rpat:
+        return "patrol"
     if s in P.PORT_AT:
         return "port"
     if s in P.LAMPS:
         return "lamp" if g.lamps >> P.LAMPS.index(s) & 1 else "dark"
+    if s == rwake:
+        return "wake"
     return "blank"
 
 
 def expected_symbols(g, cursor, blink):
+    from model import news as N
+    rp, rw = N.report(g, "patrol"), N.report(g, "wake")
+    rpat, rwake = (rp[0] if rp else None), (rw[0] if rw else None)
     lit = set()
     for y in range(8):
         for x in range(8):
-            rows = MAP.icon_rows(sector_icon(g, (x, y)))
+            rows = MAP.icon_rows(sector_icon(g, (x, y), rpat, rwake))
             if blink and cursor == (x, y):
                 rows = ["".join("#" if "#" in (a, b) else "." for a, b in zip(r, c))
                         for r, c in zip(rows, MAP.CURSOR)]

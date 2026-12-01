@@ -14,8 +14,9 @@ CK_PATCH        = 32            ; ckstep 0-31: copying the kernel
 CK_DONE         = 40            ; 32-39: a sector row's colour levels each
 PAIR_TICKS      = 33            ; a pair: measured at most 30.8 ticks
 BUILD_TICKS     = 34            ; building a line of text in buf: 31.1 measured
-NEW_TICKS       = 31            ; a stage of a new game: 28.1 measured
-TURN_TICKS      = 26            ; a stage of the world's turn: 19.9 measured
+NEW_TICKS       = 37            ; a stage of a new game: 33.6 measured
+TURN_TICKS      = 37            ; a stage of the world's turn: 33.8 measured
+REPORT_TICKS    = 34            ; a report
 
         SUBROUTINE
 ChartInit
@@ -46,6 +47,11 @@ ChartInit
         sta ldirty
         lda ship
         sta cursor
+        lda #2                  ; the reports, and none shown until then
+        sta rstale
+        lda #$FF
+        sta rpat
+        sta rwake
         rts
 
 ; A = 0 in the frame's first spell (input is fresh), 1 in the second.
@@ -57,18 +63,30 @@ ChartWork
         bne .go
         TIME_LEFT NEW_TICKS
         bcc .go
+        lda nstep
+        cmp #32
+        bcs .nh
         FAR NewStep, SL_RULES
         jmp .new
-.go     lda tstage              ; then the rest of a turn
+.nh     FAR NewHist, SL_NEWS
+        jmp .new
+.go     lda over                ; (nstep is tstage: none while dealing)
+        cmp #$FF
+        beq .go2
+        lda tstage              ; then the rest of a turn
         beq .go2
         TIME_LEFT TURN_TICKS
         bcc .go2
         lda tstage
         cmp #1
-        bne .rules
+        bne .r1
         FAR Patrol, SL_NEWS
         jmp .go
-.rules  FAR TurnStep, SL_RULES
+.r1     cmp #17
+        bcs .news
+        FAR TurnStep, SL_RULES
+        jmp .go
+.news   FAR NewsStep, SL_NEWS
         lda tstage
         bne .go
         jsr ChTurnDone
@@ -91,8 +109,9 @@ ChartWork
         cmp #CK_PATCH
         bcs .patch
         TIME_LEFT 38            ; a copy: 35.4 ticks measured
-        bcc .out
-        jsr CkChunk
+        bcs .cp
+        rts
+.cp     jsr CkChunk
         inc ckstep
         jmp .units
 .patch  TIME_LEFT 11            ; a row's levels: 8.7 ticks measured
@@ -114,6 +133,13 @@ ChartWork
         lda over                ; no icons until the game is dealt
         cmp #$FF
         beq .out
+        lda rstale              ; the reports, before the icons that show them
+        beq .pp
+        TIME_LEFT REPORT_TICKS
+        bcc .out
+        jsr ChReport
+        jmp .pairs
+.pp
         lda pdirty
         ora pdirty+1
         ora pdirty+2
@@ -284,6 +310,8 @@ ChTurn  lda #1
         SUBROUTINE
 ChTurnDone
         inc turn
+        lda #2
+        sta rstale
         lda #3
         jsr ChDirty
         ldx #END_PAID
@@ -323,6 +351,30 @@ ChTurnDone
         bne .x
         lda #ROOM_PORT
         sta nextroom
+.x      rts
+
+; ChReport: one report worked out, and the icons it moves marked.
+        SUBROUTINE
+ChReport
+        lda rpat
+        sta pSL
+        lda rwake
+        sta pSH
+        FAR Report, SL_NEWS
+        lda rpat
+        cmp pSL
+        beq .w
+        jsr .mk
+        lda pSL
+        jsr .mk
+.w      lda rwake
+        cmp pSH
+        beq .x
+        jsr .mk
+        lda pSH
+.mk     cmp #$FF
+        beq .x
+        jmp ChMark
 .x      rts
 
 ; ChMark: A = a sector. Its pair is to be drawn again. X is kept.
@@ -534,16 +586,25 @@ SymLo   .byte <SYM0, <SYM1, <SYM2, <SYM3, <SYM4, <SYM5
 SymHi   .byte >SYM0, >SYM1, >SYM2, >SYM3, >SYM4, >SYM5
         .byte >SYM6, >SYM7, >SYM8, >SYM9, >SYM10, >SYM11
 
-; ChIcon: A = a sector. Returns the offset in Icons of its even form.
+; ChIcon: A = a sector. Returns the offset in Icons of its even form:
+; the ship; else the patrol where last reported; else a port or a lamp;
+; else the Wake where last reported.
         SUBROUTINE
 ChIcon  tax
         ldy #ICON_SHIP
         cpx ship
         beq .y
-        ldy #ICON_BLANK
-        lda SecKind,x
+        ldy #ICON_PATROL
+        cpx rpat
         beq .y
-        ldy #ICON_PORT
+        ldy #ICON_WAKE
+        lda SecKind,x
+        bne .k
+        cpx rwake
+        beq .y
+        ldy #ICON_BLANK         ; 0: no branch on it
+        jmp .y
+.k      ldy #ICON_PORT
         asl
         bcs .y                  ; a port
         and #6                  ; a lamp: its number * 2

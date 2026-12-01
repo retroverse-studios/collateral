@@ -32,7 +32,17 @@ ROOM_CHART      = 1
 ROOM_PORT       = 2
 BANK_A          = 1             ; RAM banks: 0 is the kit's picture,
 BANK_B          = 2             ; 1 and 2 the chart's kernel,
-LEDGER          = 3             ; 3 the world's state (below)
+LEDGER          = 3             ; 3 the world's state (below),
+HIST            = 4             ; 4 the last 16 turns of it,
+NEWSB           = 5             ; 5 what the ship knows now (below)
+
+; The history, RAM bank 4: slot t & 15 holds the ledger's first 42 bytes
+; as they were at the end of turn t, at t * 64. A new game fills all 16.
+HIST_LEN        = 42
+; RAM bank 5: what the ship knows from where it is.
+N_DELAY         = $00           ; 64: each sector's delay, the model's delay(s)
+N_PRING         = $40           ; 16: the patrol's sector at the end of turn t, at t & 15
+N_WRING         = $50           ; 16: the Wake's, the same way
 
 ; The ledger, RAM bank 3: offsets from $F000 (read) and $F400 (write).
 ; $00-$29 is what the history keeps of a turn, in one piece.

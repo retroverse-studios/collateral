@@ -30,6 +30,7 @@ from labtest import Lab, report      # noqa: E402
 from make_font import G as FONT      # noqa: E402
 from model import game as GM         # noqa: E402
 from model import places as P        # noqa: E402
+from model import news as N          # noqa: E402
 import map as MAP                    # noqa: E402
 from test_chart import (ROM, SYM, LEVEL_OF_ROM, MSG, MSG_TEXT, M2Game,   # noqa: E402
                         expected_symbols, rom_symbols)
@@ -172,6 +173,7 @@ def settle(lab, limit=600):
         if lab.z("nextroom") == 0xFF and lab.z("clearing") == 0:
             if room == 1:
                 if (lab.z("over") != 0xFF and lab.z("tstage") == 0 and lab.z("ckstep") >= 40
+                        and lab.z("rstale") == 0
                         and lab.z("ldirty") == 0 and not any(lab.z("pdirty", i) for i in range(4))):
                     return True
             elif room == 2:
@@ -239,6 +241,7 @@ class Game:
             self.bad.append(f"step {self.step}: patrol ROM {patrol} model {mp}")
         if wake != g.wake[1] * 8 + g.wake[0]:
             self.bad.append(f"step {self.step}: Wake ROM {wake} model {g.wake}")
+        self.check_news()
         moffs, mshort = model_ledger(g)
         if offs != moffs:
             self.bad.append(f"step {self.step}: drift ROM {offs} model {moffs}")
@@ -256,6 +259,37 @@ class Game:
             self.check_chart()
         elif z("room") == 2:
             self.check_port()
+
+    def check_news(self):
+        """The history, the delay map, the rings and the reports."""
+        lab, g = self.lab, self.g
+        sec = lambda p: p[1] * 8 + p[0]
+        news = lab.m.e3ram[5]
+        hist = lab.m.e3ram[4]
+        delay = [news[i] for i in range(64)]
+        want = [N.sector_delay(g, (i & 7, i >> 3)) for i in range(64)]
+        if delay != want:
+            self.bad.append(f"step {self.step}: delay map ROM {delay} model {want}")
+        for k in range(16):
+            slot = (g.turn - 1 - k) & 15
+            h = g.history[k]
+            if news[0x40 + slot] != sec(h.patrol) or news[0x50 + slot] != sec(h.wake):
+                self.bad.append(f"step {self.step}: ring {k} back ROM {news[0x40 + slot]},{news[0x50 + slot]}"
+                                f" model {h.patrol},{h.wake}")
+                break
+            offs = [s8(hist[slot * 64 + i]) for i in range(27)]
+            short = [hist[slot * 64 + 27 + i] for i in range(9)]
+            moffs = [h.offsets[i][gd] for i in range(9) for gd in range(3)]
+            mshort = [0 if s is None else s[0] * 64 + s[1] for s in h.short]
+            if offs != moffs or short != mshort:
+                self.bad.append(f"step {self.step}: history {k} back differs")
+                break
+        if lab.z("room") == 1:
+            rp, rw = N.report(g, "patrol"), N.report(g, "wake")
+            got = (lab.z("rpat"), lab.z("rpatk"), lab.z("rwake"))
+            want = ((sec(rp[0]), rp[1]) if rp else (255, 255)) + ((sec(rw[0]),) if rw else (255,))
+            if got != want:
+                self.bad.append(f"step {self.step}: reports ROM {got} model {want}")
 
     def check_chart(self):
         lab, g = self.lab, self.g
