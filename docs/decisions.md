@@ -90,6 +90,8 @@ Settled choices and open questions. Add to this file as things are decided. Star
 
   2026-12-02, measured. No captain bought news until now. A careful captain that fills spare room with news earns about 300 a game from it, but pays the loan no more often (NORMAL, 1,000 games: 72.5% with news, 73.1% without), because news takes hold space the goods needed. A unit of news carried between two ports nets 17 credits on average (38 at best, on the longest trips; 10 of the 72 pairs lose), where a unit of goods on a trade run makes 30 to 36. So as tuned, news is worth carrying only in room that goods cannot fill for want of cash, and the careful captain's buys almost always fill the hold anyway (2.5 credits a game from news then). Dropping it would cost no wins; keeping it costs a rule that has to be propped up (half-speed traffic) and a port line.
 
+  2026-12-02: left out of the cartridge for now, Michael, to revisit. The model keeps it. His point for keeping it: a weak option still asks the player to judge what matters. It is worth more early, when cash is short and the hold has room, and on long trips, so it may be the poor captain's cargo rather than a trap.
+
 **L. The lamps barely change the delay where they are.** Settled 2026-12-01 (Michael left it to the recommendation). The four lamps were side by side on row 1, so with all lit the mean delay over the map fell only from 5.25 turns to 5.13. Now one stands in each quarter, with Lantern Row as the hub and Last Lamp near the far corner (`model/places.py`). All lit, the mean delay is 3.97. The mocks still show the old row.
 
 **M. Line 2 overflows at the top of its ranges.** `F20 H20 C16 $9999 TURN 40` is 25 characters. The model writes `T40` when `TURN 40` does not fit.
