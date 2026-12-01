@@ -24,6 +24,7 @@ KIT_DISPLAY_SWITCH = 1
 KIT_NO_MULTIPLY = 1
 KIT_NO_CELLS    = 1
 KIT_NO_MULSA    = 1
+KIT_KEEP_SELECT = 1             ; SELECT steps the chart's overlays, not back to the title
 
         include "kit_defs.inc"
         include "map_const.inc"
@@ -43,6 +44,9 @@ HIST_LEN        = 42
 N_DELAY         = $00           ; 64: each sector's delay, the model's delay(s)
 N_PRING         = $40           ; 16: the patrol's sector at the end of turn t, at t & 15
 N_WRING         = $50           ; 16: the Wake's, the same way
+N_MKT           = $60           ; 9: each port's price, as known, of the good the market overlay is for
+NW_REPORTS      = 12            ; nwork's start after a turn: the reports, then the overlay
+NW_OVERLAY      = 10            ; and after SELECT: the overlay alone
 
 ; The ledger, RAM bank 3: offsets from $F000 (read) and $F400 (write).
 ; $00-$29 is what the history keeps of a turn, in one piece.
@@ -75,6 +79,7 @@ dturn   ds 1                    ; the turn the ship docked
 goods   ds 3                    ; units of each good aboard
 cargo   ds 1                    ; units of the jobs aboard
 upg     ds 1                    ; bit 0 the bigger hold, bit 1 the bigger tank
+ovl     ds 1                    ; the chart's overlay: 0 danger, 1 news age, 2 market, 3 lamps
 fvec    ds 2                    ; FarCall: the routine
 fsave   ds 1                    ; FarCall: the slice to go back to
 ; for CkCopy and RamLoad in the fixed slice, which every room uses

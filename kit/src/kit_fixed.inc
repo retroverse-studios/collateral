@@ -327,13 +327,16 @@ ReadInput
         sty btn
         and btn
         sta btnNew
+    IFNCONST KIT_KEEP_SELECT
         and #$02                ; SELECT from any room goes back to the menu
         beq .done
         lda room
         beq .done
         lda #ROOM_MENU
         sta nextroom
-.done   rts
+.done
+    ENDIF
+        rts
 
 ; ---------------------------------------------------------------- the picture
 ; Twelve column arrays of 80 bytes, three to a page, so an index never
@@ -609,6 +612,58 @@ PutPair lda tcol
         inc tcol
         inc tcol
         rts
+
+; The map's three routines in the fixed slice (kit_map.inc): 69 bytes.
+    IFCONST KIT_MAP
+      IFNCONST MAP_RAM
+MAP_RAM = 2                     ; the RAM bank the map keeps its bytes in
+      ENDIF
+; MapKeep: the map's kept bytes, MKEEP on, to RAM bank MAP_RAM (carry set)
+; or back from it (carry clear), so the walker and the rooms visited outlast
+; the rooms. The kit clears only bank 0, the picture. Changes A and X.
+        SUBROUTINE
+MapKeep ldx #MAP_RAM
+        stx $3E
+        ldx #MKEEPN-1
+.l      bcc .ld
+        lda MKEEP,x
+        sta $F400,x
+        bcs .n
+.ld     lda $F000,x
+        sta MKEEP,x
+.n      dex
+        bpl .l
+        lda curslice
+        sta $3F
+        rts
+
+; MapRow: the twelve bytes at MROW to a row of the picture. Y = 79 - the
+; row. Uses wp. About 360 cycles.
+        SUBROUTINE
+MapRow  lda #RAM_PIC
+        sta $3E
+        ldx #11
+.l      lda ColWLo,x
+        sta wp
+        lda ColWHi,x
+        sta wp+1
+        lda MROW,x
+        sta (wp),y
+        dex
+        bpl .l
+        lda curslice
+        sta $3F
+        rts
+
+; FarRd: A = the byte at (mw),Y in slice X: a room's data that will not fit
+; in its own slice. Changes X.
+        SUBROUTINE
+FarRd   stx $3F
+        lda (mw),y
+        ldx curslice
+        stx $3F
+        rts
+    ENDIF
 
 ; DrawCell: A = shade 0-16, X = column 0-11, Y = row 0-7 of the 12 by 8
 ; map of 8 by 8 squares in picture rows 0-63. Left out with KIT_NO_CELLS.

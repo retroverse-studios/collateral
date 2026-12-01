@@ -39,6 +39,10 @@ CURSOR = ["##........##", "#..........#", "............", "............",
 MESSAGES = [
     ("REACH", "ONE SECTOR AT A TIME"),
     ("FUEL", "NOT ENOUGH FUEL"),
+    ("OV0", "DANGER (SELECT: NEXT)"),
+    ("OV1", "NEWS AGE (SELECT: NEXT)"),
+    ("OV2", "MARKET (SELECT: NEXT)"),
+    ("OV3", "LAMPS (SELECT: NEXT)"),
 ]
 
 
@@ -232,6 +236,12 @@ def main(outdir):
     news = [head, ""]
     news.append("NBeatAt .byte " + ",".join(str(y * 8 + x) for x, y in P.PATROL_BEAT))
     news.append("NLampAt .byte " + ",".join(str(y * 8 + x) for x, y in P.LAMPS))
+    news.append("NPortSec .byte " + ",".join(str(p[1][1] * 8 + p[1][0]) for p in P.PORTS))
+    table(news, "NBase", base, 9)
+    secs = [(x, y) for y in range(P.H) for x in range(P.W)]
+    table(news, "NChoir", [int(s in P.CHOIR) for s in secs], 8)
+    table(news, "NSecPort", [P.PORT_AT.get(s, 255) for s in secs], 8)
+    table(news, "NSecLamp", [P.LAMPS.index(s) if s in P.LAMPS else 255 for s in secs], 8)
 
     for name, lines in (("map_const.inc", const), ("map_chart.inc", chart),
                         ("map_rules.inc", rules), ("map_words.inc", words),

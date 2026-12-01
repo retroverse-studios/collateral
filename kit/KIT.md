@@ -20,7 +20,7 @@ Sizes: `SLICES` × 2K. Use 16 or more: the kit's 6507 model takes anything over 
 
 1. Copy `example/` to a new folder beside the kit.
 2. Copy the kit in: `python3 ../atari-lab-kit/tools/vendor.py .` makes `kit/`. In the Makefile set `KIT := kit`.
-3. Copy `templates/play/` in for the browser player, if wanted.
+3. Copy `templates/play/` in as `play/` for the browser player, if wanted, and change the lines in `play/index.html` marked CHANGE: its title, its ROM, and what the keys do.
 4. `make` and `make test`.
 
 The cartridge keeps its own copy of the kit, so its repository builds by itself. `kit/VERSION` says which kit it has. Never edit `kit/` in place: see "Changing the kit".
@@ -37,7 +37,9 @@ The rules every lab follows, from Hands-on AI Lab and Michael's AI Toys. They ar
 - **Name a room for what the player sees.** "Ball on a slope", not "Gradient descent"; the term goes in its help page and its spec.
 - **Open on a map, not a list.** A lab opens on a map of its themes: a boat sails between islands, each island a theme holding four to seven rooms, and fire on an island lists its rooms on one screen. A list shows its top and its bottom, and the rooms in its middle go unfound. The map also tells the player what kind of thing a room is before they open it. With it: rooms already visited are marked, a whirlpool goes to one not yet seen, a harbour lists every room A to Z for a teacher, and a lighthouse holds the settings. The islands are the lab's own: decide them with Michael and record them in its decision log.
 
-Hands-on AI Lab is building the first map (its decision 52, `docs/rooms/the-map.md`). Once it works it comes into the kit, and this section will say how a cartridge gives it its islands. Until then the kit's menu (`kit_menu.inc`) is what a cartridge has.
+- **The player's controls beside the picture.** In the browser player the keys, the console's switches and a line or two on the lab sit in a panel to the right of the picture, where a player looks for them; on a phone the panel goes under it. `templates/play/index.html` has this layout, from Wake Diver's player and Hands-on AI Lab's.
+
+The kit has the map: "Opening on a map", below. Hands-on AI Lab built the first one (its decision 52, `docs/rooms/the-map.md`), and the kit's is that map with each lab's picture and regions given to it. A cartridge without it opens on the kit's menu (`kit_menu.inc`).
 
 ## What the cartridge provides
 
@@ -99,6 +101,25 @@ Then a room costs no fixed slice at all. The kit reads the table with that slice
 
 **Leaving out what a cartridge does not use.** Two parts of the fixed slice are there for Hands-on AI Lab and may be of no use to another cartridge: the multiply (`MulSA`, `MulQS`, `MulSSigned`, about 160 bytes) and `DrawCell` with its table of shades (about 150). Define `KIT_NO_MULTIPLY` and the multiply is left out, and the cartridge needs no `SL_SQUARES` slice and no `squares.inc`. Define `KIT_NO_CELLS` and `DrawCell` and its table are left out. Without them the kit builds byte for byte as before. `make -C example test-lean` builds the example with both and runs its test. A cartridge that uses the multiply but never `MulSA`, the slow one, may define `KIT_NO_MULSA` and save its 43 bytes; `MulQS` does not need it.
 
+## Opening on a map
+
+A cartridge may open on a map instead of the menu (`src/kit_map.inc`). Room 0 is then a picture of the lab's regions, 96 dots by 64, with a walker the stick moves. Fire on a region lists its rooms, seven to a page; fire on a room goes in, and SELECT or left comes back. Three places besides the regions: every room A to Z, for a teacher; somewhere new, a room not yet visited; and the picture's switch, scanlines or flicker (`KIT_DISPLAY_SWITCH`). Each room has a hut on the map, filled once it has been visited. The rooms visited and where the walker is outlast the rooms, in a RAM bank of the cartridge's (`MAP_RAM`, 2 unless the cartridge says), until the console is switched off or RESET is pressed on the map.
+
+**The map is described once, in Python.** The cartridge writes a `Spec` for the kit's model, `tools/map_model.py`: the picture (as a set of lit dots, a ring round each hut, which `ring()` draws), the regions with their names and rooms, each room's name and hut, a box round each region and place, where the walker starts, its dots, where it may go, and the lines each place shows. `map_model.write(spec, tables, pic)` writes `map_tables.inc` and `map_pic.inc` from it, and checks it first: every room on one region, a list on a page, no boxes overlapping, every line 24 characters. The kit's example has a small one, `example/src/map_spec.py`.
+
+In the main file, before `kit_defs.inc`:
+
+```
+KIT_MAP         = 1
+MAP_PIC_SLICE   = 1             ; where map_pic.inc goes: 768 bytes
+```
+
+The map's variables are `kit_map_zp.inc`, 70 bytes, laid from `ROOMZP` as room 0's. The map is room 0's code: `include "kit_map.inc"` in room 0's slice, which the kit still calls `SL_MENU`, and `MapInit` and `MapWork` are room 0's in the table of rooms. Its code is about 1,260 bytes of that slice, and its tables about 400 bytes, 24 more a region and 6 more a room: with 4 regions and 10 rooms, about 1,820 bytes in all. `include "map_pic.inc"` in slice `MAP_PIC_SLICE`: the picture, 768 bytes, and the rooms' names, 20 bytes each. What is left of that slice is a good place for the table of rooms (`ROOMTAB_SLICE = MAP_PIC_SLICE`). The fixed slice gets `MapKeep`, `MapRow` and `FarRd`, 69 bytes.
+
+The rooms on the map are rooms 1 to N, 32 at most: the map knows a room by its number. A cartridge's menu entries and `cart_menu.inc` are not needed.
+
+**Testing it.** `tools/maptest.py` walks the map beside the model: every region and its list both ways round, into a room from each and back with SELECT, somewhere new, the picture's switch, every room from the A to Z list, the corners and RESET, and after every push compares every dot, both text lines, the cursor and the rooms visited. A cartridge's test is a few lines: `example/tests/test_map.py`. Its other tests go into a room as a teacher would, `MapTest.enter(room)`, or by firing on every room's place, going down the list and firing. `make -C example test-map` builds the example with a map and runs that test.
+
 ## The controls
 
 Set by the kit each frame before the first call to a room's work:
@@ -112,6 +133,8 @@ Set by the kit each frame before the first call to a room's work:
 | `frame` | Counts frames |
 
 SELECT always goes back to the menu: the kit does that. A room moves to another room by storing its number in `nextroom`.
+
+A cartridge that defines `KIT_KEEP_SELECT` keeps SELECT for its rooms instead: the kit no longer goes back to the menu, and each room reads SELECT in `btnNew` (bit 1) and does what it likes with it, going to the menu included. Collateral asked for it, for a chart whose SELECT steps through its colourings, as its spec has it. Without the flag the kit builds byte for byte as before.
 
 The lab's convention, which a room is free to break when it has a reason: fire runs and pauses; while paused, left and right choose a knob and up and down change it; while running, the stick moves the room's cursor; RESET starts the room's subject again.
 

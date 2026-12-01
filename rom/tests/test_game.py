@@ -173,7 +173,7 @@ def settle(lab, limit=600):
         if lab.z("nextroom") == 0xFF and lab.z("clearing") == 0:
             if room == 1:
                 if (lab.z("over") != 0xFF and lab.z("tstage") == 0 and lab.z("ckstep") >= 40
-                        and lab.z("rstale") == 0
+                        and lab.z("nwork") == 0
                         and lab.z("ldirty") == 0 and not any(lab.z("pdirty", i) for i in range(4))):
                     return True
             elif room == 2:
@@ -203,6 +203,7 @@ class Game:
         self.sel = 0
         self.amt = 0
         self.board = None
+        self.ovl = 0
         self.rich = rich
         if rich and self.ok:
             # 5,000 credits in the ROM and the model alike: a game that pays
@@ -216,6 +217,7 @@ class Game:
     def push(self, stick="", fire=False):
         self.lab.press(stick, fire=fire)
         self.step += 1
+        self.trail = (getattr(self, "trail", []) + [(stick or ("F" if fire else "-"), self.lab.z("room"))])[-10:]
         if not settle(self.lab):
             self.bad.append(f"step {self.step}: never settled (room {self.lab.z('room')})")
 
@@ -301,10 +303,24 @@ class Game:
             self.bad.append(f"step {self.step}: line 2 ROM {t2!r} model {g.line2()!r}")
         if rom_symbols(lab) != expected_symbols(g, self.cursor, lab.z("blink")):
             self.bad.append(f"step {self.step}: the map's symbols differ")
+        level = {0x8D: 0, 0x8E: 1, 0x8C: 2}
+        got = []
+        for r in range(8):
+            ram = lab.m.e3ram[1 if r < 4 else 2]
+            base = lab.sym[f"CkBE{r & 3}"] - 0xF000
+            got += [level.get(ram[base + 3 * i], "?") for i in range(8)]
+        want = N.overlay(g, N.OVERLAYS[self.ovl])
+        if got != want:
+            self.bad.append(f"step {self.step}: overlay {N.OVERLAYS[self.ovl]} ROM {got} model {want}")
+        if lab.z("ovl") != self.ovl:
+            self.bad.append(f"step {self.step}: overlay ROM {lab.z('ovl')} model {self.ovl}")
 
     def check_port(self):
         lab, g = self.lab, self.g
         port = port_of(g)
+        if self.items is None or port is None:
+            self.bad.append(f"step {self.step}: the ROM is in port and the model is not")
+            return
         want = port_lines(g, port, self.items, self.sel, self.amt, self.board)
         rows = [8 * k for k in range(8)] + [64, 72]
         for k, row in enumerate(rows):
@@ -334,6 +350,7 @@ class Game:
 
     def enter_port(self):
         g = self.g
+        self.msg = 0                # back on the chart, line 1 starts afresh
         port = port_of(g)
         if any(j.dest == port for j in g.cargo_jobs):
             g.act(("deliver",))
@@ -343,8 +360,18 @@ class Game:
         self.amt = default_amount(g, port, self.items[0])
 
     def chart_turn(self):
-        """One action on the chart: fly toward the target, dock, or wait."""
+        """One action on the chart: fly toward the target, dock, or wait.
+        Now and then SELECT first, for the next overlay."""
         g, rnd = self.g, self.rnd
+        if rnd.random() < 0.3:
+            self.ovl = (self.ovl + 1) & 3
+            self.msg = MSG[f"OV{self.ovl}"]
+            self.lab.press(select=True)
+            self.step += 1
+            self.trail = (getattr(self, "trail", []) + [("SEL", self.lab.z("room"))])[-10:]
+            if not settle(self.lab):
+                self.bad.append(f"step {self.step}: never settled after SELECT")
+            self.check()
         if self.rich:
             self.target = P.COUNTING_HOUSE
         elif self.target is None or rnd.random() < 0.05:
@@ -481,7 +508,8 @@ def main():
                         f"game {n + 1}: seed {game.seed}, turn {g.turn}, {game.step} pushes, "
                         f"ended {g.over or 'playing'}, owed {g.owed}, credit {g.credit}; "
                         + ", ".join(f"{k} {v}" for k, v in sorted(Counter(x[0] for x in g.log).items()))
-                        + ("" if not game.bad else "; " + "; ".join(game.bad[:6]))))
+                        + ("" if not game.bad else "; " + "; ".join(game.bad[:6])
+                           + f"; last pushes {getattr(game, 'trail', [])}")))
         game.lab.finish(results)
     report(results)
 

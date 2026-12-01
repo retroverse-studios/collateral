@@ -17,6 +17,7 @@ BUILD_TICKS     = 34            ; building a line of text in buf: 31.1 measured
 NEW_TICKS       = 37            ; a stage of a new game: 33.6 measured
 TURN_TICKS      = 37            ; a stage of the world's turn: 33.8 measured
 REPORT_TICKS    = 34            ; a report
+OV_TICKS        = 40            ; a piece of the overlay
 
         SUBROUTINE
 ChartInit
@@ -47,8 +48,8 @@ ChartInit
         sta ldirty
         lda ship
         sta cursor
-        lda #2                  ; the reports, and none shown until then
-        sta rstale
+        lda #NW_REPORTS         ; the reports and the overlay, and no
+        sta nwork               ; reports shown until then
         lda #$FF
         sta rpat
         sta rwake
@@ -115,8 +116,9 @@ ChartWork
         inc ckstep
         jmp .units
 .patch  TIME_LEFT 11            ; a row's levels: 8.7 ticks measured
-        bcc .out
-        jsr CkRow
+        bcs .pt
+        rts
+.pt     jsr CkRow
         inc ckstep
         lda ckstep
         cmp #CK_DONE
@@ -133,11 +135,17 @@ ChartWork
         lda over                ; no icons until the game is dealt
         cmp #$FF
         beq .out
-        lda rstale              ; the reports, before the icons that show them
-        beq .pp
+        lda nwork               ; the reports, before the icons that show
+        beq .pp                 ; them, then the overlay
+        cmp #NW_OVERLAY+1
+        bcc .ov
         TIME_LEFT REPORT_TICKS
         bcc .out
         jsr ChReport
+        jmp .pairs
+.ov     TIME_LEFT OV_TICKS
+        bcc .out
+        jsr ChOver
         jmp .pairs
 .pp
         lda pdirty
@@ -178,7 +186,24 @@ ChInput lda btnNew
         lda #0
         sta nextroom
 .x      rts
-.play   lda joyNew
+.play   lda btnNew              ; SELECT: the next overlay (KIT_KEEP_SELECT)
+        and #2
+        beq .nsel
+        ldx ovl
+        inx
+        txa
+        and #3
+        sta ovl
+        clc
+        adc #MSG_OV0
+        sta msg
+        lda #1
+        jsr ChDirty
+        lda nwork               ; reports first if they are still to do
+        bne .nsel
+        lda #NW_OVERLAY
+        sta nwork
+.nsel   lda joyNew
         and #$F0
         beq .fire
         jsr ChMove
@@ -310,8 +335,8 @@ ChTurn  lda #1
         SUBROUTINE
 ChTurnDone
         inc turn
-        lda #2
-        sta rstale
+        lda #NW_REPORTS
+        sta nwork
         lda #3
         jsr ChDirty
         ldx #END_PAID
@@ -376,6 +401,29 @@ ChReport
         beq .x
         jmp ChMark
 .x      rts
+
+; ChOver: a piece of the overlay. nwork 10, 9: the market's prices; 8-1:
+; row 8 - nwork's levels from the news slice, made into store opcodes and
+; patched into the kernel.
+        SUBROUTINE
+ChOver  lda nwork
+        cmp #9
+        bcc .row
+        FAR OvPrep, SL_NEWS
+        rts
+.row    FAR OverlayRow, SL_NEWS
+        ldx #7
+.m      ldy buf,x
+        lda OpOf,y
+        sta buf,x               ; (ckop is buf)
+        dex
+        bpl .m
+        lda #8
+        sec
+        sbc nwork
+        tax
+        dec nwork
+        jmp CkPatch
 
 ; ChMark: A = a sector. Its pair is to be drawn again. X is kept.
         SUBROUTINE
@@ -695,11 +743,12 @@ CkFrame lda frame
         sta ckrow
         lda #27
         sta cksidx
-        lda #COL_SAFE
+        ldx ovl                 ; the overlay's three colours
+        lda OvCol0,x
         sta ckc0
-        lda #COL_CHOIR
+        lda OvCol1,x
         sta ckc1
-        lda #COL_DANGER
+        lda OvCol2,x
         sta ckc2
         lda #$F0
         sta PF0
@@ -714,9 +763,11 @@ CkFrame lda frame
         sta COLUP1
         rts
 
-COL_SAFE        = $C4           ; rough NTSC guesses, to be judged on a set
-COL_CHOIR       = $26
-COL_DANGER      = $44
+; Each overlay's colours, level 0 (dim), 1, 2 (bright): danger, news age,
+; market, lamps. Rough NTSC guesses, to be judged on a set.
+OvCol0  .byte $C4, $82, $04, $04
+OvCol1  .byte $26, $86, $C6, $86
+OvCol2  .byte $44, $AC, $1E, $1C
 
 ; One piece of the copy: ckstep 0-15 into bank A, 16-31 into bank B, both
 ; from the image in slice SL_CKA. The symbols start blank.

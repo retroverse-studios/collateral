@@ -2,6 +2,24 @@
 
 Newest first. Each entry says what a cartridge must do when it copies this kit in.
 
+## 2026-12-01: a cartridge may keep SELECT for its rooms (KIT_KEEP_SELECT)
+
+SELECT from any room went back to the menu, always. A cartridge that defines `KIT_KEEP_SELECT` now keeps SELECT for its rooms: the kit leaves it in `btnNew` (bit 1) and does nothing else, and each room decides, going to the menu included. Collateral asked for it: its spec has SELECT step through the chart's colourings. Without the flag the kit builds byte for byte as before; with it the fixed slice is 12 bytes smaller. Nothing to change in a cartridge that does not define it.
+
+## 2026-12-01: the browser player's page, controls beside the picture
+
+`templates/play/` had the emulator and no page, so each lab wrote its own. It now has `index.html`: the picture with a panel to its right holding the keys, the console's switches (SELECT, RESET, FULL SCREEN) and a line or two on the lab, the panel going under the picture on a phone. It is Hands-on AI Lab's player, laid out as Wake Diver's is. `KIT.md` makes it a rule of design. A cartridge with its own player may keep it, or copy the page in and change the lines marked CHANGE: its title, its ROM, and what the keys do. Keep the page's background off pure black, so `check_page.py` finds the picture.
+
+## 2026-12-01: check_page.py finds the picture wherever the player puts it
+
+`tools/check_page.py` cut the emulator's picture out of its screenshot where the first players drew it, centred with the switches under it. Hands-on AI Lab's player now has its controls in a panel beside the picture, as Wake Diver's does, and the cut took in the panel's grey text, so the green check failed with the cartridge working. The picture is now found as the box of black pixels: the page round it is dark blue, never black. It passes with either layout. Nothing to change in a cartridge.
+
+## 2026-12-01: a cartridge may open on a map (KIT_MAP)
+
+Hands-on AI Lab's map of islands, made the kit's: `src/kit_map.inc` and `kit_map_zp.inc`, its model `tools/map_model.py`, which also writes a cartridge's tables and picture, and `tools/maptest.py`, which walks it beside the model. A cartridge describes its map as a `Spec` in Python: its picture, its regions and rooms, a box round each place. Asked for by Hands-on Algorithms Lab, which opens on it. `KIT.md`, "Opening on a map". The example opens on a map of two regions with `make -C example test-map`.
+
+A cartridge without `KIT_MAP` has nothing to change, and builds byte for byte as before. To open on the map: the steps in `KIT.md`. Hands-on AI Lab's own map has its own `MapKeep` and `FarRd` in its fixed slice, which must come out when it moves to the kit's; the kit's keeps two bytes of mark, not one, and nine bytes in all where it kept eight. Its walker is its boat.
+
 ## 2026-12-01: the scanline loop's gap holds the picture's tables
 
 With scanlines, the scanline kernel's loop must start a fresh page when it would otherwise cross one, and the bytes before it were padding. If 32 bytes or more are free there, `ColWLo`, `ColWHi` and `BitMask` now go in the gap instead of later in the fixed slice. Asked for by Hands-on AI Lab, 18 bytes short for its display switch. `KIT.md`, "Scanlines, not flicker".

@@ -54,6 +54,8 @@ Settled choices and open questions. Add to this file as things are decided. Star
 
 **23. What the cartridge needed of the rules.** 2026-12-01, building the ports. At most four jobs aboard at once (`MAX_JOBS`), since the cartridge keeps four slots; the model has the same limit. Jobs for a port are delivered as the ship docks there, with nothing to choose, since there is no reason not to. Paying at the Counting House pays as much as the credit covers. The rest of the port is as the spec has it, with docking as the turn (15) and amounts that start at the useful one (19).
 
+**24. SELECT is the chart's, not the kit's.** 2026-12-01. The spec has SELECT step through the overlays, and the kit sent SELECT back to the menu from every room. The kit gained `KIT_KEEP_SELECT` (its commit d5a8b8d, made in its own repository and copied in): with it, rooms read SELECT themselves. The chart steps the overlays with it; RESET goes back to the title.
+
 ## Open
 
 **A. How the chart's colour a sector is drawn.** Michael likes the mocks (2026-11-30). Test ROM 2 (`m0/chart/`) does it, 2026-11-30: every frame 262 lines in two emulators, both overlays, kernel run from cartridge RAM across two banks. Still to try on a Harmony and a real television before this is settled. The fallback, if hardware disagrees, is one colour a row with danger shown by fill patterns.

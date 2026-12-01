@@ -415,16 +415,16 @@ NearLamp
 NBit    .byte 1, 2, 4, 8
 
 ; ------------------------------------------------------------------ reports
-; Report: the patrol's report (rstale 2), or the Wake's (1). Where it was last reported and how
+; Report: the patrol's report (nwork 12), or the Wake's (11). Where it was last reported and how
 ; old that is, into rpat, rpatk (or rwake, rwakek): the newest turn k back
 ; whose sector's delay is k or less. $FF if nothing in 16 turns (the
 ; model's None). model/news.py, report.
         SUBROUTINE
-Report  lda #2                  ; rstale 2: the patrol's; 1: the Wake's
+Report  lda #NW_REPORTS          ; nwork 12: the patrol's; 11: the Wake's
         sec
-        sbc rstale
+        sbc nwork
         sta r2
-        dec rstale
+        dec nwork
         tax
         lda RingOf,x            ; the ring into buf
         sta ckcsrc
@@ -477,3 +477,313 @@ Report  lda #2                  ; rstale 2: the patrol's; 1: the Wake's
         rts
 
 RingOf  .byte N_PRING, N_WRING
+
+; ------------------------------------------------------------------ overlays
+; NGet: A = an offset in RAM bank ckcb (0-$3FF, Y the high byte): that
+; byte, in A. Uses buf+23.
+        SUBROUTINE
+NGet    sta ckcsrc
+        tya
+        clc
+        adc #>$F000
+        sta ckcsrc+1
+        lda #buf+23
+        sta ckcdst
+        lda #0
+        sta ckcdst+1
+        lda #1
+        sta ckcn
+        jsr RamLoad
+        lda buf+23
+        rts
+
+; MktGood: the good the market overlay is for: the one most of aboard,
+; the first on a tie; $FF if the hold has no goods.
+        SUBROUTINE
+MktGood ldx #$FF
+        lda #0
+        sta t0                  ; the most so far
+        ldy #0
+.g      lda goods,y
+        beq .n
+        cmp t0
+        beq .n
+        bcc .n
+        sta t0
+        tya
+        tax
+.n      iny
+        cpy #3
+        bne .g
+        txa
+        rts
+
+; OvPrep: nwork 10: ports 0-4, 9: ports 5-8. The price each knows of
+; the market's good, as the ship knows it: from the history entry as old as
+; its delay (model/news.py, known_price). 0 for a port that does not buy it.
+        SUBROUTINE
+OvPrep  lda #0
+        ldx #5
+        ldy nwork
+        cpy #10
+        beq .h
+        lda #5
+        ldx #9
+.h      sta r0                  ; the first port
+        stx r1                  ; past the last
+        jsr MktGood
+        sta r2
+        ldx r0
+.p      lda #0
+        ldy r2
+        bmi .put                ; nothing aboard: nothing to show
+        sty pDL
+        txa                     ; base price, port * 3 + good
+        asl
+        stx pSH
+        adc pSH
+        adc pDL
+        tay
+        lda NBase,y
+        beq .put
+        sta pDH
+        lda #NEWSB              ; the port's delay
+        sta ckcb
+        ldy NPortSec,x
+        tya
+        ldy #0
+        jsr NGet
+        sta t0
+        lda turn                ; the slot that old: (turn - 1 - k) & 15
+        clc
+        sbc t0
+        and #15
+        lsr
+        lsr
+        sta pSL                 ; its page
+        lda turn
+        clc
+        sbc t0
+        and #3
+        lsr
+        ror
+        ror
+        sta mb                  ; (slot & 3) * 64
+        lda #HIST
+        sta ckcb
+        ldx pSH                 ; the drift: port * 3 + good
+        txa
+        asl
+        adc pSH
+        adc pDL
+        ora mb
+        ldy pSL
+        jsr NGet
+        clc
+        adc pDH
+        sta pDH
+        lda #27                 ; the shortage: 27 + port
+        clc
+        adc pSH
+        ora mb
+        ldy pSL
+        jsr NGet
+        beq .ns
+        sta t0
+        and #$C0
+        asl
+        rol
+        rol
+        cmp pDL
+        bne .ns
+        lda t0
+        and #63
+        clc
+        adc pDH
+        sta pDH
+.ns     lda pDH
+        ldx pSH
+.put    sta buf,x
+        inx
+        cpx r1
+        beq .st
+        jmp .p
+.st     lda r0                  ; into bank 5
+        clc
+        adc #N_MKT
+        sta ckcdst
+        lda #>$F400
+        sta ckcdst+1
+        lda #buf
+        clc
+        adc r0
+        sta ckcsrc
+        lda #0
+        sta ckcsrc+1
+        lda r1
+        sec
+        sbc r0
+        sta ckcn
+        lda #NEWSB
+        sta ckcb
+        lda #SL_NEWS
+        sta ckcs
+        jsr CkCopy
+        dec nwork
+        rts
+
+; OverlayRow: row 8 - nwork of the overlay ovl: eight levels, 0-2, into
+; buf (model/news.py, overlay).
+        SUBROUTINE
+OverlayRow
+        lda #8
+        sec
+        sbc nwork
+        asl
+        asl
+        asl
+        sta r2                  ; the row's first sector
+        lda #NEWSB              ; its delays into buf+8
+        sta ckcb
+        lda r2
+        clc
+        adc #N_DELAY
+        sta ckcsrc
+        lda #>$F000
+        sta ckcsrc+1
+        lda #buf+8
+        sta ckcdst
+        lda #0
+        sta ckcdst+1
+        lda #8
+        sta ckcn
+        jsr RamLoad
+        lda ovl
+        beq .danger
+        cmp #2
+        bcc .news
+        bne .lamps
+        jmp .market
+.news   ldx #7                  ; fresh 0-2 bright, 3-6 middle, older dim
+.n      ldy #2
+        lda buf+8,x
+        cmp #3
+        bcc .np
+        dey
+        cmp #7
+        bcc .np
+        dey
+.np     sty buf,x
+        dex
+        bpl .n
+        rts
+.lamps  ldx #0
+.l      stx r0
+        txa
+        clc
+        adc r2
+        tay                     ; the sector
+        lda NSecLamp,y
+        bmi .nl
+        tax                     ; a lamp: lit bright, dark dim
+        lda NBit,x
+        ldx r0
+        and lamps
+        beq .zero
+        lda #2
+        bne .lp
+.nl     tya                     ; else middle where the lamps bring news sooner
+        ldx ship
+        jsr SecDist
+        cmp #15
+        bcc .lm
+        lda #15
+.lm     ldx r0
+        cmp buf+8,x
+        beq .zero
+        bcc .zero
+        lda #1
+        bne .lp
+.zero   lda #0
+.lp     sta buf,x
+        inx
+        cpx #8
+        bne .l
+        rts
+.danger ldx #0                  ; the Choir and the Wake middle; round the
+.d      stx r0                  ; patrol's report bright, and middle as far
+        txa                     ; as it could have got since
+        clc
+        adc r2
+        sta r1                  ; the sector
+        tay
+        lda NChoir,y
+        cpy rwake
+        bne .dw
+        lda #1
+.dw     sta pDH
+        lda rpat
+        bmi .dp
+        lda r1
+        ldx rpat
+        jsr SecDist
+        cmp #2
+        bcs .dm
+        lda #2
+        bne .ds
+.dm     cmp rpatk
+        beq .d1
+        bcs .dp
+.d1     lda #1
+        cmp pDH
+        bcc .dp
+        sta pDH
+.dp     lda pDH
+.ds     ldx r0
+        sta buf,x
+        inx
+        cpx #8
+        bne .d
+        rts
+.market lda #NEWSB              ; the prices, and the best of them
+        sta ckcb
+        lda #N_MKT
+        sta ckcsrc
+        lda #>$F000
+        sta ckcsrc+1
+        lda #buf+8
+        sta ckcdst
+        lda #0
+        sta ckcdst+1
+        lda #9
+        sta ckcn
+        jsr RamLoad
+        lda #0
+        ldx #8
+.b      cmp buf+8,x
+        bcs .bn
+        lda buf+8,x
+.bn     dex
+        bpl .b
+        sta t0                  ; the best
+        ldx #0
+.mk     txa
+        clc
+        adc r2
+        tay
+        lda NSecPort,y
+        bmi .m0
+        tay
+        lda buf+8,y
+        beq .m0
+        cmp t0
+        lda #1
+        bcc .mp
+        lda #2
+        bne .mp
+.m0     lda #0
+.mp     sta buf,x
+        inx
+        cpx #8
+        bne .mk
+        rts

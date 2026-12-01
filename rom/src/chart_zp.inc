@@ -20,7 +20,8 @@ nstep   = tstage                ; NewStep's stage: a new game and a turn never o
 rpat    ds 1                    ; the patrol's last reported sector, $FF none
 rpatk   ds 1                    ; how many turns old the report is
 rwake   ds 1                    ; the Wake's last reported sector, $FF none
-rstale  ds 1                    ; reports to work out: 2 both, 1 the Wake's, 0 none
+nwork   ds 1                    ; news work left: 12 the patrol's report, 11 the Wake's,
+                                ; 10-9 the market's prices, 8-1 the overlay's rows; 0 none
 ckop    = buf                   ; a sector row's eight store opcodes
 ; Scratch that lasts only one unit, in the kit's bytes that only its text
 ; routines use (never in the same unit):
