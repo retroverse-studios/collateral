@@ -4,8 +4,8 @@
 ;   ChartKern  the chart room's kernel: into RAM bank A, or a blank map
 ;   CkCopy     64 bytes from a ROM slice to a RAM bank
 ;   CkPatch    one sector row's 8 store opcodes into its blocks
-;   CartMenuInit  the menu's start: the player's picture, then the kit's
-;   PicInit    the picture's switch: the other picture, back to the menu
+;   TitleKern  the title's picture, with a colour for every row
+;   TiCopy     a column of the title's picture, from its slice to the RAM
 
 ; The room's kernel. Entered early in the blank line before the picture.
 ; Until the RAM holds the kernel, 127 black lines, then the kit's text.
@@ -80,28 +80,136 @@ CkPatch lda #BANK_A
 PatE    .byte <CkBE0, <CkBE1, <CkBE2, <CkBE3
 PatO    .byte <CkBO0, <CkBO1, <CkBO2, <CkBO3
 
-; The menu's start. The chart room always flickers, so coming back puts the
-; player's choice back. Just after a switch, the menu shows that item.
-        SUBROUTINE
-CartMenuInit
-        jsr MenuInit            ; slice SL_MENU is in the window
-        lda picture
-        and #1
-        sta flicker
-        bit picture
-        bpl .x
-        sta picture             ; bit 7 off
-        lda #ITEM_PICTURE
-        sta msel
-.x      rts
+; ---------------------------------------------------------------- the title
+; The title's kernel: the kit's 96 by 80 picture, every row, with one more
+; thing: the row's colour. ZoneOf says which zone a row is in, and zc, in
+; the title's zero page, the zone's colour (Many Worlds' way). The title
+; has no cursor, and the colour takes the cycles the kit spends on it.
+; Scanlines or flicker, as the kit's variable flicker says.
 
-; The picture's switch: started from the menu like a room, it turns the
-; picture over and goes straight back.
+        include "title_zone.inc"
+        IF >ZoneOf != >(ZoneOf + 79)
+            ECHO "ZoneOf crosses a page: its reads would take a cycle more"
+            ERR
+        ENDIF
+
+; TLINE: the kit's HLINE, with the colour where its cursor was. {7} is 1
+; on odd flicker frames, when the players sit 8 dots further right.
+        MAC TLINE
+        lda {1},y               ; 4
+        sta GRP0                ; 7
+        lda {2},y               ; 11
+        sta GRP1                ; 14
+        ldx ZoneOf,y            ; 18
+        lda zc,x                ; 22
+        sta COLUP0              ; 25
+        sta.w COLUP1            ; 29: both before the picture's first dot
+        ldx {5},y               ; 33
+        IF {7}
+        bit frame               ; 36
+        ENDIF
+        lda {3},y               ; 37 / 40
+        sta GRP0                ; 40 / 43
+        lda {4},y               ; 44 / 47
+        sta GRP1                ; 47 / 50
+        stx GRP0                ; 50 / 53
+        lda {6},y               ; 54 / 57
+        sta GRP1                ; 57 / 60
+        ENDM
+
+; Entered from the kit early in the blank line before the picture. 160
+; lines, then to the kit's HiEnd (flicker) or HiOff (scanlines), as the
+; kit's own kernels end.
         SUBROUTINE
-PicInit lda picture
-        eor #1
-        ora #$80
-        sta picture
-        lda #ROOM_MENU
-        sta nextroom
+TitleKern
+        lda #RAM_PIC
+        sta $3E
+        ldy #79
+        lda flicker
+        bne TiFlick
+; Scanlines: the kit's loop (KIT.md, "Scanlines, not flicker"). The top
+; line sets the row's colour; the bottom line keeps it.
+        IF (<*) > $90           ; the loop must not cross a page
+        jmp .s
+        ALIGN 256
+        ENDIF
+.s      sta WSYNC
+TiS     TLINE COL0,COL2,COL4,COL6,COL8,COL10,0      ; 57
+        lda #$80                ; 59: right 8 at the next line's start
+        sta HMP0                ; 62
+        sta HMP1                ; 65
+        lda #0                  ; 67
+        sta HMBL                ; 70: the ball stays
+        sta WSYNC
+        sta HMOVE               ; 3
+        lda COL1,y              ; 7
+        sta GRP0                ; 10
+        lda COL3,y              ; 14
+        sta GRP1                ; 17
+        ldx COL9,y              ; 21
+        nop
+        nop
+        nop
+        nop
+        nop                     ; 31
+        lda #$80                ; 33: the late HMOVE moves the ball 8 left of this,
+        sta HMBL                ; 36: so not at all
+        lda COL5,y              ; 40
+        sta GRP0                ; 43
+        lda COL7,y              ; 47
+        sta GRP1                ; 50
+        stx GRP0                ; 53
+        lda COL11,y             ; 57
+        sta GRP1                ; 60
+        lda #0                  ; 62
+        sta HMP0                ; 65
+        sta HMP1                ; 68
+        dey                     ; 70
+        sta HMOVE               ; 73: late, so 0 is 8 dots left
+        bpl TiS                 ; 76, the next line's 0
+        IF >TiS != >*
+            ECHO "the title's scanline loop crosses a page"
+            ERR
+        ENDIF
+        jmp HiOff
+TiFlick lda frame
+        lsr
+        bcs .odd
+.a      sta WSYNC
+        TLINE COL0,COL2,COL4,COL6,COL8,COL10,0
+        sta WSYNC
+        TLINE COL0,COL2,COL4,COL6,COL8,COL10,0
+        dey
+        bpl .a
+        jmp HiEnd
+.odd    sta WSYNC
+        TLINE COL1,COL3,COL5,COL7,COL9,COL11,1
+        sta WSYNC
+        TLINE COL1,COL3,COL5,COL7,COL9,COL11,1
+        dey
+        bpl .odd
+        jmp HiEnd
+
+; TiCopy: column X (0-11) of the title's picture, TI_ROWS bytes from tsrc
+; in the title's slice, to the picture's rows 0 to TI_ROWS-1. One byte at a
+; time: the slice in, read, the RAM in, write. About 1,250 cycles.
+        SUBROUTINE
+TiCopy  lda ColWLo,x
+        clc
+        adc #80-TI_ROWS         ; the index of row TI_ROWS-1
+        sta wp
+        lda ColWHi,x
+        adc #0
+        sta wp+1
+        ldy #TI_ROWS-1
+.c      lda curslice
+        sta $3F
+        lda (tsrc),y
+        ldx #RAM_PIC
+        stx $3E
+        sta (wp),y
+        dey
+        bpl .c
+        lda curslice
+        sta $3F
         rts

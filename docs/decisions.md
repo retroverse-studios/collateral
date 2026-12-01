@@ -30,6 +30,8 @@ Settled choices and open questions. Add to this file as things are decided. Star
 
   2026-12-01: the menu and text have the kit's scanlines, idea 1 without the swap, with flicker as a choice on the menu (`KIT_DISPLAY_SWITCH`). Michael asked for it after seeing the menu flicker in the browser. The chart's own kernel still flickers its symbols. The sector colours are painted every frame and do not flicker. Its scanline form is the next display test: each picture row needs two symbol lines, which the 16-line sector row does not have room for as it is.
 
+  2026-12-01, later: the test ROM opens on a title with a colour a row, in both pictures (`m0/chart/README.md`, "The title"). Michael asked for a cooler title and menu.
+
 **13. The maze game shares the setting.** Michael, 2026-11-29. `../wake-diver` is set in the Selvage, boarding wrecks in the Wake. A change to a place or a name here has to be made there as well. Nothing passes between the cartridges.
 
 **14. The name is Collateral.** Michael, 2026-11-30. The ship's name, and the stakes: the ship is the loan's security. Short and dry, like the game. The folder and the repository are `collateral`, and the page is collateral.retroverse.studio. Quadrant was the working title. No search of AtariAge for a clash yet (see I).

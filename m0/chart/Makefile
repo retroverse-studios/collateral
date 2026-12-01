@@ -8,7 +8,7 @@ GEN      := build/gen
 DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines/atari2600
 PY       := python3
 SRC      := $(wildcard src/*.asm src/*.inc $(KIT)/src/*.inc)
-TABLES   := $(GEN)/font.inc $(GEN)/dither.inc $(GEN)/squares.inc $(GEN)/ck_over.inc
+TABLES   := $(GEN)/font.inc $(GEN)/dither.inc $(GEN)/squares.inc $(GEN)/ck_over.inc $(GEN)/title_pic.inc
 SLICES   := 16
 CHECK    := node $(HOME)/.claude/skills/atari-2600/scripts/check.mjs
 
@@ -25,6 +25,10 @@ $(GEN)/squares.inc: $(KIT)/tools/make_squares.py
 	$(PY) $(KIT)/tools/make_squares.py $@
 $(GEN)/ck_over.inc: tools/gen.py ../../tools/mock_screens.py
 	$(PY) tools/gen.py $(GEN)
+
+$(GEN)/title_pic.inc: tools/title.py
+	@mkdir -p $(GEN)
+	$(PY) tools/title.py $(GEN)
 
 $(ROM): $(SRC) $(TABLES)
 	dasm src/main.asm -Isrc -I$(KIT)/src -I$(GEN) -I$(DASM_INC) -f3 -v0 -o$@ -lbuild/$(NAME).lst -sbuild/$(NAME).sym
