@@ -3,102 +3,89 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Collateral: the chart test in the browser</title>
-<meta name="description" content="Collateral's chart test ROM for the Atari 2600, running in the browser.">
+<title>Collateral: the test ROM in the browser</title>
+<meta name="description" content="Collateral's test ROM for the Atari 2600, running in the browser.">
 <style>
 :root{--bg:#070b12;--panel:#0d1420;--line:#1f2c40;--gold:#e6d250;--body:#c9d0dc;--dim:#8592a8;--red:#e0503c}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%}
-body{background:var(--bg);color:var(--body);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.45;
-     display:flex;flex-direction:column;align-items:center}
-#box{position:relative;width:min(100vw,calc((100vh - 150px)*4/3));aspect-ratio:4/3;background:#000;border:1px solid var(--line)}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
-#power{position:absolute;inset:0;margin:auto;width:13em;height:3.2em;background:var(--bg);color:var(--gold);
-       border:2px solid var(--gold);font:inherit;font-size:1.1em;letter-spacing:.12em;cursor:pointer}
-#power:hover{background:var(--gold);color:#140f00}
-#power[disabled]{cursor:default;opacity:.8}
-#box.on #power{display:none}
-#bar{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;align-items:center;padding:.6rem .5rem .3rem}
-#bar button{background:var(--panel);color:var(--body);border:1px solid var(--line);padding:.3rem .7rem;font:inherit;cursor:pointer}
-#bar button:hover{border-color:var(--gold);color:var(--gold)}
-#keys{color:var(--dim);font-size:.9em;text-align:center;padding:.2rem .6rem .6rem;max-width:60rem}
-#keys b{color:var(--body);font-weight:normal}
-#note{color:var(--red);min-height:1.2em;text-align:center}
+body{background:var(--bg);color:var(--body);font:15px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:1rem}
+.player{display:grid;grid-template-columns:minmax(0,1fr) 21rem;gap:1.25rem;max-width:72rem;margin:0 auto;align-items:start}
+@media (max-width:860px){.player{grid-template-columns:1fr}}
+.tv{position:relative;aspect-ratio:4/3;background:#000;border:1px solid var(--line)}
+.tv canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+.tv .cover{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:1rem;text-align:center;padding:1rem}
+.tv .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;z-index:0;opacity:.45}
+.tv .cover>*:not(img){position:relative;z-index:1}
+.tv.on .cover{display:none}
+.power{background:var(--gold);color:#140f00;border:2px solid var(--gold);font:inherit;font-size:1.1em;letter-spacing:.12em;text-transform:uppercase;padding:.8em 1.6em;cursor:pointer}
+.power:hover{background:#fff;border-color:#fff}
+.power[disabled]{cursor:default;opacity:.8}
+.note{color:var(--red);min-height:1.2em}
+.side h3{color:var(--gold);font-size:.85rem;letter-spacing:.2em;text-transform:uppercase;margin:1.2rem 0 .5rem}
+.side h3:first-child{margin-top:0}
+.controls{width:100%;border-collapse:collapse;font-size:.88rem}
+.controls td{padding:.35rem 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--dim)}
+.controls td:first-child{color:var(--body);white-space:nowrap;padding-right:.75rem}
+kbd{font:inherit;font-size:.85em;border:1px solid var(--line);border-bottom-width:2px;padding:.05rem .35rem;border-radius:3px;background:var(--panel);color:var(--body)}
+.switches{display:flex;flex-wrap:wrap;gap:.5rem}
+.switches button{background:var(--panel);color:var(--body);border:1px solid var(--line);padding:.5rem .8rem;font:inherit;font-size:.8rem;letter-spacing:.1em;cursor:pointer}
+.switches button:hover:not([disabled]){border-color:var(--gold);color:var(--gold)}
+.switches button[disabled]{opacity:.45;cursor:default}
+.keys{color:var(--dim);font-size:.85rem;margin-top:.6rem}
 </style>
 </head>
 <body>
-<div id="box">
-  <canvas id="screen" tabindex="0"></canvas>
-  <button id="power">POWER ON</button>
+<div class="player">
+  <div>
+    <div class="tv" id="box">
+      <canvas id="screen" tabindex="0" aria-label="The game screen. Click it, then use the arrow keys and Space."></canvas>
+      <div class="cover">
+        <img src="../assets/title.png" alt="">
+        <button class="power" id="power" type="button">Power on</button>
+      </div>
+    </div>
+    <p class="note" id="note"></p>
+  </div>
+  <div class="side">
+    <h3>Controls</h3>
+    <table class="controls">
+      <tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd></td><td>Choose on the title</td></tr>
+      <tr><td><kbd>Space</kbd></td><td>Fire: open the chart, or switch the picture</td></tr>
+      <tr><td><kbd>Space</kbd></td><td>On the chart: danger colours, or news age</td></tr>
+      <tr><td><kbd>Shift</kbd>+<kbd>Space</kbd></td><td>SELECT: back to the title</td></tr>
+      <tr><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>RESET</td></tr>
+      <tr><td><kbd>P</kbd></td><td>Pause the emulator</td></tr>
+      <tr><td><kbd>Enter</kbd></td><td>Full screen</td></tr>
+    </table>
+    <h3>Console</h3>
+    <div class="switches" role="group" aria-label="Console switches">
+      <button id="select" type="button" disabled>SELECT</button>
+      <button id="reset" type="button" disabled>RESET</button>
+      <button id="full" type="button" disabled>Full screen</button>
+    </div>
+    <p class="keys">Click the picture first, so it hears the keys.</p>
+    <p class="keys">PICTURE on the title: scanlines are steady, with a fine dark line between rows. Flicker is solid but shimmers. The chart flickers either way.</p>
+  </div>
 </div>
-<div id="bar">
-  <button id="reset" title="The console's RESET switch">RESET</button>
-  <button id="select" title="The console's SELECT switch">SELECT</button>
-  <button id="full">Full screen</button>
-</div>
-<p id="note"></p>
-<p id="keys">
-  Click the picture first. <b>Up</b> and <b>down</b> choose on the title, and <b>Space</b> is fire: it opens the chart, or switches the picture between scanlines and flicker. On the chart, fire switches between the danger and news-age colours, and SELECT goes back to the title.
-  <b>Shift+Enter</b> is RESET and <b>Shift+Space</b> is SELECT. <b>P</b> pauses the emulator. <b>Enter</b> is full screen.
-</p>
 
 <script src="stellerator-embedded.js"></script>
+<script src="player.js"></script>
 <script>
 (function () {
   'use strict';
-  var ROM = '../downloads/collateral-chart-test.bin';
-  var box = document.getElementById('box'), canvas = document.getElementById('screen');
-  var power = document.getElementById('power'), note = document.getElementById('note');
-  var st = null, panel = null;
-
-  function hold(sw) {                      // a console switch pressed for a moment
-    if (!sw) return;
-    sw.toggle(true);
-    setTimeout(function () { sw.toggle(false); }, 150);
-    canvas.focus();
+  var $ = function (id) { return document.getElementById(id); };
+  if (!window.CollateralPlayer || !window.$6502) {   // a script did not arrive
+    $('power').disabled = true;
+    $('note').textContent = 'The player did not load. Reload the page to try again.';
+    return;
   }
-
-  async function start() {
-    if (st) return;
-    power.disabled = true;
-    power.textContent = 'LOADING';
-    try {
-      var S = $6502.Stellerator;
-      var response = await fetch(ROM, { cache: 'no-cache' });   // ask the server each time: a new build shows at once
-      if (!response.ok) throw new Error('the ROM did not load: ' + response.status);
-      var rom = new Uint8Array(await response.arrayBuffer());
-      st = new S(canvas, 'worker/stellerator.js', {
-        gamma: 1,
-        scalingMode: S.ScalingMode.qis,
-        tvEmulation: S.TvEmulation.composite,
-        phosphorLevel: 0.5,              // nothing to blend for scanlines; with flicker, and on the chart, it joins the two halves
-        scanlineLevel: 0.2
-      });
-      // A 32K 3E cartridge looks like F4 by its size, so the type is given.
-      await st.run(rom, S.TvMode.ntsc, { cartridgeType: 'bankswitch_3E' });
-      panel = st.getControlPanel();
-      box.classList.add('on');
-      canvas.focus();
-      window.addEventListener('resize', function () { st.isFullscreen() || st.resize(); });
-      window.sv = st;
-    } catch (e) {
-      st = null;
-      power.disabled = false;
-      power.textContent = 'POWER ON';
-      note.textContent = 'Could not start: ' + e.message + '. This page has to come from a web server, not from a file.';
-    }
-  }
-
-  power.addEventListener('click', start);
-  document.getElementById('reset').addEventListener('click', function () { hold(panel && panel.reset()); });
-  document.getElementById('select').addEventListener('click', function () { hold(panel && panel.select()); });
-  document.getElementById('full').addEventListener('click', function () { st && st.toggleFullscreen(); });
-  // the keys that play should not scroll the page
-  window.addEventListener('keydown', function (e) {
-    if (st && [32, 37, 38, 39, 40].indexOf(e.keyCode) >= 0 && e.target.tagName !== 'INPUT') e.preventDefault();
+  var player = CollateralPlayer.mount({
+    base: '', rom: '../downloads/collateral-chart-test.bin',
+    box: $('box'), canvas: $('screen'), power: $('power'), note: $('note'),
+    reset: $('reset'), select: $('select'), full: $('full')
   });
   // ?autostart=1 powers on without a click, for checking the page.
-  if (new URLSearchParams(location.search).get('autostart') === '1') start();
+  if (new URLSearchParams(location.search).get('autostart') === '1') player.start();
 })();
 </script>
 </body>

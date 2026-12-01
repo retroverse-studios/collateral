@@ -95,7 +95,25 @@ section { padding: 4.5rem 0; }
 
 /* ---- play ---- */
 .playbox { background: var(--panel); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.player { width: 100%; max-width: 56rem; aspect-ratio: 4 / 3.75; border: 5px solid var(--paper); display: block; background: #000; margin-top: 1.6rem; }
+.player { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: 1.6rem; margin-top: 1.6rem; align-items: start; }
+.tv { position: relative; aspect-ratio: 4 / 3; background: #000; border: 5px solid var(--paper); }
+.tv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+.tv:focus-within { border-color: var(--gold); }
+.tv .cover { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 1rem; text-align: center; padding: 1rem; }
+.tv .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: .45; }
+.tv .cover .btn { position: relative; cursor: pointer; }
+.tv.on .cover { display: none; }
+.tv-note { color: #ff8a7a; min-height: 1.2em; margin: .5rem 0 0; font-size: .92rem; }
+.side h3 { font-size: 1.5rem; color: var(--gold); margin: 1.6rem 0 .6rem; }
+.side h3:first-child { margin-top: 0; }
+.controls { width: 100%; border-collapse: collapse; font-size: .95rem; line-height: 1.35; }
+.controls td { padding: .45rem 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--dim); }
+.controls td:first-child { color: var(--paper); white-space: nowrap; padding-right: .8rem; }
+.switches { display: flex; flex-wrap: wrap; gap: .5rem; }
+.switches .btn { font-size: .9rem; padding: .55rem .8rem .5rem; border-width: 2px; cursor: pointer; background: none; }
+.switches .btn[disabled] { opacity: .4; cursor: default; }
+.switches .btn[disabled]:hover { background: none; color: var(--paper); }
+.side .small { margin: .8rem 0 0; }
 
 /* ---- where it stands ---- */
 .truth { background: var(--paper); color: var(--ink); }
@@ -119,6 +137,7 @@ footer p { max-width: 52rem; }
   .hero, .two { grid-template-columns: 1fr; }
   .burst { right: -.4rem; top: -2.6rem; width: 7.5rem; height: 7.5rem; font-size: 1rem; }
   section { padding: 3.2rem 0; }
+  .player { grid-template-columns: 1fr; }
 }
 </style>
 </head>
@@ -211,10 +230,40 @@ footer p { max-width: 52rem; }
 <section id="play">
   <p class="over">The first test ROM</p>
   <h2>Try the chart</h2>
-  <p class="lede">Press POWER ON, then click the picture so it hears the keys.</p>
-  <p>The cartridge starts on its title. Up and down choose, and <kbd>Space</kbd> is the fire button. OPEN THE CHART shows the map, where fire switches between the danger and news-age colours, and SELECT comes back to the title. PICTURE switches between scanlines, steady with a fine dark line between rows, and flicker, solid but shimmering. The chart itself still flickers. There is no game to play yet, only the map to look at.</p>
-  <iframe class="player" src="play/index.html" title="Collateral's chart test in an emulator" allow="fullscreen; autoplay"></iframe>
-  <p class="small">The emulator is <a href="https://github.com/6502ts/6502.ts">Stellerator</a>, by Christian Speckner. <a href="play/index.html">Open the player by itself.</a> To run it in Stella, set the cartridge type to 3E and turn phosphor on.</p>
+  <p class="lede">The cartridge opens on its title. Choose OPEN THE CHART to see the map. There is no game to play yet.</p>
+  <div class="player">
+    <div>
+      <div class="tv" id="box">
+        <canvas id="tv" tabindex="0" aria-label="The game screen. Click it, then use the arrow keys and Space."></canvas>
+        <div class="cover">
+          <img src="assets/title.png" width="640" height="424" alt="">
+          <button class="btn go" id="power" type="button">Power on</button>
+        </div>
+      </div>
+      <p class="tv-note" id="note"></p>
+    </div>
+    <div class="side">
+      <h3>Controls</h3>
+      <table class="controls">
+        <tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd></td><td>Choose on the title</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>Fire: open the chart, or switch the picture</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>On the chart: danger colours, or news age</td></tr>
+        <tr><td><kbd>Shift</kbd>+<kbd>Space</kbd></td><td>SELECT: back to the title</td></tr>
+        <tr><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>RESET</td></tr>
+        <tr><td><kbd>P</kbd></td><td>Pause the emulator</td></tr>
+        <tr><td><kbd>Enter</kbd></td><td>Full screen</td></tr>
+      </table>
+      <h3>Console</h3>
+      <div class="switches" role="group" aria-label="Console switches">
+        <button class="btn" id="select" type="button" disabled>Select</button>
+        <button class="btn" id="reset" type="button" disabled>Reset</button>
+        <button class="btn" id="full" type="button" disabled>Full screen</button>
+      </div>
+      <p class="small">Click the picture first, so it hears the keys.</p>
+      <p class="small">PICTURE on the title: scanlines are steady, with a fine dark line between rows. Flicker is solid but shimmers. The chart flickers either way.</p>
+    </div>
+  </div>
+  <p class="small">The emulator is <a href="https://github.com/6502ts/6502.ts">Stellerator</a>, by Christian Speckner. <a href="play/index.html">Open the player by itself.</a> To run the ROM in Stella, set the cartridge type to 3E and turn phosphor on.</p>
 </section>
 </div></div>
 
@@ -232,5 +281,23 @@ footer p { max-width: 52rem; }
   <p>Code and ROM: MIT licence. Documents, the setting and this page: CC BY-NC-SA 4.0. The emulator is Stellerator, under its own MIT licence. Atari and Atari 2600 are trademarks of their owner. This is an independent project, not made or endorsed by Atari.</p>
   <p><a href="https://github.com/retroverse-studios/collateral">github.com/retroverse-studios/collateral</a> &middot; <a href="https://retroverse.studio/">Retroverse Studios</a></p>
 </div></footer>
+<script src="play/stellerator-embedded.js"></script>
+<script src="play/player.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  if (!window.CollateralPlayer || !window.$6502) {   // a script did not arrive
+    $('power').disabled = true;
+    $('note').textContent = 'The player did not load. Reload the page to try again.';
+    return;
+  }
+  CollateralPlayer.mount({
+    base: 'play/', rom: 'downloads/collateral-chart-test.bin',
+    box: $('box'), canvas: $('tv'), power: $('power'), note: $('note'),
+    reset: $('reset'), select: $('select'), full: $('full')
+  });
+})();
+</script>
 </body>
 </html>
