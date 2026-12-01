@@ -2,9 +2,9 @@
 
 A turn-based game for the Atari 2600. You captain *Collateral*, a small ship you still owe the bank for, on the Selvage, an 8 by 8 map of sectors at the edge of settled space. Take jobs, keep the ship flying and the crew aboard, and pay off the loan before the bank, the patrol or a rival captain gets the better of you. News travels at the speed of ships, so everything you know is as old as it is far away.
 
-![The chart, from the test ROM](m0/chart/docs-look-danger.png)
+![The chart in the game cartridge: the ship at Halfway in the cursor's corners](assets/chart-m2.png)
 
-**Status, 2026-11-30:** a brief, a spec, the first test ROM, and the start of M1: the rules model in `model/`, which plays whole games. No ROM game yet. The picture above is that test ROM: every sector has its own colour, here the danger overlay. Page: [collateral.retroverse.studio](https://collateral.retroverse.studio/), where the test ROM runs in the browser.
+**Status, 2026-12-01:** the rules model (`model/`) plays whole games with four captains, from careless to an oracle, at three levels. The game cartridge (`rom/`) has its title and the chart: the real map, the cursor, flying, fuel, interest and two endings, checked against the model after every push. Ports are next (M3). Page: [collateral.retroverse.studio](https://collateral.retroverse.studio/), where the chart test ROM runs in the browser.
 
 ## Read
 
@@ -15,12 +15,24 @@ A turn-based game for the Atari 2600. You captain *Collateral*, a small ship you
 | `docs/01-spec.md` | The spec: screens, rules, the cartridge, milestones |
 | `docs/setting-ideas.md` | The Selvage, the crew, twelve places, twelve story lines |
 | `docs/display-options.md` | The review of resolution, colour and flicker |
+| `docs/prior-art.md` | Earlier trading games, and what design knows now |
+| `rom/README.md` | The game cartridge: what works and how it is laid out |
+| `model/README.md` | The rules in Python, and how the numbers stand |
 | `m0/chart/README.md` | Test ROM 2: a colour a sector |
-| `model/README.md` | M1: the rules in Python, and how the numbers stand |
 
-## Build the test ROM
+## Build the game
 
 Needs dasm and Python 3 with Pillow.
+
+```
+cd rom
+make            # build/collateral.bin, a 128K 3E cartridge
+make test       # plays it beside the model
+```
+
+In Stella, set the cartridge type to 3E.
+
+## Build the test ROM
 
 ```
 cd m0/chart

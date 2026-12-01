@@ -59,6 +59,7 @@ def test_patrol_walks_its_beat_and_back():
     g = G.Game(9)
     g.ship = (7, 7)                      # far away: no chase
     beat = P.PATROL_BEAT
+    g.patrol, g.beat_i, g.beat_dir = beat[0], 1, 1   # a new game starts it anywhere on the beat
     seen = []
     for _ in range(2 * len(beat)):
         g._patrol_turn()
@@ -175,8 +176,38 @@ def test_upgrades_once_each_at_the_yard():
 
 def test_oracle_pays_where_careful_does_not():
     from .players import Oracle
-    assert play(6, Careful).over != "PAID"
-    assert play(6, Oracle).over == "PAID"
+    assert play(8, Careful).over != "PAID"
+    assert play(8, Oracle).over == "PAID"
+
+
+def test_new_games_differ():
+    """Decisions 22: lamps, the Wake and the patrol's start vary by seed."""
+    starts = {(G.Game(s).lamps, G.Game(s).wake, G.Game(s).patrol) for s in range(1, 200)}
+    assert len(starts) > 20
+    for s in range(1, 200):
+        g = G.Game(s)
+        assert g.lamps & 1 and bin(g.lamps).count("1") == 2
+        assert g.patrol in P.PATROL_BEAT
+
+
+def test_levels_set_the_loan():
+    assert [G.Game(1, lv).owed for lv in range(3)] == list(G.LOANS)
+
+
+def test_last_turn_grace():
+    """Docked at the Counting House on the last turn: pay, or be seized on
+    the next turn. Never longer."""
+    g = G.Game(4)
+    g.ship, g.turn, g.credit = P.PORTS[P.COUNTING_HOUSE][1], G.LOAN_TURNS, 0
+    g.act(("dock",))
+    assert g.over is None and g.turn == G.LOAN_TURNS + 1
+    g.act(("wait",))
+    assert g.over == "SEIZED"
+    g = G.Game(4)
+    g.ship, g.turn, g.credit = P.PORTS[P.COUNTING_HOUSE][1], G.LOAN_TURNS, 5000
+    g.act(("dock",))
+    g.act(("pay", g.owed))
+    assert g.over == "PAID"
 
 
 def test_careful_pays_most_games():

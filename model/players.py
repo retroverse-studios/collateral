@@ -13,6 +13,7 @@ import random
 from . import places as P
 from . import game as G
 from . import news as N
+from .rng import Rng
 
 DIRS = ((0, -1), (0, 1), (-1, 0), (1, 0))
 
@@ -259,7 +260,15 @@ class Heading(Careful):
                 self.to = None
             else:
                 step, need = route(g, port_pos(self.to))
-                if step is not None and g.fuel >= g.fly_cost(step):
+                here = g.port_here()
+                if g.fuel < need + 2 and here is not None:
+                    # fuel for the trip first, as the careful captain would
+                    if not g.docked:
+                        return ("dock",)
+                    refuel = [a for a in g.legal() if a[0] == "refuel"]
+                    if refuel:
+                        return ("refuel", max(1, min(refuel[0][1], need + 4 - g.fuel)))
+                if step is not None and g.fuel >= need:
                     return ("fly", step)
                 self.to = None
         return Careful.choose(self, g)
@@ -322,8 +331,71 @@ class Oracle(Careful):
         return a
 
 
-def play(seed, player_cls, trace=False):
-    g = G.Game(seed)
+class Planner(Oracle):
+    """A fair version of the oracle: the best play we can model for a good
+    player. It tries every next port the same way, but each try runs in a
+    world rebuilt from what the ship knows: every port as last heard, its
+    shortage aged by the report's age, the patrol where last reported, and
+    coins it cannot know, drawn fresh. It averages SAMPLES such worlds.
+    What it lacks is only what a person could not know (decisions 21)."""
+
+    name = "planner"
+    SAMPLES = 3
+
+    def __init__(self, seed):
+        Oracle.__init__(self, seed)
+        self.seed = seed
+
+    def imagine(self, g, sample):
+        c = g.clone()
+        here = g.port_here()
+        for i in range(P.N_PORTS):
+            if i == here:
+                continue
+            snap, k = N.seen(g, port_pos(i))
+            c.offsets[i] = list(snap.offsets[i])
+            sh = snap.short[i]
+            if sh and sh[1] - G.SHORT_FALL * k > 0:
+                c.short[i] = (sh[0], sh[1] - G.SHORT_FALL * k)
+            else:
+                c.short[i] = None
+            job = snap.jobs[i]
+            # A job the ship already carries, or one past its time, is not
+            # on the board, whatever the old report says.
+            if job is not None and (job in g.cargo_jobs or g.turn > job.due):
+                job = None
+            c.jobs[i] = job
+        rep = N.report(g, "patrol")
+        if rep:
+            c.patrol = rep[0]
+        c.rng = Rng((self.seed * 7919 + g.turn * 131 + sample * 17 + len(g.log)) & 0xFFFF or 1)
+        return c
+
+    def choose(self, g):
+        # Once the purse covers the loan, or time is short, go and pay: no
+        # more detours on the strength of old news.
+        if g.owed and self.go.to is None and (
+                self.must_go_home(g) or g.credit - self.KEEP >= g.owed):
+            return Careful.choose(self, g)
+        return Oracle.choose(self, g)
+
+    def rollout(self, g, first, to):
+        total = 0
+        for sample in range(self.SAMPLES):
+            c = self.imagine(g, sample)
+            cap = Heading(0, to)
+            if first:
+                c.act(first)
+            guard = 0
+            while not c.over and guard < 3000:
+                c.act(cap.choose(c))
+                guard += 1
+            total += score(c)
+        return total // self.SAMPLES
+
+
+def play(seed, player_cls, trace=False, level=None):
+    g = G.Game(seed, level)
     p = player_cls(seed)
     guard = 0
     while not g.over:

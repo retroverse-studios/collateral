@@ -201,7 +201,7 @@ Pass: 262 lines a frame; the eight zones line up with the 96-dot picture's colum
 | --- | --- | --- |
 | M0 | The two test ROMs | Michael has chosen by eye; `decisions.md` records it |
 | M1 | The model | `model/` plays whole games in Python: map, moves, fuel, news and history, the patrol, the loan, a careless and a careful player. 10,000 games say the loan can be paid from every seed and a game is 30 to 45 turns |
-| M2 | The chart | The ROM shows the fixed map, the cursor and the two text lines. Moves and fuel work, checked against the model turn by turn |
+| M2 | The chart | The ROM shows the fixed map, the cursor and the two text lines. Moves and fuel work, checked against the model turn by turn. Done 2026-12-01 (`rom/`) |
 | M3 | Ports | Docking, trade, refuel, the loan and its endings: the first build you can win or lose (decisions 16) |
 | M4 | News | History, delay, the patrol, jobs and the four overlays in the ROM, matching the model |
 | M5 | Events | The deck compiler, the card screen, the first story lines, endings |

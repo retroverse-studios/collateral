@@ -33,10 +33,13 @@ PORT_AT = {pos: i for i, (_, pos) in enumerate(PORTS)}
 # from the edge inward. All four lit, the mean delay over the map is 3.97
 # turns; none, 5.25. The old row of four along row 1 gave 5.13.
 LAMPS = [(4, 0), (1, 2), (2, 6), (6, 6)]
-LAMPS_LIT_AT_START = 0b0011          # bit i = LAMPS[i] is lit
+LAMPS_LIT_AT_START = 0b0011          # bit i = LAMPS[i] is lit. A new game lights
+                                     # Lantern Row and one other, by a coin
 
 CHOIR = {(1, 3), (2, 3), (1, 4)}
 WAKE_START = (4, 6)
+# Where the Wake may start; a new game draws one (decisions 22).
+WAKE_STARTS = [(4, 6), (3, 6), (5, 7), (1, 5)]
 
 # Goods. The price a port pays you; a port in SELLS also sells at that price.
 # 0 means the port does not trade it. Prices drift around these (`game.py`).

@@ -43,7 +43,10 @@ TANK_UP, TANK_UP_PRICE = 10, 150     # tune: the tank becomes 30
 CREDIT_START, CREDIT_MAX = 300, 9999   # tune
 
 # The loan (open question B)
-LOAN_START = 1250            # tune: the oracle pays 99% of seeds at this (decisions B)
+# The level, chosen on the title (decisions 22): what is owed at the start.
+LEVELS = ("EASY", "NORMAL", "HARD")
+LOANS = (1000, 1250, 1500)   # tune: see model/README.md for each level's figures
+LOAN_START = LOANS[1]        # what a game owes when no level is given
 LOAN_TURNS = 40              # tune: owed in full by the end of this turn
 INTEREST_EVERY = 5           # owed += owed // 50 (2%), rounded down
 
@@ -184,12 +187,14 @@ class Job:
 
 
 class Game:
-    def __init__(self, seed):
+    def __init__(self, seed, level=None):
         self.rng = Rng(seed)
+        self.level = 1 if level is None else level
         self.turn = 1
         self.ship = P.PORTS[P.HALFWAY][1]
         self.fuel, self.hull = FUEL_START, HULL_START
-        self.credit, self.owed = CREDIT_START, LOAN_START
+        self.credit = CREDIT_START
+        self.owed = LOAN_START if level is None else LOANS[level]
         self.goods = [0] * P.N_GOODS          # units of each good aboard
         self.cargo_jobs = []                  # jobs taken, not yet delivered
         self.news = []                        # (port, turn bought), a unit each
@@ -203,6 +208,7 @@ class Game:
         self.wake = P.WAKE_START
         self.lamps = P.LAMPS_LIT_AT_START
         self.docked = False
+        self.dock_turn = 0
         self.over = None
         self.inspections = 0
         self.log = []
@@ -212,6 +218,13 @@ class Game:
             for g in range(P.N_GOODS):
                 if P.BASE_PRICE[g][i]:
                     self.offsets[i][g] = self.rng.below(2 * DRIFT_LIMIT + 1) - DRIFT_LIMIT
+        # No two games alike (decisions 22): 1 coin for which other lamp is
+        # lit beside Lantern Row, 1 for where the Wake starts, 1 for where on
+        # its beat the patrol starts.
+        self.lamps = 1 | 2 << self.rng.below(len(P.LAMPS) - 1)
+        self.wake = P.WAKE_STARTS[self.rng.below(len(P.WAKE_STARTS))]
+        j = self.rng.below(len(P.PATROL_BEAT) - 1)
+        self.patrol, self.beat_i, self.beat_dir = P.PATROL_BEAT[j], j + 1, 1
         self._post_jobs()
         snap = Snapshot(self)
         self.history = [snap] * HISTORY       # history[k] is k turns old
@@ -322,6 +335,7 @@ class Game:
         elif kind == "dock":
             assert port is not None and not self.docked, "no port to dock at"
             self.docked = True
+            self.dock_turn = self.turn
         else:
             assert port is not None and self.docked, "not docked"
             if kind == "buy":
@@ -507,8 +521,15 @@ class Game:
             self.over = "BROKE UP"
         elif self._stranded():
             self.over = "STRANDED"
-        elif self.turn > LOAN_TURNS:
+        elif self.turn > LOAN_TURNS and not self._grace():
             self.over = "SEIZED"
+
+    def _grace(self):
+        """Docked at the Counting House on the last turn, the ship may still
+        pay before it leaves; any turn after that, the Ledger takes it
+        (decisions B, 2026-12-01)."""
+        return (self.docked and self.port_here() == P.COUNTING_HOUSE
+                and self.dock_turn == LOAN_TURNS and self.turn == LOAN_TURNS + 1)
 
     def _stranded(self):
         if self.fuel >= 1:

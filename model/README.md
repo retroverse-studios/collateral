@@ -30,20 +30,23 @@ Not yet: Sable (M6), event cards and flags (M5), crew trust, relighting a lamp, 
 
 ## The order of a turn, and of the coins
 
-The ROM has to draw the coins in the same order or the two drift apart. `game.py`'s header has the full list. In short: the player's action (1 coin for a flight into the Choir), the patrol (none), each traded price in port order (1 coin each), shortages (1 coin, and 2 more if one comes up), each empty job board in port order (1 coin, and 2 more if it posts a job), the Wake every 4th turn (1), interest every 5th turn, the history, then the endings. A new game draws a coin for each traded price, then posts the first job boards.
+The ROM has to draw the coins in the same order or the two drift apart. `game.py`'s header has the full list. In short: the player's action (1 coin for a flight into the Choir), the patrol (none), each traded price in port order (1 coin each), shortages (1 coin, and 2 more if one comes up), each empty job board in port order (1 coin, and 2 more if it posts a job), the Wake every 4th turn (1), interest every 5th turn, the history, then the endings. A new game draws a coin for each traded price, then 1 for the second lit lamp, 1 for where the Wake starts and 1 for where the patrol starts on its beat, then posts the first job boards.
 
 ## Where the numbers stand, 2026-12-01
 
-With the provisional numbers in `game.py` (prices three times the first table, 300 credits to start, a loan of 1,250, the bigger hold at 150), docking as one turn with free trading while docked (decisions 15), shortages (18) and the lamps one a quarter (L):
+Provisional numbers in `game.py`: prices three times the first table, 300 credits to start, the bigger hold at 150. Docking is one turn and trading while docked is free (decisions 15); shortages fade (18); the lamps stand one a quarter (L); a new game varies the second lamp, the Wake and the patrol's start (22). A ship that docks at the Counting House on turn 40 may still pay before it leaves (decisions B).
 
-| | Oracle, 400 games | Careful, 2,000 | Careless, 2,000 |
-| --- | --- | --- | --- |
-| Loan paid | 99.2% | 72% | 0% |
-| Seized | 0.8% | 28% | 27% |
-| Stranded | 0% | 0.4% | 73% |
-| Paid on turn | median 27, 10% to 90%: 21 to 34 | median 29, 24 to 37 | |
+The three levels (decisions 22), loan paid:
 
-The oracle sees the coins to come, so it is the most any player could do. Every seed the careful captain lost at a loan of 1,000 the oracle paid, so those losses were the captain's, not the rules'. The loan went up to 1,250 to bring the oracle's games near 30 turns. At 1,500 the oracle paid 92% (median turn 32) and the careful captain 52%.
+| Level, owed | Oracle, 300 games | Planner, 300 | Careful, 2,000 | Careless, 2,000 |
+| --- | --- | --- | --- | --- |
+| EASY, 1,000 | 100% (median turn 24) | 86% | 88% (turn 26) | 0% |
+| NORMAL, 1,250 | 99% (turn 28) | 64% | 70% (turn 29) | 0% |
+| HARD, 1,500 | 92% (turn 32) | 38% | 49% (turn 33) | 0% |
+
+The oracle sees the coins to come, so it is the most any player could do. Every seed the careful captain lost at a loan of 1,000 the oracle paid, so those losses were the captain's, not the rules'.
+
+The planner (decisions 21) is meant to stand for a good player: it plans like the oracle in worlds rebuilt from what the ship knows. It does not yet beat the careful captain it builds on. Old news makes detours look better than they turn out, so it chases them. Three fixes so far: jobs the ship already holds are dropped from its imagined worlds, it fuels up before a trip, and it goes home once it can pay. Its figures above are from before the last two. Still open: imagined worlds that let prices drift for as long as the news is old, and paying down the loan whenever it passes the Counting House, as the careful captain does.
 
 Nobody buys the bigger hold, even at 75 credits. The hold does fill (93% of purchases after turn 10), but the careful captain makes about 1.6 trade runs a game, so 8 more units do not pay for the trip to the Yard in the corner. The upgrade will matter once there are more, shorter runs.
 
