@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Collateral: the test ROM in the browser</title>
-<meta name="description" content="Collateral's test ROM for the Atari 2600, running in the browser.">
+<title>Collateral in the browser</title>
+<meta name="description" content="Collateral for the Atari 2600, running in the browser.">
 <style>
 :root{--bg:#070b12;--panel:#0d1420;--line:#1f2c40;--gold:#e6d250;--body:#c9d0dc;--dim:#8592a8;--red:#e0503c}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -50,10 +50,11 @@ kbd{font:inherit;font-size:.85em;border:1px solid var(--line);border-bottom-widt
     <h3>Controls</h3>
     <table class="controls">
       <tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd></td><td>Choose on the title</td></tr>
-      <tr><td><kbd>Space</kbd></td><td>Fire: open the chart, or switch the picture</td></tr>
-      <tr><td><kbd>Space</kbd></td><td>On the chart: danger colours, or news age</td></tr>
+      <tr><td><kbd>Space</kbd></td><td>Fire: set sail, change the level, or switch the picture</td></tr>
+      <tr><td><kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&rarr;</kbd></td><td>On the chart: move the cursor a sector</td></tr>
+      <tr><td><kbd>Space</kbd></td><td>On the chart: fly to the cursor's sector, if it is next to the ship. On the ship's own sector, wait a turn</td></tr>
       <tr><td><kbd>Shift</kbd>+<kbd>Space</kbd></td><td>SELECT: back to the title</td></tr>
-      <tr><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>RESET</td></tr>
+      <tr><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>RESET: back to the title</td></tr>
       <tr><td><kbd>P</kbd></td><td>Pause the emulator</td></tr>
       <tr><td><kbd>Enter</kbd></td><td>Full screen</td></tr>
     </table>
@@ -80,7 +81,7 @@ kbd{font:inherit;font-size:.85em;border:1px solid var(--line);border-bottom-widt
     return;
   }
   var player = CollateralPlayer.mount({
-    base: '', rom: '../downloads/collateral-chart-test.bin',
+    base: '', rom: '../downloads/collateral.bin',
     box: $('box'), canvas: $('screen'), power: $('power'), note: $('note'),
     reset: $('reset'), select: $('select'), full: $('full')
   });

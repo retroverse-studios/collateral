@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Collateral: one mortgaged ship, an Atari 2600 game in the making</title>
-<meta name="description" content="Collateral is a turn-based game for the Atari 2600, in the making. Captain one small ship you still owe the bank for, on a map where every piece of news is as old as it is far away. Try the first test ROM in your browser.">
+<meta name="description" content="Collateral is a turn-based game for the Atari 2600, in the making. Captain one small ship you still owe the bank for, on a map where every piece of news is as old as it is far away. Try the first build in your browser.">
 <meta property="og:title" content="Collateral">
 <meta property="og:description" content="You owe the bank for the ship. The ship is the security. A turn-based Atari 2600 game in the making.">
 <meta property="og:image" content="https://collateral.retroverse.studio/assets/chart-danger.png">
@@ -162,13 +162,13 @@ footer p { max-width: 52rem; }
       <p class="shout">You owe the bank for the ship. The ship is the security.</p>
       <p class="lede">A turn-based game for the Atari 2600. Captain one small ship and a crew of four on the Selvage, 64 sectors at the edge of settled space. Take jobs, keep the ship flying, and pay off the loan before the bank, the patrol or a rival captain gets the better of you.</p>
       <div class="buttons">
-        <a class="btn go" href="#play">Try the test ROM</a>
-        <a class="btn" href="downloads/collateral-chart-test.bin" download>Download it</a>
+        <a class="btn go" href="#play">Try the first build</a>
+        <a class="btn" href="downloads/collateral.bin" download>Download it</a>
       </div>
-      <p class="small">Not a game yet. What you can run today is the first test of the screen: the map, with every sector in its own colour. 32K, cartridge type 3E. Plays in your browser, in Stella, or on a Harmony, UnoCart or PlusCart.</p>
+      <p class="small">Not a whole game yet. Today you can choose a level, set sail and fly the chart until the fuel runs out. Ports come next. 128K, cartridge type 3E. Plays in your browser, in Stella, or on a Harmony, UnoCart or PlusCart.</p>
     </div>
     <div class="screenwrap">
-      <img class="screen" src="assets/title.png" width="640" height="424" alt="The test ROM's title: COLLATERAL in gold fading to red, a container ship among stars, the line THE SHIP IS THE SECURITY, and two choices, open the chart and the picture setting">
+      <img class="screen" src="assets/title.png" width="640" height="424" alt="The title: COLLATERAL in gold fading to red, a container ship among stars, the line THE SHIP IS THE SECURITY, and three choices: set sail, the level, and the picture setting">
       <div class="burst"><span>Work in<br>progress</span></div>
     </div>
   </div>
@@ -211,26 +211,27 @@ footer p { max-width: 52rem; }
 <section id="status">
   <p class="over">Updated 1 December 2026</p>
   <h2>Where it stands</h2>
-  <p class="lede">The screen was the risk, so it came first. The rules come next, in Python, before they go into the cartridge.</p>
+  <p class="lede">The screen came first, then the rules in Python. Now the rules are going into the cartridge, one piece at a time, each checked against the Python after every push of the stick.</p>
   <div class="shots">
-    <figure><img src="assets/chart-danger.png" width="640" height="424" alt="The test ROM's chart with the danger colours: red where the patrol likely is, amber where it could be, green where nothing is known"><figcaption>The test ROM, danger colours. Red is where the patrol was seen, amber where it could have got to since.</figcaption></figure>
-    <figure><img src="assets/chart-news.png" width="640" height="424" alt="The test ROM's chart with the news-age colours: light blue near the ship, darker blues further away"><figcaption>Same map, news-age colours. Bright is fresh, dark is old.</figcaption></figure>
+    <figure><img src="assets/chart-m2.png" width="640" height="424" alt="The chart in the game: a green map with the Choir in amber, rings for ports, lamps lit and dark, the ship at Halfway inside the cursor's corners, and the lines D5 HALFWAY and F12 H16 C0 $300 TURN 1"><figcaption>The first build: the ship at Halfway, the cursor round it, the gauges underneath.</figcaption></figure>
+    <figure><img src="assets/chart-danger.png" width="640" height="424" alt="The test ROM's chart with the danger colours: red where the patrol likely is, amber where it could be, green where nothing is known"><figcaption>Where the chart is going: the test ROM's danger colours. Red is where the patrol was seen, amber where it could have got to since.</figcaption></figure>
   </div>
   <ul class="facts">
-    <li><span class="state done">Done</span><b>A colour a sector</b>The 2600 colours a whole row at once. This test gives each of the 64 sectors its own colour by running code from the cartridge's RAM. Every frame is 262 lines in two emulators.</li>
-    <li><span class="state going">Going</span><b>The rules model</b>The rules in whole numbers, in Python, playing whole games. A careful captain pays off the loan in 80 games of 100 so far, a careless one never. The numbers are still being tuned.</li>
-    <li><span class="state next">Next</span><b>Less flicker</b>A second test ROM, for a text kernel that should flicker less than today's.</li>
-    <li><span class="state next">Then</span><b>The game</b>The chart with a cursor, ports, news, event cards and Sable, each checked turn by turn against the model.</li>
+    <li><span class="state done">Done</span><b>A colour a sector</b>The 2600 colours a whole row at once. A test ROM gives each of the 64 sectors its own colour by running code from the cartridge's RAM.</li>
+    <li><span class="state done">Done</span><b>The rules model</b>The rules in whole numbers, in Python, with three levels. On NORMAL a careful captain pays off the loan in 70 games of 100, a careless one never, and a captain who could see the dice in 99.</li>
+    <li><span class="state done">Done</span><b>The chart</b>The first build: a title with three levels, the real map, flying, fuel and interest. The seed comes from the moment you set sail, so no two games are alike.</li>
+    <li><span class="state next">Next</span><b>Ports</b>Dock, trade, refuel and pay the bank: the first build you can win.</li>
+    <li><span class="state next">Then</span><b>The rest</b>News and the patrol, event cards, Sable, and a code from the Counting House to come back to a game later.</li>
   </ul>
-  <p class="small" style="margin-top:2rem">Not checked yet: the test ROM on a real console and a real television. <a href="https://github.com/retroverse-studios/collateral/blob/main/docs/decisions.md">The decisions file</a> has what is settled and what is open.</p>
+  <p class="small" style="margin-top:2rem">Not checked yet: the cartridge on a real console and a real television. <a href="https://github.com/retroverse-studios/collateral/blob/main/docs/decisions.md">The decisions file</a> has what is settled and what is open.</p>
 </section>
 </div></div>
 
 <div class="playbox"><div class="wrap">
 <section id="play">
-  <p class="over">The first test ROM</p>
-  <h2>Try the chart</h2>
-  <p class="lede">The cartridge opens on its title. Choose OPEN THE CHART to see the map. There is no game to play yet.</p>
+  <p class="over">The first build</p>
+  <h2>Set sail</h2>
+  <p class="lede">Choose a level and SET SAIL. Move the cursor next to the ship and fire to fly there; each sector costs a fuel, two in the Choir. There are no ports yet, so the fuel runs out.</p>
   <div class="player">
     <div>
       <div class="tv" id="box">
@@ -246,10 +247,11 @@ footer p { max-width: 52rem; }
       <h3>Controls</h3>
       <table class="controls">
         <tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd></td><td>Choose on the title</td></tr>
-        <tr><td><kbd>Space</kbd></td><td>Fire: open the chart, or switch the picture</td></tr>
-        <tr><td><kbd>Space</kbd></td><td>On the chart: danger colours, or news age</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>Fire: set sail, change the level, or switch the picture</td></tr>
+        <tr><td><kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&rarr;</kbd></td><td>On the chart: move the cursor a sector</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>On the chart: fly to the cursor's sector, if it is next to the ship. On the ship's own sector, wait a turn</td></tr>
         <tr><td><kbd>Shift</kbd>+<kbd>Space</kbd></td><td>SELECT: back to the title</td></tr>
-        <tr><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>RESET</td></tr>
+        <tr><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>RESET: back to the title</td></tr>
         <tr><td><kbd>P</kbd></td><td>Pause the emulator</td></tr>
         <tr><td><kbd>Enter</kbd></td><td>Full screen</td></tr>
       </table>
@@ -293,7 +295,7 @@ footer p { max-width: 52rem; }
     return;
   }
   CollateralPlayer.mount({
-    base: 'play/', rom: 'downloads/collateral-chart-test.bin',
+    base: 'play/', rom: 'downloads/collateral.bin',
     box: $('box'), canvas: $('tv'), power: $('power'), note: $('note'),
     reset: $('reset'), select: $('select'), full: $('full')
   });

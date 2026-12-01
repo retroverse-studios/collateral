@@ -43,7 +43,7 @@ make
 
 ## The page
 
-`index.html` is the landing page, served by GitHub Pages from `main`. `play/` is the browser player (Stellerator, see `play/LICENSE-stellerator.md`): `play/player.js` runs the ROM for both the landing page, which shows it with the controls beside it as Wake Diver's does, and `play/index.html`, the player by itself. And `downloads/collateral-chart-test.bin` is the ROM it runs. After rebuilding the test ROM, copy it there: `cp m0/chart/build/chart.bin downloads/collateral-chart-test.bin`. `python3 kit/tools/check_page.py` checks in headless Chrome that the player boots it.
+`index.html` is the landing page, served by GitHub Pages from `main`. `play/` is the browser player (Stellerator, see `play/LICENSE-stellerator.md`): `play/player.js` runs the ROM for both the landing page, which shows it with the controls beside it as Wake Diver's does, and `play/index.html`, the player by itself. And `downloads/collateral.bin` is the ROM it runs, the game cartridge. After rebuilding it, copy it there: `cp rom/build/collateral.bin downloads/collateral.bin`. `downloads/collateral-chart-test.bin` is the chart test ROM, kept for reference. `python3 kit/tools/check_page.py` checks in headless Chrome that the player boots it.
 
 ## Related
 
