@@ -205,7 +205,8 @@ class Game:
         self.jobs = [None] * P.N_PORTS
         self.patrol = P.PATROL_BEAT[0]
         self.beat_i, self.beat_dir = 1, 1     # the beat sector it heads for next
-        self.chase = self.cool = 0
+        self.chase = 0
+        self.cool = COOL_TURNS                # it leaves a new ship alone at first (decisions 25)
         self.wake = P.WAKE_START
         self.lamps = P.LAMPS_LIT_AT_START
         self.docked = False

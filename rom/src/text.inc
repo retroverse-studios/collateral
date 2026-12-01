@@ -279,15 +279,14 @@ PadOut  lda #" "
 
 ; ------------------------------------------------------------------ the port
 ; GmPLine: line t0 of the port's screen (port.inc):
-;   0  the port's name, and the turn
-;   1  the gauges: "F12 H16 C4/16 $1300"
-;   2  "OWED 1250 BY TURN 40"
-;   3+ the items, the chosen one with "> " before it
+;   0  the port's name, and the loan: "HALFWAY        OWED 1250"
+;   1  the gauges and the turn: "F12 H16 C4/16 $1300 T12"
+;   2+ the items, the chosen one with "> " before it
         SUBROUTINE
 GmPLine ldx #0
         lda t0
         bne .l1
-        ldy pport               ; the name, then TURN
+        ldy pport               ; the name, then OWED
         lda PNameLo,y
         sta tptr
         lda PNameHi,y
@@ -299,18 +298,18 @@ GmPLine ldx #0
         iny
         cpy #14
         bne .nm
-        jsr Put2
-        .byte "  "
         jsr Put4
-        .byte "TURN"
-        lda #" "
-        sta buf,x
-        inx
-        lda turn
-        jsr PutNum
+        .byte " OWE"
+        jsr Put2
+        .byte "D "
+        lda owed
+        sta pSL
+        lda owed+1
+        sta pSH
+        jsr PutNum16
         jmp PadOut
 .l1     cmp #1
-        bne .l2
+        bne .item
         lda #"F"
         sta buf,x
         inx
@@ -340,31 +339,13 @@ GmPLine ldx #0
         lda credit+1
         sta pSH
         jsr PutNum16
-        jmp PadOut
-.l2     cmp #2
-        bne .item
-        jsr Put4
-        .byte "OWED"
-        lda #" "
-        sta buf,x
-        inx
-        lda owed
-        sta pSL
-        lda owed+1
-        sta pSH
-        jsr PutNum16
-        jsr Put4
-        .byte " BY "
-        jsr Put4
-        .byte "TURN"
-        lda #" "
-        sta buf,x
-        inx
-        lda #LOAN_TURNS
+        jsr Put2
+        .byte " T"
+        lda turn
         jsr PutNum
         jmp PadOut
-.item   sec                     ; item t0 - 3, if there is one
-        sbc #3
+.item   sec                     ; item t0 - 2, if there is one
+        sbc #2
         sta mw
         tay
         dey                     ; past LEAVE? find LEAVE's place

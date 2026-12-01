@@ -144,7 +144,7 @@ delay(s)    = min(delay(s), 15)
 
 ### The patrol
 
-A Ledger cutter. It moves one sector a turn along a fixed beat between the Counting House and Halfway, and turns toward the ship for three turns when it learns where the ship is (when its own delay to the ship's sector is 2 or less). If it ends a turn in the ship's sector, an inspection card is drawn: a fine, or worse if the hold has quiet cargo.
+A Ledger cutter. It moves one sector a turn along a fixed beat between the Counting House and Halfway, and turns toward the ship for three turns when it learns where the ship is (when its own delay to the ship's sector is 2 or less). It leaves a new ship alone for its first three turns, as after an inspection (decisions 25). If it ends a turn in the ship's sector, an inspection card is drawn: a fine, or worse if the hold has quiet cargo.
 
 ### Sable
 

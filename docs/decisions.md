@@ -56,6 +56,10 @@ Settled choices and open questions. Add to this file as things are decided. Star
 
 **24. SELECT is the chart's, not the kit's.** 2026-12-01. The spec has SELECT step through the overlays, and the kit sent SELECT back to the menu from every room. The kit gained `KIT_KEEP_SELECT` (its commit d5a8b8d, made in its own repository and copied in): with it, rooms read SELECT themselves. The chart steps the overlays with it; RESET goes back to the title.
 
+**25. The patrol leaves a new ship alone at first.** Michael, 2026-12-02. The ship starts at Halfway, one end of the patrol's beat, so in many games the patrol was next door on turn 1 and fined the ship before the player had done anything. Now a new game starts the patrol in its three-turn cool-down (`COOL_TURNS`), as after an inspection.
+
+**26. The loan moves into the port's header.** Michael, 2026-12-02. Line 0 is the port and what is owed (`HALFWAY        OWED 1250`), line 1 the gauges and the turn (`F12 H16 C4/16 $300 T12`), so the items get eight lines, not seven. The Counting House and Halfway already used all seven, and the Counting House needs one more for the ship's log (N). The loan's last turn is always 40, so it is not repeated.
+
 ## Open
 
 **A. How the chart's colour a sector is drawn.** Michael likes the mocks (2026-11-30). Test ROM 2 (`m0/chart/`) does it, 2026-11-30: every frame 262 lines in two emulators, both overlays, kernel run from cartridge RAM across two banks. Still to try on a Harmony and a real television before this is settled. The fallback, if hardware disagrees, is one colour a row with danger shown by fill patterns.
@@ -83,6 +87,8 @@ Settled choices and open questions. Add to this file as things are decided. Star
 **J. A git repository and a licence.** Done: the repository exists, code under MIT (`LICENSE`), writing under CC BY-NC-SA 4.0 (`LICENSE-DOCS`).
 
 **K. News as cargo never pays under the delay rule.** Found by the model, 2026-11-30. If ports hear each other's news at a sector a turn, the same speed as the ship, news the ship carries is never fresher than what the buyer already has. The model makes ports hear each other at half that speed (`PORT_NEWS_SLOW = 2`: traffic is slower than a ship flying straight), so carried news gains up to a turn per sector. To settle.
+
+  2026-12-02, measured. No captain bought news until now. A careful captain that fills spare room with news earns about 300 a game from it, but pays the loan no more often (NORMAL, 1,000 games: 72.5% with news, 73.1% without), because news takes hold space the goods needed. A unit of news carried between two ports nets 17 credits on average (38 at best, on the longest trips; 10 of the 72 pairs lose), where a unit of goods on a trade run makes 30 to 36. So as tuned, news is worth carrying only in room that goods cannot fill for want of cash, and the careful captain's buys almost always fill the hold anyway (2.5 credits a game from news then). Dropping it would cost no wins; keeping it costs a rule that has to be propped up (half-speed traffic) and a port line.
 
 **L. The lamps barely change the delay where they are.** Settled 2026-12-01 (Michael left it to the recommendation). The four lamps were side by side on row 1, so with all lit the mean delay over the map fell only from 5.25 turns to 5.13. Now one stands in each quarter, with Lantern Row as the hub and Last Lamp near the far corner (`model/places.py`). All lit, the mean delay is 3.97. The mocks still show the old row.
 

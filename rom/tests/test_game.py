@@ -110,10 +110,9 @@ def end_line(g):
 
 def port_lines(g, port, items, sel, amt, board):
     name = P.PORTS[port][0]
-    lines = [f"{name.ljust(14)}  TURN {g.turn}",
-             f"F{g.fuel} H{g.hull} C{g.hold_used()}/{g.hold_max} ${g.credit}",
-             f"OWED {g.owed} BY TURN {GM.LOAN_TURNS}"]
-    for i in range(7):
+    lines = [f"{name.ljust(14)} OWED {g.owed}",
+             f"F{g.fuel} H{g.hull} C{g.hold_used()}/{g.hold_max} ${g.credit} T{g.turn}"]
+    for i in range(8):
         if i >= len(items):
             lines.append("")
             continue

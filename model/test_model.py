@@ -70,8 +70,9 @@ def test_patrol_walks_its_beat_and_back():
 
 def test_inspection_fines_once_then_cools():
     g = G.Game(3)
+    assert g.cool == G.COOL_TURNS       # a new ship is left alone at first
     g.ship = g.patrol = (3, 2)
-    g.chase = 1
+    g.chase, g.cool = 1, 0
     g.credit = 500
     g._patrol_turn()
     assert g.inspections == 1 and g.credit == 500 - G.FINE and g.cool == G.COOL_TURNS

@@ -3,7 +3,7 @@
 ; player likes, until LEAVE.
 ;
 ; The screen is the kit's picture and its two text lines: the port and the
-; turn, the gauges, the loan, then one line for each item. Up and down
+; loan, the gauges and the turn, then one line for each item. Up and down
 ; choose an item. Left and right change its amount, which starts at the
 ; useful one (decisions 19): sell all of a good aboard, buy as much as fits
 ; and can be paid for, fill the tank, mend the hull. Fire does it.
@@ -217,7 +217,7 @@ PInput  lda btnNew
 ; PMark: A = an item. Its line is to be drawn again. X is kept.
         SUBROUTINE
 PMark   clc
-        adc #3
+        adc #2
         cmp #8
         bcs .hi
         tay

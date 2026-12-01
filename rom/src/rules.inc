@@ -160,12 +160,13 @@ NewStep lda nstep
         tax
         lda BeatAt,x
         sta buf                 ; on its beat, heading for the next place,
-        inx                     ; forwards, neither chasing nor cooling
-        stx buf+1
+        inx                     ; forwards, not chasing, and cooling: it
+        stx buf+1               ; leaves a new ship alone at first
         lda #1
         sta buf+2
         lda #0
         sta buf+3
+        lda #COOL_TURNS
         sta buf+4
         lda #L_PATROL
         ldx #6
