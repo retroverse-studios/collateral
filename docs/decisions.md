@@ -36,13 +36,17 @@ Settled choices and open questions. Add to this file as things are decided. Star
 
 **14. The name is Collateral.** Michael, 2026-11-30. The ship's name, and the stakes: the ship is the loan's security. Short and dry, like the game. The folder and the repository are `collateral`, and the page is collateral.retroverse.studio. Quadrant was the working title. No search of AtariAge for a clash yet (see I).
 
+**15. One port visit does several things.** Michael, 2026-12-01. Docking takes a turn. While docked, buying, selling, refuelling, repairs, paying the loan, jobs and news are free, as many as the player likes, then LEAVE. The model found that a turn for each port action made trade runs too slow to pay the loan. With this, 2,000 games: the careful captain pays in 86% (was 80%), median turn 25 (was 30).
+
+**16. Ports before news.** Michael, 2026-12-01. The ROM's order is now the chart (M2), then ports, trade, refuel, the loan and its endings (M3), which is a game you can win or lose, then news, the patrol, jobs and the overlays (M4). Spec, "Milestones".
+
 ## Open
 
 **A. How the chart's colour a sector is drawn.** Michael likes the mocks (2026-11-30). Test ROM 2 (`m0/chart/`) does it, 2026-11-30: every frame 262 lines in two emulators, both overlays, kernel run from cartridge RAM across two banks. Still to try on a Harmony and a real television before this is settled. The fallback, if hardware disagrees, is one colour a row with danger shown by fill patterns.
 
 **B. How long the loan is, and what else ends a game.** The setting suggests 40 turns. The Python model sets it. First run, 2026-11-30: with the spec's numbers (200 credits to start, 1,500 owed, the first price table) the careful captain never paid. Every port action costs a turn and ports are about 5 sectors apart, so a trade run takes 8 turns or more. Provisional now: prices three times the first table, 300 to start, 1,000 owed, 40 turns. The careful captain pays in 80% of 2,000 games, median turn 30; the careless one never. Not settled. Other levers: let one port visit do more than one thing a turn, or move ports closer. `model/README.md` has the figures.
 
-**C. Gauges.** Proposed: four bars (fuel, hull, hold, credit) and the crew's trust shown through the crew. Not yet agreed.
+**C. Gauges.** Settled, Michael, 2026-12-01: four bars (fuel, hull, hold, credit), and the crew's trust shown at ports.
 
 **D. Which story lines go in the first build.** The brief suggests the loan, the war that ended, and the rival.
 
@@ -60,6 +64,6 @@ Settled choices and open questions. Add to this file as things are decided. Star
 
 **K. News as cargo never pays under the delay rule.** Found by the model, 2026-11-30. If ports hear each other's news at a sector a turn, the same speed as the ship, news the ship carries is never fresher than what the buyer already has. The model makes ports hear each other at half that speed (`PORT_NEWS_SLOW = 2`: traffic is slower than a ship flying straight), so carried news gains up to a turn per sector. To settle.
 
-**L. The lamps barely change the delay where they are.** Found by the model, 2026-11-30. All four lamps are side by side on row 1, so a route through them never beats flying straight: with every lamp lit the mean delay over the map falls from 5.25 turns to 5.13. For relighting a lamp to make the map's news fresher, as the spec wants, lamps need to be spread over the map, for example one in each quarter with Lantern Row as the hub. To settle with the map (E).
+**L. The lamps barely change the delay where they are.** Settled 2026-12-01 (Michael left it to the recommendation). The four lamps were side by side on row 1, so with all lit the mean delay over the map fell only from 5.25 turns to 5.13. Now one stands in each quarter, with Lantern Row as the hub and Last Lamp near the far corner (`model/places.py`). All lit, the mean delay is 3.97. The mocks still show the old row.
 
 **M. Line 2 overflows at the top of its ranges.** `F20 H20 C16 $9999 TURN 40` is 25 characters. The model writes `T40` when `TURN 40` does not fit.

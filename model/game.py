@@ -7,6 +7,12 @@ constant, tables. Nothing divides except by 50 (interest) and by 4 (shifts).
 A turn, in this order (spec, "Turns"):
 
 1. The player's action. Flying into the Choir draws 1 coin.
+
+A port visit (decisions 15): DOCK is the turn. While docked, buying, selling,
+refuelling, repairs, paying, jobs and news are free, as many as the player
+likes, and draw no coins. WAIT while docked is a turn and stays docked.
+Flying away undocks.
+
 2. Sable's turn. Not yet (M6). Sable is absent and reported nowhere.
 3. The patrol: learns, moves, inspects. No coins.
 4. The world: for each port in order, for each good it trades, 1 coin of drift.
@@ -169,6 +175,7 @@ class Game:
         self.chase = self.cool = 0
         self.wake = P.WAKE_START
         self.lamps = P.LAMPS_LIT_AT_START
+        self.docked = False
         self.over = None
         self.inspections = 0
         self.log = []
@@ -210,6 +217,13 @@ class Game:
         port = self.port_here()
         if port is None:
             return acts
+        if not self.docked:
+            return acts + [("dock",)]
+        return acts + self.port_actions(port)
+
+    def port_actions(self, port):
+        """What can be done at a port once docked. These do not take a turn."""
+        acts = []
         for g in range(P.N_GOODS):
             p = self.price(port, g)
             if (g, port) in P.SELLS and self.room() and self.credit >= p:
@@ -233,6 +247,8 @@ class Game:
             acts.append(("sellnews",))
         return acts
 
+    FREE = ("buy", "sell", "refuel", "repair", "pay", "take", "deliver", "buynews", "sellnews")
+
     def fly_cost(self, to):
         return CHOIR_FUEL if to in P.CHOIR else 1
 
@@ -249,12 +265,16 @@ class Game:
             assert self.fuel >= cost, "not enough fuel"
             self.fuel -= cost
             self.ship = to
+            self.docked = False
             if to in P.CHOIR and self.rng.chance(CHOIR_HULL_CHANCE):
                 self.hull = max(0, self.hull - CHOIR_HULL)
         elif kind == "wait":
             pass
+        elif kind == "dock":
+            assert port is not None and not self.docked, "no port to dock at"
+            self.docked = True
         else:
-            assert port is not None, "not at a port"
+            assert port is not None and self.docked, "not docked"
             if kind == "buy":
                 g, n = a[1], a[2]
                 assert (g, port) in P.SELLS and 0 < n <= self.room()
@@ -316,7 +336,10 @@ class Game:
             else:
                 raise ValueError(a)
         self.log.append(a)
-        self._end_turn()
+        if kind in self.FREE:
+            self._check_endings()     # paying off the loan ends the game at once
+        else:
+            self._end_turn()
 
     def news_value(self, src, bought, port):
         """What news of port src, bought on turn `bought`, fetches at `port`."""

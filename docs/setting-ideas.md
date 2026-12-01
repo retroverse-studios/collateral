@@ -50,7 +50,7 @@ A fifth gauge, trust, tracks whether the crew stays. Take a job that hurts one o
 
 1. **Halfway.** The market station where jobs are posted. Everyone owes Halfway and Halfway owes the Ledger.
 2. **The Counting House.** The Ledger's office. Pay the loan here. Core news arrives here first, 30 turns stale.
-3. **Lantern Row.** The Lamp Guild's home, a line of beacons across three sectors.
+3. **Lantern Row.** The Lamp Guild's home and the first lamp. The others stand one in each quarter of the map.
 4. **Last Lamp.** The outermost beacon. Past it the map is blank.
 5. **Fort Patience.** See above.
 6. **Plenty.** A farm moon with barns of grain and no ships to move it.

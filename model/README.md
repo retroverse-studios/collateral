@@ -31,16 +31,18 @@ Not yet: Sable (M6), event cards and flags (M5), crew trust, relighting a lamp, 
 
 The ROM has to draw the coins in the same order or the two drift apart. `game.py`'s header has the full list. In short: the player's action (1 coin for a flight into the Choir), the patrol (none), each traded price in port order (1 coin each), each empty job board in port order (1 coin, and 2 more if it posts a job), the Wake every 4th turn (1), interest every 5th turn, the history, then the endings. A new game draws a coin for each traded price, then posts the first job boards.
 
-## Where the numbers stand, 2026-11-30
+## Where the numbers stand, 2026-12-01
 
-With the provisional numbers in `game.py` (prices three times the first table, 300 credits to start, a loan of 1,000), 2,000 games:
+With the provisional numbers in `game.py` (prices three times the first table, 300 credits to start, a loan of 1,000), docking as one turn with free trading while docked (decisions 15), and the lamps one a quarter (decisions L), 2,000 games:
 
 | | Careful | Careless |
 | --- | --- | --- |
-| Loan paid | 80% | 0% |
-| Seized | 20% | 41% |
-| Stranded | 0.1% | 59% |
-| Paid on turn | median 30, 10% to 90%: 22 to 36 | |
+| Loan paid | 86% | 0% |
+| Seized | 14% | 28% |
+| Stranded | 0.1% | 72% |
+| Paid on turn | median 25, 10% to 90%: 19 to 33 | |
+
+Before docking changed (2026-11-30) the careful captain paid in 80%, median turn 30.
 
 The spec's numbers (200 credits, 1,500 owed) gave the careful captain 0%. The spec's test for M1 is that the careful captain pays from every seed. It does not yet. See `docs/decisions.md`, B, K and L.
 

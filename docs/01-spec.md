@@ -73,7 +73,7 @@ When docked. Built in the same kernel as the card: the four gauge bands at the t
 | PAY LOAN | At the Counting House only |
 | LEAVE | Back to the chart |
 
-Each item that changes something uses the turn, then goes back to the chart.
+Docking uses the turn. While docked, the items are free: buy, sell, refuel and pay as much as you like, then LEAVE (decisions 15).
 
 ## Overlays
 
@@ -94,7 +94,7 @@ All rules are whole numbers that the 6507 can match exactly. The Python model (`
 
 ### Turns
 
-One action is one turn: fly to the sector next door, wait, or do one thing at a port. After the player's turn, in this order: Sable's turn, the patrol's move, the world's turn (prices drift, the Wake drifts, interest), the history records the turn, then the events are checked.
+One action is one turn: fly to the sector next door, wait, or dock. What you do while docked is free. After the player's turn, in this order: Sable's turn, the patrol's move, the world's turn (prices drift, the Wake drifts, interest), the history records the turn, then the events are checked.
 
 ### Gauges
 
@@ -198,9 +198,9 @@ Pass: 262 lines a frame; the eight zones line up with the 96-dot picture's colum
 | --- | --- | --- |
 | M0 | The two test ROMs | Michael has chosen by eye; `decisions.md` records it |
 | M1 | The model | `model/` plays whole games in Python: map, moves, fuel, news and history, the patrol, the loan, a careless and a careful player. 10,000 games say the loan can be paid from every seed and a game is 30 to 45 turns |
-| M2 | The chart | The ROM shows the fixed map, the cursor, the four overlays and the two text lines. Moves and fuel work, checked against the model turn by turn |
-| M3 | News | History, delay, the patrol and its danger overlay in the ROM, matching the model |
-| M4 | Ports | Docking, jobs, trade, refuel, the loan |
+| M2 | The chart | The ROM shows the fixed map, the cursor and the two text lines. Moves and fuel work, checked against the model turn by turn |
+| M3 | Ports | Docking, trade, refuel, the loan and its endings: the first build you can win or lose (decisions 16) |
+| M4 | News | History, delay, the patrol, jobs and the four overlays in the ROM, matching the model |
 | M5 | Events | The deck compiler, the card screen, the first story lines, endings |
 | M6 | Sable | Sable's turn through the player's code, in the model and the ROM |
 | M7 | Finish | Title, tunes, the manual, the web player with phosphor, a real console |

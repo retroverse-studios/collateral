@@ -107,7 +107,7 @@ class Careful:
         if port is not None:
             a = self.at_port(g, port, target)
             if a:
-                return a
+                return a if g.docked else ("dock",)
         if target is None or target[0] == port:
             return ("wait",)
         step, need = route(g, port_pos(target[0]))
@@ -129,7 +129,8 @@ class Careful:
         return self.turns_left(g) <= self.home_fuel(g) + 4
 
     def at_port(self, g, port, target):
-        acts = g.legal()
+        """What to do here, docked or not: docking first is the caller's job."""
+        acts = g.port_actions(port)
         has = {a[0]: a for a in acts}
         if "deliver" in has:
             return has["deliver"]
@@ -250,5 +251,5 @@ def play(seed, player_cls, trace=False):
             print(g.turn, g.ship, g.line2(), a)
         g.act(a)
         guard += 1
-        assert guard < 1000
+        assert guard < 5000
     return g

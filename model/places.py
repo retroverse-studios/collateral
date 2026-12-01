@@ -26,9 +26,13 @@ HALFWAY = 1
 N_PORTS = len(PORTS)
 PORT_AT = {pos: i for i, (_, pos) in enumerate(PORTS)}
 
-# Lamps, west to east along row 1. Lantern Row is three sectors, Last Lamp the
-# fourth. Lit at the start: the first two, as in the mock.
-LAMPS = [(4, 0), (5, 0), (6, 0), (7, 0)]
+# Lamps, one in each quarter of the map, so that a lit chain carries news
+# across it (decisions L, settled 2026-12-01). Lantern Row, the Guild's home,
+# is the hub. Last Lamp is the far one, near the map's corner. Lit at the
+# start: Lantern Row and the lamp by the Counting House; the lamps go dark
+# from the edge inward. All four lit, the mean delay over the map is 3.97
+# turns; none, 5.25. The old row of four along row 1 gave 5.13.
+LAMPS = [(4, 0), (1, 2), (2, 6), (6, 6)]
 LAMPS_LIT_AT_START = 0b0011          # bit i = LAMPS[i] is lit
 
 CHOIR = {(1, 3), (2, 3), (1, 4)}
@@ -75,7 +79,7 @@ def name(pos):
     if pos in PORT_AT:
         return col + " " + PORTS[PORT_AT[pos]][0]
     if pos in LAMPS:
-        return col + (" LAST LAMP" if pos == LAMPS[-1] else " LANTERN ROW")
+        return col + (" LAST LAMP" if pos == LAMPS[-1] else " LAMP")
     if pos in CHOIR:
         return col + " THE CHOIR"
     return col
