@@ -64,7 +64,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:no
     power.textContent = 'LOADING';
     try {
       var S = $6502.Stellerator;
-      var response = await fetch(ROM);
+      var response = await fetch(ROM, { cache: 'no-cache' });   // ask the server each time: a new build shows at once
       if (!response.ok) throw new Error('the ROM did not load: ' + response.status);
       var rom = new Uint8Array(await response.arrayBuffer());
       st = new S(canvas, 'worker/stellerator.js', {
