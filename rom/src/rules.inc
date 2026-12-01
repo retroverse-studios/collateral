@@ -150,18 +150,26 @@ NewStep lda nstep
         bne .l
 .lit    ora #1
         sta lamps
-        lda #N_WAKE
+        lda #N_WAKE             ; the Wake and the patrol, into the ledger
         jsr Below
         tax
         lda WakeAt,x
-        sta wake
+        sta buf+5
         lda #BEAT_LEN-1
         jsr Below
         tax
         lda BeatAt,x
-        sta patrol
-        inx
-        stx beati
+        sta buf                 ; on its beat, heading for the next place,
+        inx                     ; forwards, neither chasing nor cooling
+        stx buf+1
+        lda #1
+        sta buf+2
+        lda #0
+        sta buf+3
+        sta buf+4
+        lda #L_PATROL
+        ldx #6
+        jsr LedStore
         inc nstep
         rts
 .jobs   sec
@@ -326,23 +334,23 @@ JobStep stx tport
 
 ; ------------------------------------------------------------------ the world's turn
 ; TurnStep: one stage of the rest of the turn, after the player's action.
-;   1-3   the drift of ports 0-2, 3-5, 6-8: a coin for each price
-;   4     shortages fade; a coin for a new one, and two more if it comes
-;   5-13  port tstage-5's job board
-;   14    the Wake, every WAKE_EVERY turns
-;   15    interest, every INTEREST_EVERY turns
+;   1     the patrol: no coins (news.inc, in its own slice)
+;   2-4   the drift of ports 0-2, 3-5, 6-8: a coin for each price
+;   5     shortages fade; a coin for a new one, and two more if it comes
+;   6-14  port tstage-6's job board
+;   15    the Wake, every WAKE_EVERY turns
+;   16    interest, every INTEREST_EVERY turns
 ; Then tstage is 0 and the chart moves the turn on and checks the endings.
-; The patrol (before the world) comes with M4.
         SUBROUTINE
 TurnStep
         lda tstage
-        cmp #4
+        cmp #5
         bcc .drift
-        bne .n4
+        bne .n5
         jmp Shortages
-.n4     cmp #14
+.n5     cmp #15
         bcs .late
-        sbc #5-1                ; carry clear: tstage - 5
+        sbc #6-1                ; carry clear: tstage - 6
         tax
         jsr JobStep
         inc tstage
@@ -355,7 +363,7 @@ TurnStep
         lda #0
         sta tstage
         rts
-.drift  sbc #0                  ; carry clear: tstage - 1
+.drift  sbc #1                  ; carry clear: tstage - 2
         sta t0
         asl
         adc t0                  ; the first port of three
@@ -466,10 +474,13 @@ Wake    lda turn
         beq .due
         bcs .m
         rts
-.due    lda #4
+.due    lda #L_WAKE
+        ldx #1
+        jsr LedLoad
+        lda #4
         jsr Below
         tax                     ; 0 up, 1 down, 2 left, 3 right
-        lda wake
+        lda buf
         cpx #2
         bcs .lr
         cpx #0
@@ -498,8 +509,10 @@ Wake    lda turn
 .to     tax
         lda Blocked,x
         bne .x
-        stx wake
-.x      rts
+        stx buf
+.x      lda #L_WAKE
+        ldx #1
+        jmp LedStore
 
 ; Interest: on a turn that is a multiple of INTEREST_EVERY, owed += owed // 50.
         SUBROUTINE

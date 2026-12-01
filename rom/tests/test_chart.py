@@ -26,10 +26,7 @@ MSG_TEXT = {i + 1: m for i, (_, m) in enumerate(MAP.MESSAGES)}
 
 
 class M2Game(GM.Game):
-    """The model as far as the ROM goes: no patrol yet (M4)."""
-
-    def _patrol_turn(self):
-        pass
+    """The model as far as the ROM goes: all of it, since M4's patrol."""
 
 
 def settle(lab, limit=400):

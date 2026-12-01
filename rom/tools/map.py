@@ -131,6 +131,7 @@ def main(outdir):
         "SHORT_FALL": G.SHORT_FALL, "SHORT_FILL": G.SHORT_FILL,
         "JOB_POST_CHANCE": G.JOB_POST_CHANCE, "JOB_PAY": G.JOB_PAY,
         "CREDIT_MAX": G.CREDIT_MAX, "HULL_MAX": G.HULL_MAX,
+        "FINE": G.FINE, "CHASE_TURNS": G.CHASE_TURNS, "COOL_TURNS": G.COOL_TURNS,
     }
     for i, n in enumerate(ICONS):
         consts["ICON_" + n.upper()] = i
@@ -142,6 +143,12 @@ def main(outdir):
         const.append(f"{k:18}= {v}")
 
     # ---- the rules' slice
+    # The coin's tables first, so they start on a page with no gap before.
+    t = rng_tables()
+    rules.append("; The coin: eight steps at once (see rng_tables in tools/map.py)")
+    rules.append("        ALIGN 256")
+    table(rules, "RngLo", [v & 0xFF for v in t], 16, "${:02X}")
+    table(rules, "RngHi", [v >> 8 for v in t], 16, "${:02X}")
     loans = [G.LOANS[i] for i in (1, 2, 0)]     # the ROM's order: NORMAL, HARD, EASY
     rules.append("; What is owed at the start, by the ROM's level: NORMAL, HARD, EASY")
     rules.append("LoanLo  .byte " + ",".join(f"<{v}" for v in loans))
@@ -160,11 +167,6 @@ def main(outdir):
     table(rules, "CanShort", [int(bool(G.can_be_short(i, g))) for i in range(P.N_PORTS) for g in range(P.N_GOODS)], 9)
     blocked = [int((x, y) in P.PORT_AT or (x, y) in P.LAMPS) for y in range(P.H) for x in range(P.W)]
     table(rules, "Blocked", blocked, 8)
-    t = rng_tables()
-    rules.append("; The coin: eight steps at once (see rng_tables in tools/map.py)")
-    rules.append("        ALIGN 256")
-    table(rules, "RngLo", [v & 0xFF for v in t], 16, "${:02X}")
-    table(rules, "RngHi", [v >> 8 for v in t], 16, "${:02X}")
 
     # ---- the words' slice
     names_, of = names()
@@ -227,10 +229,12 @@ def main(outdir):
     table(port, "PSells", sells, 9)
     port.append("PSec    .byte " + ",".join(str(p[1][1] * 8 + p[1][0]) for p in P.PORTS))
     table(words, "WBase", base, 9)
+    news = [head, ""]
+    news.append("NBeatAt .byte " + ",".join(str(y * 8 + x) for x, y in P.PATROL_BEAT))
 
     for name, lines in (("map_const.inc", const), ("map_chart.inc", chart),
                         ("map_rules.inc", rules), ("map_words.inc", words),
-                        ("map_port.inc", port)):
+                        ("map_port.inc", port), ("map_news.inc", news)):
         with open(os.path.join(outdir, name), "w") as f:
             f.write("\n".join(lines) + "\n")
 

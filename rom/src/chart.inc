@@ -63,7 +63,12 @@ ChartWork
         beq .go2
         TIME_LEFT TURN_TICKS
         bcc .go2
-        FAR TurnStep, SL_RULES
+        lda tstage
+        cmp #1
+        bne .rules
+        FAR Patrol, SL_NEWS
+        jmp .go
+.rules  FAR TurnStep, SL_RULES
         lda tstage
         bne .go
         jsr ChTurnDone

@@ -14,6 +14,7 @@ SL_CKA          = 4             ; the chart kernel's RAM image
 SL_RULES        = 5             ; the coin, a new game, the world's turn: by FarCall
 SL_WORDS        = 6             ; the words of every screen: by FarCall
 SL_PORT         = 7             ; the port room
+SL_NEWS         = 8             ; the patrol and the news: by FarCall
 
 ROOMTAB_SLICE   = SL_MENU       ; the table of rooms, out of the fixed slice
 
@@ -34,8 +35,11 @@ BANK_B          = 2             ; 1 and 2 the chart's kernel,
 LEDGER          = 3             ; 3 the world's state (below)
 
 ; The ledger, RAM bank 3: offsets from $F000 (read) and $F400 (write).
+; $00-$29 is what the history keeps of a turn, in one piece.
 L_OFFS          = $00           ; 27: each price's drift, port * 3 + good, signed
-L_SHORT         = $20           ; 9: each port's shortage: good * 64 + extra, or 0
+L_SHORT         = $1B           ; 9: each port's shortage: good * 64 + extra, or 0
+L_PATROL        = $24           ; 5: the patrol's sector, beat place, beat way (1 or -1), chase, cool
+L_WAKE          = $29           ; 1: the Wake's sector
 L_JOBS          = $30           ; 9 * 5: each port's board: dest ($FF none), units, pay (2), due
 L_CARGO         = $60           ; 4 * 5: the jobs aboard, the same way
 JOB_SIZE        = 5
@@ -55,9 +59,6 @@ credit  ds 2
 owed    ds 2
 turn    ds 1
 lamps   ds 1                    ; bit i: lamp i is lit
-wake    ds 1                    ; the Wake's sector
-patrol  ds 1                    ; the patrol's sector
-beati   ds 1                    ; the beat sector it heads for next
 over    ds 1                    ; 0 playing; $FF: the title asks for a new game; else END_
 docked  ds 1                    ; 1 while docked
 dturn   ds 1                    ; the turn the ship docked
@@ -131,8 +132,8 @@ ZPEND   = CHARTZP_END           ; for the tests: the deepest room's variables en
 
         org SL_RULES * $800
         rorg $F000
+        include "map_rules.inc"         ; first: the coin's tables start the slice
         include "rules.inc"
-        include "map_rules.inc"
         ECHO "slice 5, the rules:", [$F800 - *]d, "bytes free"
 
         org SL_WORDS * $800
@@ -146,9 +147,15 @@ ZPEND   = CHARTZP_END           ; for the tests: the deepest room's variables en
         include "port.inc"
         ECHO "slice 7, the port:", [$F800 - *]d, "bytes free"
 
-        org 8 * $800
+        org SL_NEWS * $800
         rorg $F000
-        ds (SLICES - 9) * $800, $FF
+        include "news.inc"
+        include "map_news.inc"
+        ECHO "slice 8, the news:", [$F800 - *]d, "bytes free"
+
+        org 9 * $800
+        rorg $F000
+        ds (SLICES - 10) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

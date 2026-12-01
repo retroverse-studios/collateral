@@ -12,7 +12,7 @@ push it compares, with the model:
   boards and the jobs aboard;
 - every line of text on the screen, and on the chart every dot of the map.
 
-The model plays without the patrol, which comes with M4.
+The model plays all its rules, the patrol's included.
 """
 import argparse
 from collections import Counter
@@ -148,10 +148,12 @@ def port_lines(g, port, items, sel, amt, board):
 def ledger(lab):
     ram = lab.m.e3ram[LEDGER]
     offs = [s8(ram[i]) for i in range(27)]
-    short = [ram[0x20 + i] for i in range(9)]
+    short = [ram[0x1B + i] for i in range(9)]
+    patrol = tuple(ram[0x24:0x29])
+    wake = ram[0x29]
     jobs = [tuple(ram[0x30 + 5 * i: 0x35 + 5 * i]) for i in range(9)]
     cargo = [tuple(ram[0x60 + 5 * i: 0x65 + 5 * i]) for i in range(4)]
-    return offs, short, jobs, cargo
+    return offs, short, jobs, cargo, patrol, wake
 
 
 def model_ledger(g):
@@ -231,7 +233,12 @@ class Game:
         for k in want:
             if got[k] != want[k]:
                 self.bad.append(f"step {self.step}: {k} ROM {got[k]} model {want[k]}")
-        offs, short, jobs, cargo = ledger(lab)
+        offs, short, jobs, cargo, patrol, wake = ledger(lab)
+        mp = (g.patrol[1] * 8 + g.patrol[0], g.beat_i, g.beat_dir & 255, g.chase, g.cool)
+        if patrol != mp:
+            self.bad.append(f"step {self.step}: patrol ROM {patrol} model {mp}")
+        if wake != g.wake[1] * 8 + g.wake[0]:
+            self.bad.append(f"step {self.step}: Wake ROM {wake} model {g.wake}")
         moffs, mshort = model_ledger(g)
         if offs != moffs:
             self.bad.append(f"step {self.step}: drift ROM {offs} model {moffs}")
