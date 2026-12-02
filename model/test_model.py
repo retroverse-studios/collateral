@@ -311,4 +311,32 @@ def test_deck_fits_the_screen():
         assert len(E.wrap(c.text)) <= 3, c.id
         assert all(len(w) <= 22 for w in c.words), c.id
     for e in E.DECK.endings:
-        assert len(E.wrap(e.text)) <= 4, e.reason
+        assert len(E.wrap(e.text)) <= 3, e.reason
+
+
+# -- the ship's log (decisions N) ----------------------------------------------
+
+from . import log as L       # noqa: E402
+
+
+def test_log_round_trip_and_refusals():
+    from .players import Careful
+    seen = 0
+    for seed in range(1, 120):
+        g = G.Game(seed)
+        p = Careful(seed)
+        while not g.over:
+            if L.can_log(g):
+                c = L.code(g)
+                assert len(c) == L.LENGTH and len(L.shown(c)) == 22
+                r = L.restore(c)
+                assert r is not None
+                assert (r.turn, r.fuel, r.hull, r.goods, r.lamps, r.trust, r.gone, r.flags) == \
+                       (g.turn, g.fuel, g.hull, g.goods, g.lamps | 1, g.trust, g.gone, g.flags)
+                assert r.credit == g.credit // 10 * 10 and r.owed >= g.owed > r.owed - 10
+                assert r.ship == P.PORTS[P.COUNTING_HOUSE][1] and r.docked
+                bad = c[:7] + L.ALPHABET[(L.ALPHABET.index(c[7]) + 1) % 32] + c[8:]
+                assert L.read(bad) is None
+                seen += 1
+            g.act(p.choose(g))
+    assert seen > 50

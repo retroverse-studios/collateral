@@ -7,7 +7,8 @@
 ;                CASH and OWE as sums; each with its crew member's trust
 ;   rows 24-48   the picture (tools/pics.py)
 ;   rows 50-66   the words; an ending's first line is the cartridge's own
-;   rows 68, 74  the answers: "< LEFT" and "> RIGHT"
+;   rows 68, 74  the answers: "< LEFT" and "> RIGHT"; an ending's last line
+;                is the game's seed and level (decisions 19)
 ;
 ; The stick chooses an answer, left or right; the bands its answer would
 ; move brighten, as in Many Worlds. Fire gives it: its effects, then the
@@ -40,6 +41,7 @@ END_COL         = $1E           ; an ending's own line
 ANS_COL         = $0A           ; an answer, none chosen yet
 ANS_ON          = $1E           ; the chosen one
 ANS_OFF         = $04           ; the other
+SEED_COL        = $08           ; an ending's last line: the seed and level
 
         SUBROUTINE
 CardInit
@@ -332,9 +334,13 @@ CdHalf  jsr CdWhich
         adc #REC_WORDS
         jmp .rec
 .end    cmp #4
+        beq .l1
+        cmp #8
         bne .el
-        FAR GmLine1, SL_WORDS   ; the ending's own line, into buf
-        jsr CdWhich             ; (it may use r1 and r2)
+        FAR GmSeed, SL_WORDS    ; the last line: the game's seed and level
+        jmp .cpy
+.l1     FAR GmLine1, SL_WORDS   ; the ending's own line, into buf
+.cpy    jsr CdWhich             ; (they may use r1 and r2)
         lda r2
         beq .h
         lda #12
@@ -694,7 +700,7 @@ CdLight lda #0
         lda #WORDS_COL
         ldx #ZG_LEFT
         jsr CdGroup
-        lda #WORDS_COL
+        lda #SEED_COL
         ldx #ZG_RIGHT
         jmp CdGroup
 .card   lda #WORDS_COL

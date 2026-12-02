@@ -20,6 +20,7 @@ SL_EVENTS       = 10            ; how a turn ends, and the draw: by FarCall
 SL_CARDS        = 11            ; the cards' words and effects (tools/deck.py)
 SL_ENDS         = SL_CARDS + 2  ; the endings
 SL_PICS         = SL_ENDS + 1   ; the pictures (tools/pics.py)
+SL_LOG          = SL_PICS + 2   ; the ship's log: by FarCall
 
 ROOMTAB_SLICE   = SL_MENU       ; the table of rooms, out of the fixed slice
 
@@ -122,7 +123,18 @@ CARDZP_END
             ECHO "a room's variables run into the stack:", MENUZP_END, CHARTZP_END, PORTZP_END, CARDZP_END
             ERR
         ENDIF
-ZPEND   = CHARTZP_END           ; for the tests: the deepest room's variables end here
+; For the tests: where the deepest room's variables end, which the stack
+; must stay above.
+ZPEND   SET CHARTZP_END
+        IF MENUZP_END > ZPEND
+ZPEND   SET MENUZP_END
+        ENDIF
+        IF PORTZP_END > ZPEND
+ZPEND   SET PORTZP_END
+        ENDIF
+        IF CARDZP_END > ZPEND
+ZPEND   SET CARDZP_END
+        ENDIF
         ECHO "zero page left: title", [$F4 - MENUZP_END]d, "chart", [$F4 - CHARTZP_END]d, "port", [$F4 - PORTZP_END]d, "card", [$F4 - CARDZP_END]d
 
 ; FAR Label, Slice: jsr to Label in another slice, through the fixed slice.
@@ -209,9 +221,14 @@ ZPEND   = CHARTZP_END           ; for the tests: the deepest room's variables en
             ERR
         ENDIF
 
-        org (SL_PICS + 2) * $800
+        org SL_LOG * $800
         rorg $F000
-        ds (SLICES - 1 - SL_PICS - 2) * $800, $FF
+        include "log.inc"
+        ECHO "slice 16, the ship's log:", [$F800 - *]d, "bytes free"
+
+        org (SL_LOG + 1) * $800
+        rorg $F000
+        ds (SLICES - 2 - SL_LOG) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

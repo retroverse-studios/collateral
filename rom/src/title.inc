@@ -9,6 +9,13 @@
 ; Up and down choose. Fire on SET SAIL starts a game, seeded by the frames
 ; counted since power on; fire on the level steps NORMAL, HARD, EASY; fire
 ; on the picture switches between scanlines and flicker, at once.
+;
+; Left and right on the first entry choose FROM THE SHIP'S LOG instead
+; (decisions N). Fire on it types a log's code: the code where the tagline
+; was, a caret under the character being typed. Left and right move the
+; caret, up and down change the character, fire sails from the code, RESET
+; goes back. The chart reads the code (log.inc); a code it refuses comes
+; back here, saying so. The code typed is kept in RAM bank LOGB.
 
 TI_LINES        = 4             ; the tagline and the three entries
 SEL_COL         = $1E           ; the chosen entry: gold
@@ -23,7 +30,7 @@ TitleInit
         sta tstep
         sta tsel
         sta thalf
-        sta tshine
+        sta tlog
         lda #%1111
         sta tdirty
         ldx #NZONES-1
@@ -31,6 +38,7 @@ TitleInit
         sta zc,x
         dex
         bpl .c
+        FAR LgTiInit, SL_LOG    ; a code the chart refused: back to typing it
         jmp TiLight
 
 ; A = 0 in the frame's first spell (input is fresh), 1 in the second.
@@ -78,7 +86,38 @@ TitleWork
 .out    rts
 
         SUBROUTINE
-TiInput lda joyNew
+TiInput bit tlog
+        bpl .menu
+        FAR LgTiIn, SL_LOG      ; typing a log's code (log.inc)
+        rts
+.menu   lda joyNew              ; left or right on the first: how to start
+        and #$C0
+        beq .ud
+        ldx tsel
+        bne .ud
+        asl                     ; right: carry
+        lda tlog                ; SET SAIL, SAIL AGAIN, FROM THE LOG
+        bcc .left
+        adc #0                  ; + 1 (the carry)
+        cmp #3
+        bcc .got
+        lda #0
+        beq .got
+.left   sbc #0                  ; - 1 (no carry)
+        bpl .got
+        lda #2
+.got    cmp #1                  ; SAIL AGAIN only once a game has been played
+        bne .set
+        ldx seed
+        bne .set
+        ldx seed+1
+        bne .set
+        lda tlog                ; none: on past it
+        eor #2
+.set    sta tlog
+        lda #%0010
+        jsr TiDirty
+.ud     lda joyNew
         and #$30                ; up or down: another entry
         beq .nf
         ldx tsel
@@ -103,11 +142,17 @@ TiInput lda joyNew
         bpl .x                  ; fire
         ldx tsel
         bne .lv
-        lda tseed               ; set sail: a new game from this seed
+        lda tlog                ; from the log: type its code
+        beq .sail
+        cmp #1
+        beq .again
+        FAR LgTiGo, SL_LOG
+        rts
+.sail   lda tseed               ; set sail: a new game from this seed
         sta seed
         lda tseed+1
         sta seed+1
-        lda #$FF
+.again  lda #$FF                ; or again from the last one's
         sta over
         lda #ROOM_CHART
         sta nextroom
@@ -161,8 +206,7 @@ TiZ2    .byte 17, 28, 29        ; each entry's second zone (tools/zones.py)
 ; TiShine: the logo's colours, with a white row running down it for 22
 ; frames in every 128, its neighbours at their hue's brightest.
         SUBROUTINE
-TiShine inc tshine
-        lda tshine
+TiShine lda frame               ; the kit's count of frames
         and #$7F
         lsr
         sta t0                  ; the shine's row, 0-63; under 11 is on the logo
@@ -196,7 +240,12 @@ TiText  ldx #0
         bne .f
 .got    lda TiRow,x
         sta trow
-        txa                     ; which words: line 0 the tagline; 1 set
+        bit tlog
+        bpl .menu
+        stx tcol                ; the line: FarCall takes X for itself
+        FAR LgTiLine, SL_LOG
+        rts
+.menu   txa                     ; which words: line 0 the tagline; 1 set
         beq .w                  ; sail (1-2); 2 the level (3-8); 3 the
         sta t0                  ; picture (9-12). 2 each: chosen or not
         dec t0                  ; the line's entry
@@ -209,7 +258,9 @@ TiText  ldx #0
         cpx #2
         beq .lev
         bcs .pic
-        lda #1                  ; set sail
+        lda tlog                ; set sail (1-2), again (15-16), from the log (13-14)
+        tay
+        lda TiStart,y
         bne .add
 .lev    lda level               ; 3 + 2 * level
         asl
@@ -228,6 +279,15 @@ TiText  ldx #0
         lda #0
         ldy thalf
         beq .l
+        cpx #1                  ; SAIL AGAIN's right half: the seed
+        bne .r
+        ldy tlog
+        cpy #1
+        bne .r
+        jsr TiSeed
+        lda #12
+        bne .l
+.r
         lda #12
         clc
         adc tptr
@@ -254,6 +314,43 @@ TiText  ldx #0
 .x      rts
 
 BitOf   .byte 1, 2, 4, 8
+TiStart .byte 1, 15, 13
+
+; TiSeed: ": SEED 3F2A " in tbuf, from tptr there.
+        SUBROUTINE
+TiSeed  ldy #11
+.c      lda TiSeedW,y
+        sta tbuf,y
+        dey
+        bpl .c
+        lda seed+1
+        ldy #7
+        jsr .hex
+        lda seed
+        ldy #9
+        jsr .hex
+        lda #tbuf
+        sta tptr
+        lda #0
+        sta tptr+1
+        rts
+.hex    pha
+        lsr
+        lsr
+        lsr
+        lsr
+        jsr .d
+        pla
+        and #15
+.d      cmp #10
+        bcc .dn
+        adc #"A"-"0"-11
+.dn     adc #"0"
+        sta tbuf,y
+        iny
+        rts
+
+TiSeedW .byte ": SEED      "
 
 ; The words, 24 characters a line: the tagline, then each entry as it
 ; looks not chosen and chosen.
@@ -270,8 +367,13 @@ Tx9     .byte "  PICTURE: SCANLINES    "
 Tx10    .byte "> PICTURE: SCANLINES    "
 Tx11    .byte "  PICTURE: FLICKER      "
 Tx12    .byte "> PICTURE: FLICKER      "
-TxLo    .byte <Tx0, <Tx1, <Tx2, <Tx3, <Tx4, <Tx5, <Tx6, <Tx7, <Tx8, <Tx9, <Tx10, <Tx11, <Tx12
-TxHi    .byte >Tx0, >Tx1, >Tx2, >Tx3, >Tx4, >Tx5, >Tx6, >Tx7, >Tx8, >Tx9, >Tx10, >Tx11, >Tx12
+Tx13    .byte "  FROM THE SHIP'S LOG   "
+Tx14    .byte "> FROM THE SHIP'S LOG   "
+Tx15    .byte "  SAIL AGAIN            "
+Tx16    .byte "> SAIL AGAIN            "
+TxLo    .byte <Tx0, <Tx1, <Tx2, <Tx3, <Tx4, <Tx5, <Tx6, <Tx7, <Tx8, <Tx9, <Tx10, <Tx11, <Tx12, <Tx13, <Tx14, <Tx15, <Tx16
+TxHi    .byte >Tx0, >Tx1, >Tx2, >Tx3, >Tx4, >Tx5, >Tx6, >Tx7, >Tx8, >Tx9, >Tx10, >Tx11, >Tx12, >Tx13, >Tx14, >Tx15, >Tx16
+
 
         include "title_pic.inc"
         IF NZONES != TI_ZONES

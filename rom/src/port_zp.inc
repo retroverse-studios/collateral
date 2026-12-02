@@ -1,7 +1,7 @@
 ; The port room's variables: 23 bytes, every one of them needed.
 pport   ds 1                    ; the port, 0-8
 psel    ds 1                    ; the chosen item, 0-6
-pitem   ds 7                    ; the items, in order, ending with IT_LEAVE
+pitem   ds 8                    ; the items, in order, ending with IT_LEAVE
 pamt    ds 1                    ; the chosen item's amount: signed for goods
 poffs   ds 3                    ; the port's three prices' drift, from the ledger
 pshort  ds 1                    ; its shortage, from the ledger

@@ -23,7 +23,7 @@ after a 16-byte routine every data slice starts with (CdGet):
     132-142  the right's
 
 The endings slice: CdGet, then END_REC bytes an ending: its reason (END_),
-the flags it needs, its picture, then four lines of 24.
+the flags it needs, its picture, then three lines of 24.
 """
 import os
 import sys
@@ -38,7 +38,7 @@ import font as F                  # noqa: E402
 CARD_REC = 144
 STUB = 16
 CARDS_PER = (2048 - STUB) // CARD_REC
-END_REC = 3 + 96
+END_REC = 3 + 72
 MAX_EFFECTS = 5
 SHOWN_BYTES = 5                  # bits for 40 cards, in the ledger
 MAX_CARDS = SHOWN_BYTES * 8
@@ -108,7 +108,7 @@ def ending_records(deck, pics):
     for e in deck.endings:
         pic = e.pic if e.pic in pics else "ship"
         r = [END_CODE[e.reason], e.need, pics.index(pic)]
-        for ln in lines(e.text, 4, f"the ending for {e.reason}"):
+        for ln in lines(e.text, 3, f"the ending for {e.reason}"):
             r += [ord(ch) for ch in ln]
         assert len(r) == END_REC
         recs.append(r)

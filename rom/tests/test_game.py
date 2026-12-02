@@ -32,11 +32,12 @@ from model import game as GM         # noqa: E402
 from model import places as P        # noqa: E402
 from model import news as N          # noqa: E402
 from model import events as E        # noqa: E402
+from model import log as LOG         # noqa: E402
 import map as MAP                    # noqa: E402
 from test_chart import (ROM, SYM, LEVEL_OF_ROM, MSG, MSG_TEXT, M2Game,   # noqa: E402
                         expected_symbols, rom_symbols)
 
-IT_FUEL, IT_REPAIR, IT_PAY, IT_UPG, IT_JOB, IT_LEAVE = 3, 4, 5, 6, 7, 8
+IT_FUEL, IT_REPAIR, IT_PAY, IT_UPG, IT_JOB, IT_LEAVE, IT_LOG = 3, 4, 5, 6, 7, 8, 9
 LEDGER = 3
 C_DONE = 32
 L_EV = 0x74
@@ -72,6 +73,8 @@ def items_of(g, port):
         out.append(IT_UPG)
     if g.jobs[port] is not None:
         out.append(IT_JOB)
+    if port == P.COUNTING_HOUSE:
+        out.append(IT_LOG)
     out.append(IT_LEAVE)
     return out
 
@@ -140,7 +143,8 @@ def card_lines(g):
     if g.over:
         _, e = E.DECK.ending(g)
         lines.append(end_line(g))
-        lines += (E.wrap(e.text) + [""] * 4)[:4]
+        lines += (E.wrap(e.text) + [""] * 3)[:3]
+        lines.append(f"SEED {g.seed:04X}  {GM.LEVELS[g.level]}")
     else:
         c = E.DECK.cards[g.card]
         lines += (E.wrap(c.text) + [""] * 3)[:3]
@@ -178,6 +182,13 @@ def port_lines(g, port, items, sel, amt, board):
                 t = "NO JOB HERE"
             else:
                 t = f"{board.units} TO {P.PORTS[board.dest][0][:9].rstrip()} ${board.pay}"
+        elif it == IT_LOG:
+            if g.cargo_jobs:
+                t = "LOG: JOBS ABOARD"
+            elif amt and i == sel:
+                t = LOG.shown(LOG.code(g))
+            else:
+                t = "SHIP'S LOG"
         else:
             t = "LEAVE"
         lines.append(f"{a} {t}")
@@ -226,16 +237,38 @@ def settle(lab, limit=600):
 
 
 class Game:
-    def __init__(self, seed_frame, rnd, rich=False):
-        self.lab = Lab(ROM, SYM)
+    def __init__(self, seed_frame, rnd, rich=False, code=None, lab=None):
+        self.lab = lab or Lab(ROM, SYM)
         self.rnd = rnd
         self.bad = []
-        self.lab.frames(seed_frame)
-        self.lab.press(fire=True)
-        self.ok = settle(self.lab)
-        seed = self.lab.z("seed") | self.lab.z("seed", 1) << 8
-        self.seed = seed
-        self.g = M2Game(seed, LEVEL_OF_ROM[self.lab.z("level")])
+        if lab:
+            # SAIL AGAIN: from an ending, fire for the title, the first entry
+            # stepped to SAIL AGAIN, and fire: the last game's seed again
+            seed = lab.z("seed") | lab.z("seed", 1) << 8
+            lab.press(fire=True)
+            lab.frames(40)
+            lab.press("R")
+            lab.frames(20)
+            shown = lab.text(57, FONT).rstrip()
+            if shown != f"> SAIL AGAIN: SEED {seed:04X}":
+                self.bad.append(f"the title's first entry {shown!r}, not SAIL AGAIN with seed {seed:04X}")
+            lab.press(fire=True)
+            self.ok = settle(self.lab)
+            self.seed = seed
+            self.g = M2Game(seed, LEVEL_OF_ROM[self.lab.z("level")])
+            self.ovl_start = self.lab.z("ovl")        # the overlay the last game left showing
+        elif code:
+            type_log(self.lab, code)
+            self.ok = settle(self.lab)
+            self.g = LOG.restore(code)
+            self.seed = self.g.rng.s
+        else:
+            self.lab.frames(seed_frame)
+            self.lab.press(fire=True)
+            self.ok = settle(self.lab)
+            seed = self.lab.z("seed") | self.lab.z("seed", 1) << 8
+            self.seed = seed
+            self.g = M2Game(seed, LEVEL_OF_ROM[self.lab.z("level")])
         self.cursor = self.g.ship
         self.msg = 0
         self.target = None
@@ -245,7 +278,7 @@ class Game:
         self.sel = 0
         self.amt = 0
         self.board = None
-        self.ovl = 0
+        self.ovl = getattr(self, "ovl_start", 0)
         self.csel = None            # the card room's chosen answer
         self.pending_port = False   # docked with a card first: the port after it
         self.rich = rich
@@ -257,6 +290,10 @@ class Game:
             self.g.credit = v
             self.lab.m.ram[self.lab.sym["ldirty"] & 0x7F] = 3   # draw the lines again
             settle(self.lab)
+
+    @classmethod
+    def from_log(cls, code, rnd):
+        return cls(0, rnd, code=code)
 
     def push(self, stick="", fire=False):
         self.lab.press(stick, fire=fire)
@@ -523,6 +560,8 @@ class Game:
                 want = self.items.index(IT_FUEL)        # a captain who refuels
             if self.rich and IT_PAY in self.items and k == 1:
                 want = self.items.index(IT_PAY)
+            if k == 0 and IT_LOG in self.items and not g.cargo_jobs and rnd.random() < 0.7:
+                want = self.items.index(IT_LOG)     # the ship's log, to try it later
             self.choose(want)
             r = amount_range(g, port, self.items[self.sel])
             if r and rnd.random() < 0.5:
@@ -581,6 +620,12 @@ class Game:
             if ("take",) in g.legal():
                 g.act(("take",))
                 self.board = None
+        elif it == IT_LOG:
+            self.push(fire=True)
+            if LOG.can_log(g):
+                self.amt = 1
+                self.logs = getattr(self, "logs", []) + [(LOG.code(g), self.step)]
+            return
         self.push(fire=True)
         if not g.over:
             self.amt = default_amount(g, port, self.items[self.sel])
@@ -648,6 +693,53 @@ class Game:
             self.check()
 
 
+def type_log(lab, code):
+    """On the title: FROM THE SHIP'S LOG, the code typed, fire."""
+    lab.frames(30)
+    lab.press("R")
+    lab.press(fire=True)
+    lab.frames(20)
+    cur = "AAAAAAAAAAAAAAAAAAA"
+    lab_code = cur
+    for i, ch in enumerate(code):
+        k = (LOG.ALPHABET.index(ch) - LOG.ALPHABET.index(lab_code[i])) % 32
+        for _ in range(k if k <= 16 else 32 - k):
+            lab.press("U" if k <= 16 else "D")
+        lab.press("R")
+    lab.press(fire=True)
+
+
+def log_round_trip(codes, rnd):
+    """Each code typed into a fresh cartridge: the game it puts back, against
+    model/log.py's, and a few turns more. Then a code with a letter changed,
+    which the title must refuse."""
+    results = []
+    for code in codes:
+        game = Game.from_log(code, rnd)
+        if game.ok:
+            game.play(game.step + 60)
+        g = game.g
+        results.append((not game.bad and game.ok,
+                        f"from the log {LOG.shown(code)}: turn {g.turn}, ended {g.over or 'playing'}"
+                        + ("" if not game.bad else "; " + "; ".join(game.bad[:4]))))
+    if codes:
+        code = codes[0]
+        bad = code[:4] + LOG.ALPHABET[(LOG.ALPHABET.index(code[4]) + 3) % 32] + code[5:]
+        lab = Lab(ROM, SYM)
+        type_log(lab, bad)
+        left = False
+        for _ in range(600):
+            lab.frame()
+            left |= lab.z("room") != 0
+            if left and lab.z("room") == 0 and lab.z("tdirty") == 0 and lab.z("clearing") == 0:
+                break
+        got = lab.text(64, FONT).rstrip()
+        results.append((got == "THAT IS NOT A SHIP'S LOG" and lab.z("room") == 0,
+                        f"a code with a letter changed is refused: {got!r}"))
+        lab.finish(results)
+    return results
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--games", type=int, default=4)
@@ -656,7 +748,8 @@ def main():
     a = ap.parse_args()
     rnd = random.Random(a.seed)
     results = []
-    probes, cards = Counter(), Counter()
+    probes, cards, logs = Counter(), Counter(), []
+    first = None
     for n in range(a.games + 1):
         game = Game(40 + 29 * n, rnd, rich=(n == a.games))   # the last: a rich one that pays
         if game.ok:
@@ -671,6 +764,17 @@ def main():
         game.lab.finish(results)
         probes += getattr(game, "probes", Counter())
         cards += getattr(game, "cards", Counter())
+        if first is None and game.g.over and not game.bad:
+            first = game.lab
+        logs += [c for c, _ in getattr(game, "logs", [])]
+    results += log_round_trip(logs[:2], rnd)
+    if first is not None:                 # SAIL AGAIN, on the first game's cartridge
+        again = Game(0, rnd, lab=first)
+        if again.ok:
+            again.play(60)
+        results.append((not again.bad and again.ok,
+                        f"sail again: seed {again.seed:04X}, turn {again.g.turn}"
+                        + ("" if not again.bad else "; " + "; ".join(again.bad[:4]))))
     print("cards seen:", ", ".join(f"{k} {v}" for k, v in sorted(cards.items())))
     print("line 1 probed:", ", ".join(f"{o} {k or '-'} {v}" for (o, k), v in sorted(probes.items())))
     report(results)

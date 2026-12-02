@@ -194,6 +194,7 @@ class Job:
 class Game:
     def __init__(self, seed, level=None):
         self.rng = Rng(seed)
+        self.seed = self.rng.s                # as the ending shows it (decisions 19)
         self.level = 1 if level is None else level
         self.turn = 1
         self.ship = P.PORTS[P.HALFWAY][1]

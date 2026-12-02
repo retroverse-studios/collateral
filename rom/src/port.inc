@@ -16,6 +16,7 @@ IT_PAY          = 5
 IT_UPG          = 6
 IT_JOB          = 7
 IT_LEAVE        = 8
+IT_LOG          = 9             ; the ship's log, at the Counting House (decisions N)
 P_LINES         = 10            ; lines 0-7 in the picture, 8 and 9 the kit's
 PSTART_TICKS    = 40
 PBUILD_TICKS    = 42            ; 39.8 measured
@@ -160,8 +161,14 @@ PStart  ldx #N_PORTS-1
         sta pitem,x
         inx
 .j      lda pjob
-        bmi .l
+        bmi .lg
         lda #IT_JOB
+        sta pitem,x
+        inx
+.lg     lda pport
+        cmp #COUNTING_HOUSE
+        bne .l
+        lda #IT_LOG
         sta pitem,x
         inx
 .l      lda #IT_LEAVE
@@ -511,10 +518,19 @@ PDo     ldx psel
         jsr PTrade              ; A = the good
         jmp .after
 .other  cmp #IT_LEAVE
-        bne .o2
+        bne .log
         lda #ROOM_CHART
         sta nextroom
         rts
+.log    cmp #IT_LOG
+        bne .o2
+        lda cargo               ; the code: not with jobs aboard
+        bne .lx
+        lda #1
+        sta pamt
+        lda psel
+        jmp PMark
+.lx     rts
 .o2     cmp #IT_FUEL
         bne .o3
         lda pamt
@@ -797,7 +813,21 @@ PStore  sta ckcdst
         SUBROUTINE
 PBuild  jsr PLow
         stx t0
-        FAR GmPLine, SL_WORDS
+        txa                     ; the log's line, chosen and fired: its code
+        sec
+        sbc #2
+        cmp psel
+        bne .w
+        tax
+        lda pitem,x
+        cmp #IT_LOG
+        bne .w
+        lda pamt
+        beq .w
+        FAR LogLine, SL_LOG
+        jmp .b
+.w      FAR GmPLine, SL_WORDS
+.b
         lda #1
         sta pbuilt
         rts

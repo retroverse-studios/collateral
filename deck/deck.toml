@@ -278,7 +278,8 @@ right = ["A RAISE", "credit -100", "pell +1"]
 
 # Endings: the first whose reason matches and whose flags are set. Line 1 is
 # the cartridge's own (how the game ended, and how close a loss came); these
-# are the four lines under it, with a picture.
+# are the three lines under it, with a picture. The last line is the game's
+# seed and level (decisions 19).
 [[ending]]
 reason = "PAID"
 when = ["peace"]
@@ -289,7 +290,7 @@ text = "THE FORT'S BAND PLAYS AT THE SIGNING, BADLY AND LOUD. THE MAJOR WEEPS."
 reason = "PAID"
 when = ["bit"]
 pic = "bit"
-text = "BIT PAINTS A NEW NAME ON THE HULL IN LETTERS A FOOT HIGH. IT IS SPELT WRONG."
+text = "BIT PAINTS A NEW NAME ON THE HULL, A FOOT HIGH. IT IS SPELT WRONG."
 
 [[ending]]
 reason = "PAID"
@@ -300,7 +301,7 @@ text = "THE CREW WANT A NEW NAME FOR THE SHIP. THEY ARGUE ABOUT IT FOR A YEAR."
 reason = "SEIZED"
 when = ["bit"]
 pic = "bit"
-text = "THE LEDGER TAKES THE SHIP. BIT WAS NOT ON THE INVENTORY. BIT STAYS WITH YOU."
+text = "THE LEDGER TAKES THE SHIP. BIT WAS NOT ON THE INVENTORY. IT STAYS."
 
 [[ending]]
 reason = "SEIZED"
@@ -315,7 +316,7 @@ text = "THE TANKS ARE DRY. YOU SIT OUT THE SILENCE AND WAIT FOR A PASSING SHIP."
 [[ending]]
 reason = "BROKE UP"
 pic = "wake"
-text = "THE HULL GIVES WAY. THE LIFEBOAT IS SMALL AND THE CREW ARE CLOSE FRIENDS NOW."
+text = "THE HULL GIVES WAY. THE LIFEBOAT IS SMALL. THE CREW ARE CLOSE NOW."
 
 [[ending]]
 reason = "ALONE"
@@ -325,7 +326,7 @@ text = "THE LAST OF THE CREW HAS GONE. YOU FLY ON ALONE AND TALK TO THE ENGINE."
 [[ending]]
 reason = "NOBODYS"
 pic = "port"
-text = "YOU SETTLE ON NOBODY'S. NOBODY COUNTS THE TURNS. THE LEDGER NEVER FINDS YOU."
+text = "YOU SETTLE ON NOBODY'S. NOBODY COUNTS THE TURNS. THE LEDGER NEVER COMES."
 
 [[ending]]
 reason = "CLERK"

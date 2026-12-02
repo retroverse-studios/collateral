@@ -19,6 +19,7 @@ python3 -m pytest model               # the tests
 | `game.py` | The state and the rules of a turn, with every number to tune at the top |
 | `news.py` | What the player knows: delay, the history, reports of the patrol and the Wake, the four overlays |
 | `events.py` | The event cards and endings from `deck/deck.toml`: conditions and effects compiled to bytes, the draw, an answer's effects (decisions 28) |
+| `log.py` | The ship's log: the code the Counting House gives, and the game it puts back (decisions N) |
 | `players.py` | A careless captain and a careful one, who see only what `news.py` lets them, and the oracle, which tries every next port on copies of the game and so sees the coins to come: the ceiling of what a player could do. The story captain goes where cards are waiting, for the deck's proof (`rom/tools/deck.py`) |
 | `sim.py` | Plays many games and reports how they end |
 | `test_model.py` | The tests |

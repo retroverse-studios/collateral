@@ -46,6 +46,8 @@ Rows 64 to 79 are the kit's two text lines of 24 characters:
 
 SELECT steps to the next overlay. RESET starts a new game, after a second press to confirm.
 
+**The title** offers three entries: how to start, the level and the picture. Left and right on the first choose SET SAIL (a new seed), SAIL AGAIN (the last game's seed, once there is one) or FROM THE SHIP'S LOG (a code from the Counting House, decisions N).
+
 ### The event card
 
 After a move, if an event card's conditions match (see "Events"), the card screen opens by itself. It is SwipeVerse's card screen (`../many-worlds/docs/how-it-works.md`, "The screen"), unchanged in layout:

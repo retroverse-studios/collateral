@@ -26,7 +26,10 @@ In Stella or another emulator, set the cartridge type to 3E: a 3E cartridge cann
 
 `make` packs `deck/deck.toml` and proves it by playing the model (`tools/deck.py`): it stops if a card can never be shown or an ending never reached. The test plays the cards too: every line of the card screen, the answer chosen, and the cards' state in the ledger, against the model.
 
-Not yet: Sable (M6), the ship's log code (decisions N).
+- **The ship's log (decisions N).** At the Counting House, with no jobs aboard, SHIP'S LOG shows a code of 19 characters. On the title, FROM THE SHIP'S LOG takes it back: the stick sets the letters, fire sails. The chart reads it before it deals (`src/log.inc`): a new world from the code's seed, then the ship as the code has it, docked at the Counting House. A code that fails its check goes back to the title, which says so.
+- **The seed (decisions 19).** Every ending's last line is the game's seed and level. Once a game has been played, the title's first entry offers SAIL AGAIN: the same seed again.
+
+Not yet: Sable (M6).
 
 ## How it is laid out
 
@@ -45,6 +48,7 @@ Not yet: Sable (M6), the ship's log code (decisions N).
 | 11, 12 | The cards' words and effects, 14 a slice (`tools/deck.py`) |
 | 13 | The endings |
 | 14, 15 | The pictures, six a slice (`tools/pics.py`) |
+| 16 | The ship's log: making a code, reading it, the ship put back, and typing it on the title |
 | 63 | The fixed slice: the kit, the two kernels' entries, `CkCopy`, `RamLoad`, `CkPatch`, `FarCall` |
 
 | RAM bank | What |
@@ -54,6 +58,7 @@ Not yet: Sable (M6), the ship's log code (decisions N).
 | 3 | The ledger: each price's drift, the shortages, the patrol, the Wake, the nine job boards, the jobs aboard, the cards' state: story flags, trust, who has gone, the cards shown (`src/main.asm`) |
 | 4 | The history: the ledger's first 42 bytes for each of the last 16 turns |
 | 5 | What the ship knows: each sector's delay, rings of where the patrol and the Wake were, the market's known prices, the age of the Wake's report |
+| 6 | The ship's log: the code typed on the title, and its bytes once read |
 
 **The game's state** is in zero page from `ROOMZP`, before either room's own variables, so it lasts while the player moves between rooms (`src/main.asm`).
 

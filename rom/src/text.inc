@@ -265,6 +265,53 @@ GmEnd   ldx #0
         jmp PadOut
 
 PaidW   .byte "PAID. THE SHIP IS YOURS "
+
+; GmSeed: an ending's last line: the game's seed, in hex, and its level, so a
+; game can be compared or played again (decisions 19). "SEED 3F2A  NORMAL"
+        SUBROUTINE
+GmSeed  ldx #0
+        jsr Put4
+        .byte "SEED"
+        lda #" "
+        sta buf,x
+        inx
+        lda seed+1
+        jsr .hex
+        lda seed
+        jsr .hex
+        jsr Put2
+        .byte "  "
+        lda level               ; NORMAL, HARD, EASY: 6 a name
+        asl
+        adc level
+        asl
+        tay
+        lda #6
+        sta t0
+.n      lda LevelW,y
+        sta buf,x
+        inx
+        iny
+        dec t0
+        bne .n
+        jmp PadOut
+.hex    pha
+        lsr
+        lsr
+        lsr
+        lsr
+        jsr .d
+        pla
+        and #15
+.d      cmp #10
+        bcc .dn
+        adc #"A"-"0"-11         ; carry set
+.dn     adc #"0"
+        sta buf,x
+        inx
+        rts
+
+LevelW  .byte "NORMALHARD  EASY  "
 ShortW  .byte " SHORT"
 
 ; PadOut: spaces from buf,x to the end of the line.
@@ -487,7 +534,27 @@ GmPLine ldx #0
         sta pSH
         jsr PutNum16
         jmp PadOut
-.leave  jsr Put4
+.leave  cmp #IT_LOG
+        bne .lv
+        lda cargo               ; "SHIP'S LOG", or why not
+        bne .lj
+        jsr Put4
+        .byte "SHIP"
+        jsr Put4
+        .byte "'S L"
+        jsr Put2
+        .byte "OG"
+        jmp PadOut
+.lj     jsr Put4
+        .byte "LOG:"
+        jsr Put4
+        .byte " JOB"
+        jsr Put4
+        .byte "S AB"
+        jsr Put4
+        .byte "OARD"
+        jmp PadOut
+.lv     jsr Put4
         .byte "LEAV"
         lda #"E"
         sta buf,x

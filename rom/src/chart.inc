@@ -65,11 +65,20 @@ ChartWork
         TIME_LEFT NEW_TICKS
         bcc .go
         lda nstep
-        cmp #32
+        bne .ns
+        FAR LogStart, SL_LOG    ; a code from the title: read it first
+        tya
+        bne .go
+        lda nstep
+.ns     cmp #32
         bcs .nh
         FAR NewStep, SL_RULES
         jmp .new
-.nh     FAR NewHist, SL_NEWS
+.nh     bne .h
+        FAR LogApply, SL_LOG    ; the ship as the code has it, before the history
+        tya
+        bne .go
+.h      FAR NewHist, SL_NEWS
         jmp .new
 .go     lda over                ; (nstep is tstage: none while dealing)
         cmp #$FF
