@@ -261,6 +261,7 @@ class Game:
             type_log(self.lab, code)
             self.ok = settle(self.lab)
             self.g = LOG.restore(code)
+            self.g.SABLE = False           # as M2Game: no Sable in the cartridge yet
             self.seed = self.g.rng.s
         else:
             self.lab.frames(seed_frame)

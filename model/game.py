@@ -13,7 +13,10 @@ refuelling, repairs, paying, jobs and news are free, as many as the player
 likes, and draw no coins. WAIT while docked is a turn and stays docked.
 Flying away undocks.
 
-2. Sable's turn. Not yet (M6). Sable is absent and reported nowhere.
+2. Sable's turn (`sable.py`): Sable's ship is swapped into the game's ship
+   fields and Sable's choices go through the same actions as the player's,
+   free ones first, then one that takes the turn. No coins of its own; a
+   flight into the Choir draws its coin as the player's does.
 3. The patrol: learns, moves, inspects. No coins.
 4. The world: for each port in order, for each good it trades, 1 coin of drift.
    Then shortages fade (no coin), and 1 coin for whether a new one starts:
@@ -159,7 +162,7 @@ class Snapshot:
         self.short = tuple(s.short)
         self.jobs = tuple(s.jobs)
         self.patrol = s.patrol
-        self.sable = None
+        self.sable = s.sable["ship"] if hasattr(s, "sable") else None
         self.wake = s.wake
         self.lamps = s.lamps
 
@@ -222,6 +225,9 @@ class Game:
         # The cards (decisions 28): story flags, each crew member's trust and
         # who has gone, the cards shown this game (bit i, card i), and the card
         # waiting for an answer.
+        from . import sable as S
+        self.sable = S.start()
+        self.sable_log = []
         self.flags = 0
         self.trust = [E.TRUST_START] * len(E.CREW)
         self.gone = 0
@@ -258,6 +264,9 @@ class Game:
         c.jobs = list(self.jobs)
         c.history = list(self.history)
         c.trust = list(self.trust)
+        c.sable = dict(self.sable, goods=list(self.sable["goods"]),
+                       cargo_jobs=list(self.sable["cargo_jobs"]), news=list(self.sable["news"]))
+        c.sable_log = []
         c.log = []
         return c
 
@@ -348,6 +357,18 @@ class Game:
                 self._show(nxt)
             return
         assert self.card is None, "a card is waiting for an answer"
+        self._do(a)
+        self.log.append(a)
+        if kind in self.FREE:
+            self._check_endings()     # paying off the loan ends the game at once
+        else:
+            self._end_turn()
+
+    def _do(self, a):
+        """The action itself, for whichever ship is in the game's fields: the
+        player's, or Sable's during Sable's turn (`_sable_turn`)."""
+        kind = a[0]
+        port = self.port_here()
         if kind == "fly":
             to = a[1]
             assert dist(to, self.ship) == 1, a
@@ -441,11 +462,6 @@ class Game:
                 self.news = keep
             else:
                 raise ValueError(a)
-        self.log.append(a)
-        if kind in self.FREE:
-            self._check_endings()     # paying off the loan ends the game at once
-        else:
-            self._end_turn()
 
     def news_value(self, src, bought, port):
         """What news of port src, bought on turn `bought`, fetches at `port`."""
@@ -462,7 +478,7 @@ class Game:
     # -- the rest of the turn ------------------------------------------------
 
     def _end_turn(self):
-        # 2. Sable: M6.
+        self._sable_turn()
         self._patrol_turn()
         self._world_turn()
         if self.turn % INTEREST_EVERY == 0:
@@ -479,6 +495,34 @@ class Game:
         self.card = c
         self.shown |= 1 << c
         self.log.append(("card", E.DECK.cards[c].id))
+
+    # The ship's own state: what Sable has its own of. Swapped in for Sable's
+    # turn, so Sable acts through the player's code (decisions 2).
+    SHIP_FIELDS = ("ship", "fuel", "hull", "credit", "owed", "goods", "cargo_jobs", "news",
+                   "docked", "dock_turn", "hold_max", "fuel_max")
+
+    def _swap(self):
+        for f in self.SHIP_FIELDS:
+            mine = getattr(self, f)
+            setattr(self, f, self.sable[f])
+            self.sable[f] = mine
+
+    SABLE = True                # the cartridge's test turns Sable off until M6 is built there
+
+    def _sable_turn(self):
+        from . import sable as S
+        if not self.SABLE:
+            return
+        self._swap()
+        try:
+            for _ in range(S.MAX_ACTIONS):
+                a = S.choose(self)
+                self._do(a)
+                self.sable_log.append(a)
+                if a[0] not in self.FREE:
+                    break
+        finally:
+            self._swap()
 
     def _patrol_turn(self):
         if self.cool:

@@ -26,7 +26,8 @@ MSG_TEXT = {i + 1: m for i, (_, m) in enumerate(MAP.MESSAGES)}
 
 
 class M2Game(GM.Game):
-    """The model as far as the ROM goes: all of it, since M4's patrol."""
+    """The model as far as the ROM goes: all of it but Sable (M6), so far."""
+    SABLE = False
 
 
 def settle(lab, limit=400):
