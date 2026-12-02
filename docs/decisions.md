@@ -60,6 +60,19 @@ Settled choices and open questions. Add to this file as things are decided. Star
 
 **26. The loan moves into the port's header.** Michael, 2026-12-02. Line 0 is the port and what is owed (`HALFWAY        OWED 1250`), line 1 the gauges and the turn (`F12 H16 C4/16 $300 T12`), so the items get eight lines, not seven. The Counting House and Halfway already used all seven, and the Counting House needs one more for the ship's log (N). The loan's last turn is always 40, so it is not repeated.
 
+**27. Line 1 tells you what the overlay knows, and the chart has short names.** Michael, 2026-12-02. Line 1 is the sector and its name, and at the right what the overlay showing knows of it, over the end of the name if it must be. T is turns, as in the port's header.
+
+| Overlay | Line 1 | When |
+| --- | --- | --- |
+| DANGER | `PATROL 3T`, `WAKE 5T` | the patrol or the Wake was last reported here, that long ago |
+| NEWS AGE | `6T OLD`, `NOW` | always: how old this sector's news is |
+| MARKET | `ORE +40` | a port with a shortage heard of: the extra it should still pay when the ship could get there (18) |
+| MARKET | `$54 3T` | else a port that buys the good the overlay is for: its price as known, and how old |
+| LAMPS | `LIT`, `DARK` | a lamp |
+| LAMPS | `3T NOT 7T` | a sector whose news the lamps bring sooner: how old it is, and how old it would be without them |
+
+Just after SELECT onto MARKET, line 1 names the good: `MARKET: GRAIN`, or `MARKET: NOTHING ABOARD`. For the fact to fit, the two long names are shortened on the chart, as a captain would write them: COUNT-HOUSE for the Counting House and THE FORT for Fort Patience (`places.CHART_NAME`). The port screen, the manual and Wake Diver keep the full names.
+
 ## Open
 
 **A. How the chart's colour a sector is drawn.** Michael likes the mocks (2026-11-30). Test ROM 2 (`m0/chart/`) does it, 2026-11-30: every frame 262 lines in two emulators, both overlays, kernel run from cartridge RAM across two banks. Still to try on a Harmony and a real television before this is settled. The fallback, if hardware disagrees, is one colour a row with danger shown by fill patterns.

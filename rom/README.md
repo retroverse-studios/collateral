@@ -17,12 +17,12 @@ In Stella or another emulator, set the cartridge type to 3E: a 3E cartridge cann
 - **The chart.** The real map from `model/places.py`: rings for ports, a star for a lit lamp, a small cross for a dark one, the Choir in amber, the ship. The cursor's corners blink round its sector. The stick moves the cursor; fire flies to a sector next to the ship for a fuel (two into the Choir, with a coin for the hull), waits a turn on the ship's own, or docks at a port.
 - **The world's turn.** After every action, as the model: each price drifts by a coin, shortages fade and start, job boards expire and post, the Wake drifts, interest is charged. It runs in stages, a few frames for a turn.
 - **The port.** Docking is the turn; everything in port is free (decisions 15). The header is the port and what is owed, then the gauges and the turn (decisions 26). One line for each thing the port offers: each good it trades, refuel, repair, PAY at the Counting House, BIGGER HOLD or TANK at Tonne's Yard, the job on its board, LEAVE. Up and down choose, left and right change the amount, which starts at the useful one (decisions 19), fire does it. Jobs for the port are delivered on arrival. Prices move as you trade, and selling into a shortage eases it.
-- **The patrol and the news (M4, so far).** The Ledger's cutter walks its beat, chases, fines and cools, in the world's turn. It leaves a new ship alone for its first three turns (decisions 25). Every turn is filed in a 16-turn history (RAM bank 4), and the delay of every sector from the ship is worked out (bank 5). The chart shows the patrol and the Wake where they were last reported. SELECT steps four overlays: danger round the patrol's report, the age of each sector's news, the known prices of the good most aboard, and the lamps' reach (decisions 24).
+- **The patrol and the news (M4).** The Ledger's cutter walks its beat, chases, fines and cools, in the world's turn. It leaves a new ship alone for its first three turns (decisions 25). Every turn is filed in a 16-turn history (RAM bank 4), and the delay of every sector from the ship is worked out (bank 5). The chart shows the patrol and the Wake where they were last reported. SELECT steps four overlays: danger round the patrol's report, the age of each sector's news, the known prices of the good most aboard, and the lamps' reach (decisions 24). Line 1 says what the overlay knows of the sector under the cursor: `PATROL 3T`, `6T OLD`, `$54 3T`, a shortage's extra when you could get there (`ORE +40`), `3T NOT 7T` for what the lamps save (decisions 27).
 - **The endings.** Paid, broken up, stranded or seized, in the model's order. Line 1 says how close a loss was: "SEIZED: 126 SHORT". A ship that docks at the Counting House on turn 40 may still pay (decisions B).
 
 `make test` (`tests/test_game.py`) plays whole games: it flies to ports, docks, trades, refuels, takes jobs and pays. After every push it checks the state, the ledger in RAM bank 3 (every price's drift, the shortages, the boards, the jobs aboard), every line of text on the screen, and on the chart every dot of the map, against the model. It checks the patrol, the history, the delay map, the reports and the overlays the same way.
 
-Not yet: line 1's news of the sector under the cursor, news as cargo, the shortage forecast (the rest of M4), event cards (M5), Sable (M6), the ship's log code (decisions N).
+Not yet: event cards (M5), Sable (M6), the ship's log code (decisions N).
 
 ## How it is laid out
 
@@ -32,10 +32,10 @@ Not yet: line 1's news of the sector under the cursor, news as cargo, the shorta
 | 2 | The kit's data slice (no help pages) |
 | 3 | The chart room: input, drawing the symbols, the kernel's set-up |
 | 4 | The chart kernel's image, copied into RAM banks 1 and 2 |
-| 5 | The rules: the coin, a new game and the world's turn in stages |
+| 5 | The rules: the coin, a new game, the world's turn in stages, the patrol |
 | 6 | The words: every line of text the chart and the port show |
 | 7 | The port room |
-| 8 | The news: the patrol, the history, the delay map, the reports, the overlays |
+| 8 | The news: the history, the delay map, the reports, the overlays, line 1's facts |
 | 63 | The fixed slice: the kit, the two kernels' entries, `CkCopy`, `RamLoad`, `CkPatch`, `FarCall` |
 
 | RAM bank | What |
@@ -44,7 +44,7 @@ Not yet: line 1's news of the sector under the cursor, news as cargo, the shorta
 | 1, 2 | The chart's kernel and its symbols |
 | 3 | The ledger: each price's drift, the shortages, the patrol, the Wake, the nine job boards, the jobs aboard (`src/main.asm`) |
 | 4 | The history: the ledger's first 42 bytes for each of the last 16 turns |
-| 5 | What the ship knows: each sector's delay, rings of where the patrol and the Wake were, the market's known prices |
+| 5 | What the ship knows: each sector's delay, rings of where the patrol and the Wake were, the market's known prices, the age of the Wake's report |
 
 **The game's state** is in zero page from `ROOMZP`, before either room's own variables, so it lasts while the player moves between rooms (`src/main.asm`).
 

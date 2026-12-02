@@ -295,7 +295,15 @@ class Game:
     def check_chart(self):
         lab, g = self.lab, self.g
         t1, t2 = lab.text(64, FONT).rstrip(), lab.text(72, FONT).rstrip()
-        want1 = end_line(g) if g.over else (MSG_TEXT[self.msg] if self.msg else P.name(self.cursor))
+        ovl = N.OVERLAYS[self.ovl]
+        if g.over:
+            want1 = end_line(g)
+        elif self.msg:
+            want1 = MSG_TEXT[self.msg]
+            if self.msg == MSG["OV2"]:
+                want1 = N.select_line(g, ovl, want1)
+        else:
+            want1 = N.line1(g, self.cursor, ovl)
         if t1 != want1:
             self.bad.append(f"step {self.step}: line 1 ROM {t1!r} model {want1!r}")
         if t2 != g.line2():
@@ -477,12 +485,60 @@ class Game:
         if not g.over:
             self.amt = default_amount(g, port, self.items[self.sel])
 
+    def poke(self, name, v):
+        self.lab.m.ram[self.lab.sym[name] & 0x7F] = v
+
+    def mark(self, s):
+        """ChMark: the sector's pair is to be drawn again, as ChMove does for
+        the sector the cursor leaves, or its corners stay."""
+        q = (s >> 3) * 4 + (s & 7) // 2
+        a = self.lab.sym["pdirty"] + (q >> 3)
+        self.lab.m.ram[a & 0x7F] |= 1 << (q & 7)
+
+    def probe(self):
+        """Line 1 for every sector under every overlay, against the model, by
+        setting the cursor and the overlay directly: the random play rarely
+        puts the cursor on a shortage, the Wake or a far sector. Only line 1
+        is drawn again, and both are put back."""
+        lab, g = self.lab, self.g
+        if lab.z("room") != 1 or g.over or self.msg:
+            return
+        self.probes = getattr(self, "probes", Counter())
+        cur, ovl = lab.z("cursor"), lab.z("ovl")
+        for o in range(4):
+            self.poke("ovl", o)
+            for s in range(64):
+                self.mark(lab.z("cursor"))
+                self.poke("cursor", s)
+                self.poke("ldirty", 1)
+                if not settle(lab):
+                    self.bad.append(f"step {self.step}: line 1 never settled")
+                    return
+                pos = (s & 7, s >> 3)
+                want = N.line1(g, pos, N.OVERLAYS[o])
+                got = lab.text(64, FONT).rstrip()
+                f = N.fact(g, pos, N.OVERLAYS[o])
+                self.probes[(N.OVERLAYS[o], "".join("n" if c.isdigit() else c for c in f).replace("nn", "n"))] += 1
+                if got != want:
+                    self.bad.append(f"step {self.step}: probe line 1 ROM {got!r} model {want!r}")
+                    return
+        self.poke("ovl", ovl)
+        self.mark(lab.z("cursor"))
+        self.poke("cursor", cur)
+        self.mark(cur)
+        self.poke("ldirty", 1)
+        settle(lab)
+
     def play(self, steps):
         self.check()
+        probed = 0
         while self.step < steps and not self.g.over and len(self.bad) < 6:
             if self.lab.z("room") == 2:
                 self.port_round()
             else:
+                if self.step >= probed + 40:
+                    probed = self.step
+                    self.probe()
                 self.chart_turn()
             if not self.g.over:
                 self.check()
@@ -498,6 +554,7 @@ def main():
     a = ap.parse_args()
     rnd = random.Random(a.seed)
     results = []
+    probes = Counter()
     for n in range(a.games + 1):
         game = Game(40 + 29 * n, rnd, rich=(n == a.games))   # the last: a rich one that pays
         if game.ok:
@@ -510,6 +567,8 @@ def main():
                         + ("" if not game.bad else "; " + "; ".join(game.bad[:6])
                            + f"; last pushes {getattr(game, 'trail', [])}")))
         game.lab.finish(results)
+        probes += getattr(game, "probes", Counter())
+    print("line 1 probed:", ", ".join(f"{o} {k or '-'} {v}" for (o, k), v in sorted(probes.items())))
     report(results)
 
 

@@ -81,7 +81,7 @@ ChartWork
         lda tstage
         cmp #1
         bne .r1
-        FAR Patrol, SL_NEWS
+        FAR Patrol, SL_RULES
         jmp .go
 .r1     cmp #17
         bcs .news
@@ -672,6 +672,7 @@ ChBuild lda ldirty
         lsr
         bcc .two
         FAR GmLine1, SL_WORDS
+        FAR NFact, SL_NEWS      ; and the overlay's fact, over its right end
         jmp .b
 .two    FAR GmLine2, SL_WORDS
 .b      lda #1

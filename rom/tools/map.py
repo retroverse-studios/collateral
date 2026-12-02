@@ -41,7 +41,7 @@ MESSAGES = [
     ("FUEL", "NOT ENOUGH FUEL"),
     ("OV0", "DANGER (SELECT: NEXT)"),
     ("OV1", "NEWS AGE (SELECT: NEXT)"),
-    ("OV2", "MARKET (SELECT: NEXT)"),
+    ("OV2", "MARKET:"),            # and the good: news.inc, NFact
     ("OV3", "LAMPS (SELECT: NEXT)"),
 ]
 
@@ -135,7 +135,7 @@ def main(outdir):
         "SHORT_FALL": G.SHORT_FALL, "SHORT_FILL": G.SHORT_FILL,
         "JOB_POST_CHANCE": G.JOB_POST_CHANCE, "JOB_PAY": G.JOB_PAY,
         "CREDIT_MAX": G.CREDIT_MAX, "HULL_MAX": G.HULL_MAX,
-        "FINE": G.FINE, "CHASE_TURNS": G.CHASE_TURNS, "COOL_TURNS": G.COOL_TURNS,
+        "MAX_DELAY": G.MAX_DELAY, "FINE": G.FINE, "CHASE_TURNS": G.CHASE_TURNS, "COOL_TURNS": G.COOL_TURNS,
     }
     for i, n in enumerate(ICONS):
         consts["ICON_" + n.upper()] = i

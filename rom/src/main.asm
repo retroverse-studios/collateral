@@ -45,6 +45,7 @@ N_DELAY         = $00           ; 64: each sector's delay, the model's delay(s)
 N_PRING         = $40           ; 16: the patrol's sector at the end of turn t, at t & 15
 N_WRING         = $50           ; 16: the Wake's, the same way
 N_MKT           = $60           ; 9: each port's price, as known, of the good the market overlay is for
+N_WAKEK         = $69           ; 1: how old the Wake's report is
 NW_REPORTS      = 12            ; nwork's start after a turn: the reports, then the overlay
 NW_OVERLAY      = 10            ; and after SELECT: the overlay alone
 

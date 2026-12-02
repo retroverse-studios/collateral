@@ -1,8 +1,8 @@
-; The news: the patrol, the history of the last 16 turns, how old each
+; The news: the history of the last 16 turns, how old each
 ; sector's news is, and the reports of the patrol and the Wake. In its own
 ; slice, reached by FarCall from the chart. model/news.py is the reference.
 
-; NLedLoad, NLedStore: as rules.inc's LedLoad and LedStore, in this slice.
+; NLedLoad: as rules.inc's LedLoad, in this slice.
         SUBROUTINE
 NLedLoad
         sta ckcsrc
@@ -16,98 +16,6 @@ NLedLoad
         lda #LEDGER
         sta ckcb
         jmp RamLoad
-
-        SUBROUTINE
-NLedStore
-        sta ckcdst
-        lda #>$F400
-        sta ckcdst+1
-        lda #buf
-        sta ckcsrc
-        lda #0
-        sta ckcsrc+1
-        stx ckcn
-        lda #LEDGER
-        sta ckcb
-        lda #SL_NEWS
-        sta ckcs
-        jmp CkCopy
-
-; Patrol: the Ledger's cutter, as model/game.py's _patrol_turn. Cooling
-; after an inspection, it leaves the ship alone; otherwise within 2 sectors
-; of the ship it chases for CHASE_TURNS turns. Chasing, it steps toward the
-; ship; else along its beat, turning at the ends. Ending on the ship's
-; sector, not cooling, it fines the ship and cools. buf: the ledger's
-; patrol record, sector, beat place, beat way, chase, cool.
-        SUBROUTINE
-Patrol  lda #L_PATROL
-        ldx #5
-        jsr NLedLoad
-        lda buf+4
-        beq .warm
-        dec buf+4
-        jmp .move
-.warm   lda buf
-        ldx ship
-        jsr SecDist
-        cmp #3
-        bcs .move
-        lda #CHASE_TURNS
-        sta buf+3
-.move   lda buf+3
-        beq .beat
-        dec buf+3
-        ldx ship
-        jmp .step
-.beat   ldy buf+1
-        lda NBeatAt,y
-        cmp buf
-        bne .head
-        tya                     ; at the place: on to the next, turning at
-        clc                     ; either end
-        adc buf+2
-        bmi .turn
-        cmp #BEAT_LEN
-        bcc .on
-.turn   lda #0
-        sec
-        sbc buf+2
-        sta buf+2
-        tya
-        clc
-        adc buf+2
-.on     sta buf+1
-        tay
-.head   ldx NBeatAt,y
-.step   lda buf
-        jsr StepToward
-        sta buf
-        cmp ship
-        bne .st
-        lda buf+4
-        bne .st
-        lda credit+1            ; the fine: FINE, or all the credit if less
-        bne .fine
-        lda credit
-        cmp #FINE
-        bcs .fine
-        lda #0
-        sta credit
-        beq .cool
-.fine   lda credit
-        sec
-        sbc #FINE
-        sta credit
-        bcs .cool
-        dec credit+1
-.cool   lda #0
-        sta buf+3
-        lda #COOL_TURNS
-        sta buf+4
-.st     inc tstage
-        lda #L_PATROL
-        ldx #5
-        jmp NLedStore
 
 ; SecDist: A, X = two sectors. Returns the sectors between them in A.
 ; Uses pSL, pSH.
@@ -141,71 +49,6 @@ SecDist sta pSL
 .y      clc
         adc t0
         rts
-
-; StepToward: A = a sector, X = another. Returns in A the sector one step
-; from the first toward the second: along the longer way, across on a tie.
-; Uses pSL, pSH, pDH.
-        SUBROUTINE
-StepToward
-        sta pDH
-        txa
-        and #7
-        sta pSL
-        lda pDH
-        and #7
-        sta t0
-        lda pSL
-        sec
-        sbc t0
-        sta pSL                 ; dx, signed
-        txa
-        lsr
-        lsr
-        lsr
-        sta pSH
-        lda pDH
-        lsr
-        lsr
-        lsr
-        sta t0
-        lda pSH
-        sec
-        sbc t0
-        sta pSH                 ; dy, signed
-        ora pSL
-        beq .same
-        lda pSL                 ; |dx|
-        bpl .ax
-        eor #$FF
-        clc
-        adc #1
-.ax     sta t0
-        lda pSH                 ; |dy|
-        bpl .ay
-        eor #$FF
-        clc
-        adc #1
-.ay     cmp t0                  ; |dy| > |dx|: along y
-        beq .xw
-        bcs .yw
-.xw     lda pSL
-        bmi .left
-        inc pDH
-        jmp .same
-.left   dec pDH
-        jmp .same
-.yw     lda pDH
-        ldx pSH
-        bmi .up
-        clc
-        adc #8
-        bne .y
-.up     sec
-        sbc #8
-.y      sta pDH
-.same   lda pDH
-        rts
-
 
 ; ------------------------------------------------------------------ the history
 ; HistPart: X = a slot (0-15), A = 0 or 1: half of the ledger's first
@@ -473,10 +316,283 @@ Report  lda #NW_REPORTS          ; nwork 12: the patrol's; 11: the Wake's
         lda r0
         sta rpatk
         rts
-.wk     sta rwake               ; the Wake: where
-        rts
+.wk     sta rwake               ; the Wake: where, and how old, into bank 5
+        lda #r0
+        sta ckcsrc
+        lda #0
+        sta ckcsrc+1
+        lda #N_WAKEK
+        sta ckcdst
+        lda #>$F400
+        sta ckcdst+1
+        lda #1
+        sta ckcn
+        lda #NEWSB
+        sta ckcb
+        lda #SL_NEWS
+        sta ckcs
+        jmp CkCopy
 
 RingOf  .byte N_PRING, N_WRING
+
+; ------------------------------------------------------------------ line 1
+; NFact: what line 1 says of the cursor's sector under the overlay showing
+; (model/news.py, fact and line1), written leftward from the line's end over
+; what GmLine1 put in buf, with a space before it. T is turns. Just after
+; SELECT onto MARKET, the good it is for, after the message instead.
+; Uses r0-r2, mb, t0, pSL, pSH.
+        SUBROUTINE
+NFact   lda over
+        bne .x
+        lda msg
+        beq .sec
+        cmp #MSG_OV2
+        bne .x
+        jsr MktGood             ; "MARKET: GRAIN"
+        tax
+        inx
+        ldy MktEnd,x
+.b      dey                     ; back to the word's start
+        lda NWords,y
+        bne .b
+        ldx #8
+.f      iny
+        lda NWords,y
+        beq .x
+        sta buf,x
+        inx
+        bne .f
+.x      rts
+
+.sec    lda #NEWSB              ; the sector's delay: how old its news is
+        sta ckcb
+        lda cursor              ; N_DELAY is 0
+        ldy #0
+        jsr NGet
+        sta r0
+        lda #" "                ; NGet used the line's last byte
+        sta buf+23
+        ldx #23
+        lda ovl
+        beq .danger
+        cmp #2
+        bcc .age
+        bne .lamps
+        jmp .market
+
+.danger lda cursor              ; the patrol's report, then the Wake's
+        cmp rpat
+        bne .wk
+        lda rpatk
+        ldy #W_PATROL
+        bne .rep
+.wk     cmp rwake
+        bne .x
+        lda #N_WAKEK
+        ldy #0
+        jsr NGet
+        ldx #" "
+        stx buf+23
+        ldy #W_WAKE
+.rep    ldx #23                 ; "PATROL 3T"
+        sty r2
+        sta r1
+        lda #"T"
+        sta buf,x
+        dex
+        lda r1
+        jsr NNum
+        ldy r2
+.word   jsr NWord
+.sp     lda #" "
+        sta buf,x
+        rts
+
+.age    lda r0                  ; "6T OLD", or NOW
+        bne .old
+        ldy #W_NOW
+        bne .word
+.old    ldy #W_TOLD
+        jsr NWord
+        lda r0
+        jsr NNum
+        jmp .sp
+
+.lamps  ldy cursor              ; a lamp: LIT or DARK
+        lda NSecLamp,y
+        bmi .help
+        tay
+        lda lamps
+        and NBit,y
+        beq .dark
+        ldy #W_LIT
+        bne .word
+.dark   ldy #W_DARK
+        bne .word
+.help   lda cursor              ; else what the lamps save: "3T NOT 7T"
+        ldx ship
+        jsr SecDist
+        cmp #MAX_DELAY
+        bcc .far
+        lda #MAX_DELAY
+.far    cmp r0
+        beq .x2
+        bcc .x2
+        sta r1
+        ldx #23
+        lda #"T"
+        sta buf,x
+        dex
+        lda r1
+        jsr NNum
+        ldy #W_TNOT
+        jsr NWord
+        lda r0
+        jsr NNum
+        jmp .sp
+.x2     rts
+
+.market ldy cursor              ; a port's shortage, as heard and aged to
+        lda NSecPort,y          ; when the ship could be there: "ORE +40"
+        bmi .x2
+        sta r1                  ; the port
+        lda turn                ; the history slot as old as the news:
+        clc                     ; (turn - 1 - k) & 15
+        sbc r0
+        and #15
+        tax
+        and #3
+        lsr
+        ror
+        ror
+        sta mb                  ; (slot & 3) * 64
+        txa
+        lsr
+        lsr
+        sta r2                  ; its page
+        lda #HIST
+        sta ckcb
+        lda #L_SHORT
+        clc
+        adc r1
+        ora mb
+        ldy r2
+        jsr NGet
+        beq .price
+        sta r2                  ; good * 64 + the extra heard
+        lda cursor              ; the trip
+        ldx ship
+        jsr SecDist
+        clc
+        adc r0
+        IF SHORT_FALL != 4
+            ECHO "NFact multiplies by SHORT_FALL as 4"
+            ERR
+        ENDIF
+        asl                     ; * SHORT_FALL
+        asl
+        sta t0
+        lda r2
+        and #63
+        sec
+        sbc t0
+        beq .price
+        bcc .price
+        ldx #23
+        jsr NNum
+        ldy #W_PLUS
+        jsr NWord
+        lda r2
+        and #$C0
+        asl
+        rol
+        rol
+        tay
+        lda MktEnd+1,y
+        tay
+        jmp .word
+.price  jsr MktGood             ; else the known price of the market's good
+        bmi .xs                 ; and how old: "$54 3T"
+        lda #NEWSB
+        sta ckcb
+        lda #N_MKT
+        clc
+        adc r1
+        ldy #0
+        jsr NGet
+        beq .xs
+        sta r2
+        ldx #23
+        lda #"T"
+        sta buf,x
+        dex
+        lda r0
+        jsr NNum
+        lda #" "
+        sta buf,x
+        dex
+        lda r2
+        jsr NNum
+        lda #"$"
+        sta buf,x
+        dex
+        jmp .sp
+.xs     lda #" "
+        sta buf+23
+        rts
+
+; NNum: A in decimal, written leftward into buf at X. Uses Y.
+        SUBROUTINE
+NNum    ldy #0
+.s      cmp #10
+        bcc .r
+        sbc #10
+        iny
+        bne .s
+.r      adc #"0"                ; carry is clear
+        sta buf,x
+        dex
+        tya
+        bne NNum
+        rts
+
+; NWord: Y = the last letter of a word in NWords, written leftward into buf
+; at X.
+        SUBROUTINE
+NWord   lda NWords,y
+        beq .x
+        sta buf,x
+        dex
+        dey
+        bne NWord
+.x      rts
+
+NWords  .byte 0, "PATROL "
+W_PATROL = * - NWords - 1
+        .byte 0, "WAKE "
+W_WAKE  = * - NWords - 1
+        .byte 0, "T OLD"
+W_TOLD  = * - NWords - 1
+        .byte 0, "NOW"
+W_NOW   = * - NWords - 1
+        .byte 0, "LIT"
+W_LIT   = * - NWords - 1
+        .byte 0, "DARK"
+W_DARK  = * - NWords - 1
+        .byte 0, "T NOT "
+W_TNOT  = * - NWords - 1
+        .byte 0, " +"
+W_PLUS  = * - NWords - 1
+        .byte 0, "NOTHING ABOARD"
+W_NONE  = * - NWords - 1
+        .byte 0, "GRAIN"        ; model/places.py, GOODS
+W_GRAIN = * - NWords - 1
+        .byte 0, "ORE"
+W_ORE   = * - NWords - 1
+        .byte 0, "PARTS"
+W_PARTS = * - NWords - 1
+        .byte 0
+MktEnd  .byte W_NONE, W_GRAIN, W_ORE, W_PARTS   ; none, then each good
 
 ; ------------------------------------------------------------------ overlays
 ; NGet: A = an offset in RAM bank ckcb (0-$3FF, Y the high byte): that

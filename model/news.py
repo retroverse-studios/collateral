@@ -66,6 +66,62 @@ def report(g, field):
     return None
 
 
+def market_good(g):
+    """The good the market overlay is for: the one you hold most of, the
+    first in GOODS on a tie. None with no goods aboard."""
+    return max(range(P.N_GOODS), key=lambda i: (g.goods[i], -i)) if any(g.goods) else None
+
+
+def fact(g, s, name):
+    """What line 1 adds about sector s under the overlay `name`, or "".
+    T is turns (decisions 27)."""
+    k = sector_delay(g, s)
+    if name == "DANGER":
+        for field, word in (("patrol", "PATROL"), ("wake", "WAKE")):
+            r = report(g, field)
+            if r and r[0] == s:
+                return f"{word} {r[1]}T"
+    elif name == "NEWS AGE":
+        return "NOW" if k == 0 else f"{k}T OLD"
+    elif name == "MARKET" and s in P.PORT_AT:
+        port = P.PORT_AT[s]
+        sh = known_short(g, port)
+        if sh:
+            extra = sh[1] - SHORT_FALL * (sh[2] + dist(g.ship, s))
+            if extra > 0:
+                return f"{P.GOODS[sh[0]]} +{extra}"
+        good = market_good(g)
+        if good is not None:
+            price, _ = known_price(g, port, good)
+            if price:
+                return f"${price} {k}T"
+    elif name == "LAMPS":
+        if s in P.LAMPS:
+            return "LIT" if g.lamps >> P.LAMPS.index(s) & 1 else "DARK"
+        far = min(dist(s, g.ship), MAX_DELAY)
+        if k < far:
+            return f"{k}T NOT {far}T"     # what the lamps save
+    return ""
+
+
+def line1(g, s, name):
+    """Line 1 of the chart for the cursor on s: the sector's name, and the
+    overlay's fact at the right, over the end of the name if it must be."""
+    left, f = P.name(s), fact(g, s, name)
+    if not f:
+        return left
+    room = 23 - len(f)
+    return left[:room].ljust(room) + " " + f
+
+
+def select_line(g, name, text):
+    """Line 1 just after SELECT: the overlay's message, with the market's good."""
+    if name != "MARKET":
+        return text
+    good = market_good(g)
+    return text + " " + (P.GOODS[good] if good is not None else "NOTHING ABOARD")
+
+
 def overlay(g, name):
     """64 levels, row by row from A1: DIM, MIDDLE or BRIGHT."""
     out = []
@@ -91,8 +147,7 @@ def overlay(g, name):
                 k = sector_delay(g, (x, y))
                 out.append(BRIGHT if k <= 2 else MIDDLE if k <= 6 else DIM)
     elif name == "MARKET":
-        # The good you hold most of; ties go to the first in GOODS.
-        good = max(range(P.N_GOODS), key=lambda i: (g.goods[i], -i)) if any(g.goods) else None
+        good = market_good(g)
         prices = {}
         if good is not None:
             for i in range(P.N_PORTS):

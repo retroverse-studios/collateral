@@ -34,7 +34,7 @@ A white box round one sector is the cursor.
 
 Rows 64 to 79 are the kit's two text lines of 24 characters:
 
-- **Line 1** describes the sector under the cursor: its name and what you know of it, with its age, for the overlay showing. For two seconds after SELECT it names the overlay in place of that.
+- **Line 1** describes the sector under the cursor: its name and what you know of it, with its age, for the overlay showing. For two seconds after SELECT it names the overlay in place of that. Decisions 27 has what it says for each overlay.
 - **Line 2** shows the gauges and the turn: `F6 H12 C9 $340  TURN 9`.
 
 **Controls.** The stick moves the cursor one sector a push, in four directions. Fire acts on the cursor's sector:
@@ -203,7 +203,7 @@ Pass: 262 lines a frame; the eight zones line up with the 96-dot picture's colum
 | M1 | The model | `model/` plays whole games in Python: map, moves, fuel, news and history, the patrol, the loan, a careless and a careful player. 10,000 games say the loan can be paid from every seed and a game is 30 to 45 turns |
 | M2 | The chart | The ROM shows the fixed map, the cursor and the two text lines. Moves and fuel work, checked against the model turn by turn. Done 2026-12-01 (`rom/`) |
 | M3 | Ports | Docking, trade, refuel, the loan and its endings: the first build you can win or lose (decisions 16). Done 2026-12-01 (`rom/`), with jobs, shortages and the upgrades |
-| M4 | News | History, delay, the patrol, jobs and the four overlays in the ROM, matching the model |
+| M4 | News | History, delay, the patrol, jobs and the four overlays in the ROM, matching the model. Done 2026-12-02 (`rom/`), with line 1's facts (decisions 27). News as cargo is left out for now (K) |
 | M5 | Events | The deck compiler, the card screen, the first story lines, endings |
 | M6 | Sable | Sable's turn through the player's code, in the model and the ROM |
 | M7 | Finish | Title, tunes, the manual, the web player with phosphor, a real console |

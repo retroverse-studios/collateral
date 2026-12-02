@@ -226,3 +226,20 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             f()
             print("ok", name)
+
+
+def test_line1_fits():
+    for p in P.PORTS:
+        assert len(P.name(p[1])) <= 14
+    for seed in range(1, 40):
+        g = G.Game(seed)
+        p = Careful(seed)
+        while not g.over:
+            for name in N.OVERLAYS:
+                for y in range(P.H):
+                    for x in range(P.W):
+                        line = N.line1(g, (x, y), name)
+                        assert len(line) <= 24, line
+                        f = N.fact(g, (x, y), name)
+                        assert not f or line.endswith(" " + f)
+            g.act(p.choose(g))

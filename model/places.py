@@ -76,11 +76,17 @@ def _beat():
 PATROL_BEAT = _beat()
 
 
+# What a captain writes on the chart, where the full name is too long for
+# line 1 (decisions 27). The port screen and Wake Diver keep the full names.
+CHART_NAME = {"COUNTING HOUSE": "COUNT-HOUSE", "FORT PATIENCE": "THE FORT"}
+
+
 def name(pos):
-    """What line 1 calls a sector."""
+    """What line 1 calls a sector: at most 14 characters."""
     col = "ABCDEFGH"[pos[0]] + str(pos[1] + 1)
     if pos in PORT_AT:
-        return col + " " + PORTS[PORT_AT[pos]][0]
+        n = PORTS[PORT_AT[pos]][0]
+        return col + " " + CHART_NAME.get(n, n)
     if pos in LAMPS:
         return col + (" LAST LAMP" if pos == LAMPS[-1] else " LAMP")
     if pos in CHOIR:
