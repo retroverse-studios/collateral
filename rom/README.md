@@ -53,7 +53,8 @@ The test plays Sable too: its ship, goal and jobs aboard, and where the history 
 | 16 | The ship's log: making a code, reading it, the ship put back, and typing it on the title |
 | 17, 18 | Sable's turn: the swap, what Sable knows and its plan; then choosing and a port's actions |
 | 19 | The chart's symbols, a pair of sectors at a time (moved out of the chart's slice for room) |
-| 63 | The fixed slice: the kit, the two kernels' entries, `CkCopy`, `RamLoad`, `CkPatch`, `FarCall` |
+| 20 | The sound: the effects, and a frame of them at a time (`src/sound.inc`) |
+| 63 | The fixed slice: the kit, the two kernels' entries, `CkCopy`, `RamLoad`, `CkPatch`, `FarCall`, `Snd` |
 
 | RAM bank | What |
 | --- | --- |
@@ -63,11 +64,13 @@ The test plays Sable too: its ship, goal and jobs aboard, and where the history 
 | 4 | The history: the ledger's first 42 bytes for each of the last 16 turns |
 | 5 | What the ship knows: each sector's delay, rings of where the patrol and the Wake were, the market's known prices, the age of the Wake's report |
 | 6 | The ship's log: the code typed on the title, and its bytes once read |
-| 7 | Sable's knowledge: each price as Sable has heard it, worked out at the start of its turn |
+| 7 | Sable's knowledge: each price as Sable has heard it, worked out at the start of its turn; and at $40, the sound's two bytes |
 
 **The game's state** is in zero page from `ROOMZP`, before either room's own variables, so it lasts while the player moves between rooms (`src/main.asm`).
 
 **FarCall** (fixed slice) runs a routine in another slice and comes back, so a room's code is not limited to its own 2K. The `FAR` macro sets it up. It gives back X and Y but not A. The rules and the words are reached this way.
+
+**The sound** is one effect at a time on channel 0, a run of notes (`src/sound.inc`). A room calls `Snd` in the fixed slice with Y = an effect to start one, or Y = $FF once a frame, before its units, to play the next frame of it. The chart, the port and the title start the flying, docking, cash and sailing sounds; the card room starts a card's, and over an ending the sound slice plays the win (PAID) or the loss instead. The port plays its frame in its second spell, as fire in its first may already have started one. The test counts each effect as it starts and fails if one is never heard.
 
 **The ledger** is cartridge RAM, which only the fixed slice can reach. `RamLoad` copies a piece of it into zero page and `CkCopy` copies it back, so the rules work on the world a record at a time in `buf`.
 

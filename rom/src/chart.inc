@@ -59,6 +59,9 @@ ChartInit
         SUBROUTINE
 ChartWork
         sta ckspell
+        bne .new
+        ldy #$FF                ; the sound: a frame of it
+        jsr Snd
 .new    lda over                ; a new game first
         cmp #$FF
         bne .go
@@ -292,6 +295,8 @@ ChFire  lda cursor
         sta docked              ; port room once the turn is done
         lda turn
         sta dturn
+        ldy #SND_DOCK
+        jsr Snd
         jmp ChTurn
 .away   sec
         sbc ship                ; the cursor less the ship
@@ -330,6 +335,8 @@ ChFire  lda cursor
         sta fuel
         lda #0
         sta docked
+        ldy #SND_FLY
+        jsr Snd
         lda ship
         jsr ChMark
         lda cursor

@@ -209,6 +209,15 @@ RamLoad lda ckcb
         sta $3F
         rts
 
+; Snd: Y = a sound effect to start, or $FF to play a frame of it (sound.inc).
+; Keeps Y; not from a routine already far.
+Snd     lda #<Sound
+        sta fvec
+        lda #>Sound
+        sta fvec+1
+        lda #SL_SOUND
+        jmp FarCall
+
 ; FarCall: A = a slice, fvec = a routine in it. Runs the routine with that
 ; slice as curslice, so the kit's routines put it back after touching RAM,
 ; then puts the caller's slice back. Not from a routine already far: one

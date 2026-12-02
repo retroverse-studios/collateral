@@ -38,7 +38,11 @@ PortInit
         SUBROUTINE
 PortWork
         tax
-        lda psel
+        beq .t                  ; the sound: a frame of it, in the second
+        ldy #$FF                ; spell, as fire in the first may start one
+        jsr Snd
+        ldx #1
+.t      lda psel
         cmp #$FF
         bne .in
         TIME_LEFT PSTART_TICKS
@@ -570,7 +574,9 @@ PDo     ldx psel
         jsr PUpgrade
         jmp .after
 .o6     jsr PTake
-.after  lda owed
+.after  ldy #SND_CASH
+        jsr Snd
+        lda owed
         ora owed+1
         bne .str
         lda #END_PAID

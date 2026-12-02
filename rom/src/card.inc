@@ -56,6 +56,8 @@ CardInit
 CardWork
         tax
         bne .units
+        ldy #$FF                ; the sound: a frame of it
+        jsr Snd
         lda cstep
         cmp #C_DONE
         bne .units
@@ -114,6 +116,8 @@ CdSetup ldx #N_ZONES-1
         ldx #cfl
         ldy #3
         jsr CdLoad
+        ldy #SND_CARD           ; or the ending's win or loss
+        jsr Snd
         lda over
         bne .end
         lda #L_EV+L_EVCARD      ; the card the draw chose

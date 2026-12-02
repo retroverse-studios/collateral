@@ -237,9 +237,28 @@ def settle(lab, limit=600):
     return False
 
 
+SOUNDS = ("FLY", "DOCK", "CARD", "CASH", "WIN", "LOSE", "TITLE")
+
+
+def listen(lab, heard):
+    """Count the sound effects as they start: the first note of one is a
+    write to AUDV0 just after the tick has stepped past its id (sound.inc)."""
+    starts = {lab.sym["SND_" + k] + 4: k for k in SOUNDS}
+    pos = lab.sym["tptr"] & 0x7F
+
+    def on(line, landing, reg, v, pc):
+        if reg == 0x19 and v:
+            k = starts.get(lab.m.ram[pos])
+            if k:
+                heard[k] += 1
+    lab.m.on_tia = on
+
+
 class Game:
     def __init__(self, seed_frame, rnd, rich=False, code=None, lab=None):
         self.lab = lab or Lab(ROM, SYM)
+        self.heard = Counter()
+        listen(self.lab, self.heard)
         self.rnd = rnd
         self.bad = []
         if lab:
@@ -782,7 +801,7 @@ def main():
     a = ap.parse_args()
     rnd = random.Random(a.seed)
     results = []
-    probes, cards, logs = Counter(), Counter(), []
+    probes, cards, logs, heard = Counter(), Counter(), [], Counter()
     first = None
     for n in range(a.games + 1):
         game = Game(40 + 29 * n, rnd, rich=(n == a.games))   # the last: a rich one that pays
@@ -798,6 +817,7 @@ def main():
         game.lab.finish(results)
         probes += getattr(game, "probes", Counter())
         cards += getattr(game, "cards", Counter())
+        heard += game.heard
         if first is None and game.g.over and not game.bad:
             first = game.lab
         logs += [c for c, _ in getattr(game, "logs", [])]
@@ -809,6 +829,8 @@ def main():
         results.append((not again.bad and again.ok,
                         f"sail again: seed {again.seed:04X}, turn {again.g.turn}"
                         + ("" if not again.bad else "; " + "; ".join(again.bad[:4]))))
+    results.append((all(heard[k] for k in SOUNDS),
+                    "sounds heard: " + ", ".join(f"{k} {heard[k]}" for k in SOUNDS)))
     print("cards seen:", ", ".join(f"{k} {v}" for k, v in sorted(cards.items())))
     print("line 1 probed:", ", ".join(f"{o} {k or '-'} {v}" for (o, k), v in sorted(probes.items())))
     report(results)

@@ -38,6 +38,8 @@ TitleInit
         sta zc,x
         dex
         bpl .c
+        ldy #0                  ; quiet: the RAM is anything at power on
+        jsr Snd
         FAR LgTiInit, SL_LOG    ; a code the chart refused: back to typing it
         jmp TiLight
 
@@ -46,6 +48,8 @@ TitleInit
 TitleWork
         tax                     ; set the flags from A
         bne .units
+        ldy #$FF                ; the sound: a frame of it
+        jsr Snd
         inc tseed
         bne .i
         inc tseed+1
@@ -152,7 +156,9 @@ TiInput bit tlog
         sta seed
         lda tseed+1
         sta seed+1
-.again  lda #$FF                ; or again from the last one's
+.again  ldy #SND_TITLE
+        jsr Snd
+        lda #$FF                ; or again from the last one's
         sta over
         lda #ROOM_CHART
         sta nextroom

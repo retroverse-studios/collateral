@@ -24,6 +24,9 @@ SL_LOG          = SL_PICS + 2   ; the ship's log: by FarCall
 SL_SABLE        = SL_LOG + 1    ; Sable's turn: by FarCall
 SL_SABLE2       = SL_SABLE + 1  ; and its second half
 SL_SYMS         = SL_SABLE2 + 1 ; the chart's symbols: by FarCall
+SL_SOUND        = SL_SYMS + 1   ; sound: by FarCall
+SNDB            = 7             ; RAM bank: the sound's state (with Sable's prices)
+SND_POS         = $40           ; 2: the next note, and this one's frames left
 
 ROOMTAB_SLICE   = SL_MENU       ; the table of rooms, out of the fixed slice
 
@@ -251,9 +254,14 @@ ZPEND   SET CARDZP_END
         include "syms.inc"
         ECHO "slice 19, the chart's symbols:", [$F800 - *]d, "bytes free"
 
-        org (SL_SYMS + 1) * $800
+        org SL_SOUND * $800
         rorg $F000
-        ds (SLICES - 2 - SL_SYMS) * $800, $FF
+        include "sound.inc"
+        ECHO "slice 20, sound:", [$F800 - *]d, "bytes free"
+
+        org (SL_SOUND + 1) * $800
+        rorg $F000
+        ds (SLICES - 2 - SL_SOUND) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

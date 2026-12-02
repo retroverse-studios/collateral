@@ -105,3 +105,7 @@ The game ends when you pay off the loan, when the Ledger takes the ship, when yo
 There is no saved game. At the Counting House, with no jobs aboard, choose SHIP'S LOG and press fire for a code of 19 letters and digits. Write it down.
 
 To come back, choose FROM THE SHIP'S LOG on the title and press fire. Push left and right to move along the code, up and down to change a letter, and fire to sail. You are back at the Counting House with your ship, cargo, money, debt, crew and stories as they were. Prices, jobs, the patrol and Sable start afresh. A code with a letter wrong is refused.
+
+## Sound
+
+Short cues, one at a time: a rush of engine as you fly, a chime as you dock, three rising notes when a card comes up, a blip when credits change hands, and a few notes when the game ends, rising if you paid and falling if you did not.

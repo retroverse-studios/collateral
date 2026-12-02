@@ -115,7 +115,7 @@ With Sable racing, the careful captain pays on NORMAL in about 75% of games (77%
 
 **F. How clever Sable is.** Start with "take the best-paid job in reach" and measure.
 
-**G. Tunes for the crew.** The kit has no sound driver.
+**G. Tunes for the crew.** The kit has no sound driver. 2026-12-02: the cartridge has its own, small one (`rom/src/sound.inc`): seven short effects on one channel, a note at a time. Flying, docking, a card, credits changing hands, the win, the loss and setting sail. They are cues, not tunes; tunes for each crew member can come later, if a real television says the cues are right.
 
 **H. Voice commands through Hey Stella.** Only after the game plays fully on a joystick.
 

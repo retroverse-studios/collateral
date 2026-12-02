@@ -208,7 +208,7 @@ Pass: 262 lines a frame; the eight zones line up with the 96-dot picture's colum
 | M4 | News | History, delay, the patrol, jobs and the four overlays in the ROM, matching the model. Done 2026-12-02 (`rom/`), with line 1's facts (decisions 27). News as cargo is left out for now (K) |
 | M5 | Events | The deck compiler, the card screen, the first story lines, endings. Done 2026-12-02 (`deck/`, `rom/`): 27 cards, four story lines, ten endings (decisions 28) |
 | M6 | Sable | Sable's turn through the player's code, in the model and the ROM. Done 2026-12-02: Sable races the player to pay its own loan, trading and taking jobs (decisions 29) |
-| M7 | Finish | Title, tunes, the manual, the web player with phosphor, a real console |
+| M7 | Finish | Title, tunes, the manual, the web player with phosphor, a real console. The title, the manual, the web player and the sound cues are done (2026-12-02, decisions G); a real console needs a person |
 
 M1 can run beside M0.
 
