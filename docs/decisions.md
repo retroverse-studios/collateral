@@ -87,6 +87,14 @@ Just after SELECT onto MARKET, line 1 names the good: `MARKET: GRAIN`, or `MARKE
 
 With the cards, the careful captain pays on NORMAL in 77% of 2,000 games (was 72%), since several answers pay.
 
+**29. Sable races you, and trades.** Michael, 2026-12-02, choosing from the model's first measures. Built as the spec first had it (jobs only), Sable took about three jobs a game and changed nothing: the careful captain paid in 76.8% of games with Sable and 77% without.
+
+- **The race.** Sable owes the Ledger what the player owes at the level, with the same interest, and pays at the Counting House. Sable paying first does not end the player's game. The history keeps whether Sable still owes; when the Counting House's news, as old as it reaches the ship, says Sable has paid, a card says so, and the endings know it (PAID or SEIZED with Sable free first).
+- **Trade too.** Sable takes jobs and trades goods: it buys where a good is made and sells where it pays most a turn, as it last heard, so it moves prices and eases shortages before the player gets there. It keeps to a goal until it gets there, so news that changes on the way does not turn it about.
+- **Fair, and better dressed.** Every action goes through the player's own rules (the model swaps Sable's ship into the game's ship fields and calls the same code), and Sable draws no coins of its own. It starts with 500 credits to the player's 300: with 300 it paid off in 15% of games, with 500 in 39% (median turn 27). Paying down early was tried and lost it the race: the trips to the Counting House cost more than the interest saved.
+
+With Sable racing, the careful captain pays on NORMAL in 73% of 2,000 games (77% without). The cartridge does not have Sable yet: M6's next step.
+
 ## Open
 
 **A. How the chart's colour a sector is drawn.** Michael likes the mocks (2026-11-30). Test ROM 2 (`m0/chart/`) does it, 2026-11-30: every frame 262 lines in two emulators, both overlays, kernel run from cartridge RAM across two banks. Still to try on a Harmony and a real television before this is settled. The fallback, if hardware disagrees, is one colour a row with danger shown by fill patterns.

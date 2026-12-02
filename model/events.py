@@ -42,7 +42,8 @@ V_DOCKED, V_CHOIR, V_WAKE, V_LAMP, V_JOBS = 11, 12, 13, 14, 15
 V_TRUST = 16                   # 16-19
 V_GONE = 20                    # 20-23: 1 if gone
 V_FLAG = 24                    # 24-31: 1 if set
-N_VALUES = 32
+V_SABLE = 32                   # 1 once word that Sable has paid in full has reached the ship
+N_VALUES = 33
 
 NAMED = {"fuel": V_FUEL, "hull": V_HULL, "hold": V_HOLD, "room": V_ROOM, "turn": V_TURN,
          "grain": V_GOOD, "ore": V_GOOD + 1, "parts": V_GOOD + 2, "jobs": V_JOBS}
@@ -149,6 +150,9 @@ def compile_cond(src, flags):
     if k in ("here", "gone"):
         n = int(k == "gone")
         return [(V_GONE + crew_index(w[1]), n, n)]
+    if k == "sable":
+        n = {"free": 1, "owes": 0}[w[1]]
+        return [(V_SABLE, n, n)]
     if k == "not":
         return [(V_FLAG + flag_bit(w[1], flags), 0, 0)]
     if len(w) == 1:
@@ -202,7 +206,10 @@ class Ending:
             raise DeckError(f"no reason {self.reason!r}")
         self.when_src = d.get("when", [])
         self.need = 0
+        self.sable = "sable free" in self.when_src
         for f in self.when_src:
+            if f == "sable free":
+                continue
             if f not in flags:
                 raise DeckError(f"ending for {self.reason}: flag {f!r} is never set")
             self.need |= 1 << flags.index(f)
@@ -238,7 +245,7 @@ class Deck:
     def ending(self, g):
         """The ending shown: the first for the reason whose flags are set."""
         for i, e in enumerate(self.endings):
-            if e.reason == g.over and e.need & g.flags == e.need:
+            if e.reason == g.over and e.need & g.flags == e.need and (not e.sable or sable_heard(g)):
                 return i, e
         raise DeckError(f"no ending for {g.over}")
 
@@ -285,7 +292,17 @@ def value(g, v):
         return g.gone >> (v - V_GONE) & 1
     if V_FLAG <= v < V_FLAG + 8:
         return g.flags >> (v - V_FLAG) & 1
+    if v == V_SABLE:
+        return sable_heard(g)
     raise ValueError(v)
+
+
+def sable_heard(g):
+    """1 if the Counting House's news, as old as it reaches the ship, has
+    Sable paid in full (the history keeps whether Sable owes anything)."""
+    from . import news as N
+    snap, _ = N.seen(g, P.PORTS[P.COUNTING_HOUSE][1])
+    return int(snap.sable_free)
 
 
 def draw(g):

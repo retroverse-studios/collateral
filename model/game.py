@@ -155,7 +155,7 @@ def port_delay(p, q, mask):
 
 class Snapshot:
     """What the history keeps of one turn: what the player can learn."""
-    __slots__ = ("offsets", "short", "jobs", "patrol", "sable", "wake", "lamps")
+    __slots__ = ("offsets", "short", "jobs", "patrol", "sable", "wake", "lamps", "sable_free")
 
     def __init__(self, s):
         self.offsets = tuple(tuple(r) for r in s.offsets)
@@ -163,6 +163,7 @@ class Snapshot:
         self.jobs = tuple(s.jobs)
         self.patrol = s.patrol
         self.sable = s.sable["ship"] if hasattr(s, "sable") else None
+        self.sable_free = hasattr(s, "sable") and s.sable["owed"] == 0
         self.wake = s.wake
         self.lamps = s.lamps
 
@@ -219,6 +220,7 @@ class Game:
         self.lamps = P.LAMPS_LIT_AT_START
         self.docked = False
         self.dock_turn = 0
+        self.goal = None                      # Sable's: where it is going (sable.py)
         self.over = None
         self.inspections = 0
         self.log = []
@@ -226,7 +228,8 @@ class Game:
         # who has gone, the cards shown this game (bit i, card i), and the card
         # waiting for an answer.
         from . import sable as S
-        self.sable = S.start()
+        self.sable = S.start(level)
+        self.sable_paid = None                # the turn Sable paid off its loan
         self.sable_log = []
         self.flags = 0
         self.trust = [E.TRUST_START] * len(E.CREW)
@@ -483,6 +486,7 @@ class Game:
         self._world_turn()
         if self.turn % INTEREST_EVERY == 0:
             self.owed += self.owed // 50
+            self.sable["owed"] += self.sable["owed"] // 50
         self.history = [Snapshot(self)] + self.history[:HISTORY - 1]
         self.turn += 1
         self._check_endings()
@@ -499,7 +503,7 @@ class Game:
     # The ship's own state: what Sable has its own of. Swapped in for Sable's
     # turn, so Sable acts through the player's code (decisions 2).
     SHIP_FIELDS = ("ship", "fuel", "hull", "credit", "owed", "goods", "cargo_jobs", "news",
-                   "docked", "dock_turn", "hold_max", "fuel_max")
+                   "docked", "dock_turn", "hold_max", "fuel_max", "goal")
 
     def _swap(self):
         for f in self.SHIP_FIELDS:
@@ -519,6 +523,8 @@ class Game:
                 a = S.choose(self)
                 self._do(a)
                 self.sable_log.append(a)
+                if self.owed == 0 and self.sable_paid is None:
+                    self.sable_paid = self.turn
                 if a[0] not in self.FREE:
                     break
         finally:

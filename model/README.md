@@ -20,6 +20,7 @@ python3 -m pytest model               # the tests
 | `news.py` | What the player knows: delay, the history, reports of the patrol and the Wake, the four overlays |
 | `events.py` | The event cards and endings from `deck/deck.toml`: conditions and effects compiled to bytes, the draw, an answer's effects (decisions 28) |
 | `log.py` | The ship's log: the code the Counting House gives, and the game it puts back (decisions N) |
+| `sable.py` | Sable, the rival captain: its plan (jobs, trade runs, paying its loan) and its next action, applied through the player's code (decisions 29) |
 | `players.py` | A careless captain and a careful one, who see only what `news.py` lets them, and the oracle, which tries every next port on copies of the game and so sees the coins to come: the ceiling of what a player could do. The story captain goes where cards are waiting, for the deck's proof (`rom/tools/deck.py`) |
 | `sim.py` | Plays many games and reports how they end |
 | `test_model.py` | The tests |
@@ -28,7 +29,7 @@ python3 -m pytest model               # the tests
 
 In: the map, flying, fuel, the Choir, hull, the loan and its interest, docking as a turn with free trading while docked, upgrades at Tonne's Yard, prices that drift, shortages that fade, trade, jobs, news and history (16 turns), lamps in the delay, news as cargo, the patrol with its beat, chase and inspections, the Wake's drift, the four overlays, line 2 of the chart. The event cards (M5): story flags, the crew's trust and leaving, relighting a lamp and salvage at the Wake by a card, the crate as quiet cargo, and seven ways to end.
 
-Not yet: Sable (M6). History records Sable as nowhere. A crew member who has gone does not yet make their gauge cost more.
+Sable (M6, decisions 29): races the player to pay its own loan, taking jobs and trading. The history records Sable's sector and whether it still owes. A crew member who has gone does not yet make their gauge cost more.
 
 ## The order of a turn, and of the coins
 

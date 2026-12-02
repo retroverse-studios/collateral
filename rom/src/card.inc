@@ -149,7 +149,10 @@ CdFind  jsr CdRecord
         and cfl
         cmp cbuf+1
         bne .no
+        lda cbuf+2              ; one that needs Sable's news: not yet (M6)
+        bmi .no
 .yes    lda cbuf+2
+        and #$7F
         sta cpic
         lda #C_TEXT
         sta cstep

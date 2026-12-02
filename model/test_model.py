@@ -340,3 +340,29 @@ def test_log_round_trip_and_refusals():
                 seen += 1
             g.act(p.choose(g))
     assert seen > 50
+
+
+# -- Sable (M6, decisions 29) ------------------------------------------------
+
+def test_sable_plays_by_the_rules_and_races():
+    """Sable's actions go through the player's own code (Game._do asserts each
+    rule), it is the same game twice from a seed, and it pays off its loan
+    in some games, never more than it owed."""
+    from .players import Careful
+    paid = 0
+    for seed in range(1, 60):
+        a, b = play(seed, Careful), play(seed, Careful)
+        assert a.sable_log == b.sable_log and a.turn == b.turn
+        assert all(x[0] in ("fly", "wait", "dock") + G.Game.FREE for x in a.sable_log)
+        paid += a.sable_paid is not None
+        if a.sable_paid:
+            assert a.sable["owed"] == 0
+    assert 5 < paid < 50
+
+
+def test_history_keeps_sable():
+    g = G.Game(7)
+    for _ in range(6):
+        g.act(("wait",))
+    assert g.history[0].sable == g.sable["ship"]
+    assert g.history[0].sable_free == (g.sable["owed"] == 0)

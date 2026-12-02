@@ -23,7 +23,8 @@ after a 16-byte routine every data slice starts with (CdGet):
     132-142  the right's
 
 The endings slice: CdGet, then END_REC bytes an ending: its reason (END_),
-the flags it needs, its picture, then three lines of 24.
+the flags it needs, its picture (top bit: it needs word that Sable has paid
+in full), then three lines of 24.
 """
 import os
 import sys
@@ -107,7 +108,7 @@ def ending_records(deck, pics):
     recs = []
     for e in deck.endings:
         pic = e.pic if e.pic in pics else "ship"
-        r = [END_CODE[e.reason], e.need, pics.index(pic)]
+        r = [END_CODE[e.reason], e.need, pics.index(pic) | (0x80 if e.sable else 0)]
         for ln in lines(e.text, 3, f"the ending for {e.reason}"):
             r += [ord(ch) for ch in ln]
         assert len(r) == END_REC
@@ -249,7 +250,7 @@ def check(games):
         """The cards a story line runs through to set an ending's flags: those
         that set a flag it needs, those whose conditions need such a flag
         (added as they are found), and the cards that lead to any of them."""
-        flags, cards = set(e.when_src), set()
+        flags, cards = set(e.when_src) - {"sable free"}, set()
         grew = True
         while grew:
             grew = False
@@ -257,7 +258,7 @@ def check(games):
                 sets = {deck.flags[n.bit_length() - 1] for eff in c.effects for op, n in eff
                         if op == E.E_SET}
                 needs = {deck.flags[v - E.V_FLAG] for v, lo, _ in c.conds
-                         if v >= E.V_FLAG and lo == 1}
+                         if E.V_FLAG <= v < E.V_FLAG + 8 and lo == 1}
                 leads = {deck.cards[n].id for eff in c.effects for op, n in eff if op == E.E_NEXT}
                 if c.id not in cards and (sets & flags or leads & cards):
                     cards.add(c.id)
@@ -267,8 +268,9 @@ def check(games):
 
     lines = {}
     for e in deck.endings:
-        if e.when_src:
-            lines["line:" + "+".join(e.when_src)] = line_of(e)
+        cards = line_of(e)
+        if cards:                       # an ending that needs only Sable's news has no line
+            lines["line:" + "+".join(e.when_src)] = cards
     lines = [(k, lambda s, only=v: Story(s, curious=True, only=only, rich=900))
              for k, v in lines.items()]
     players = lines + [("careful", Careful), ("careless", Careless),

@@ -23,6 +23,7 @@
 #   credit A-B, owed A-B     in steps of 16: A rounds up, B down
 #   wren A-B (and moss, tonne, pell)   trust, 0 to 3
 #   here NAME | gone NAME    a crew member aboard, or left
+#   sable free | sable owes  whether word has come that Sable has paid in full
 #   FLAG | not FLAG          a story flag set, or clear (eight at most; a card
 #                            not marked `again` shows once anyway)
 #
@@ -219,6 +220,15 @@ left = ["FRAME IT", "pell +1"]
 right = ["BURN IT", "pell -1", "fuel +1"]
 
 [[card]]
+id = "sable-free"
+pic = "ledger"
+when = ["sable free"]
+sure = true
+text = "WORD FROM THE COUNTING HOUSE: SABLE HAS PAID IN FULL, AND BOUGHT A HAT."
+left = ["RAISE A GLASS", "credit -20", "pell +1"]
+right = ["BACK TO WORK", "wren -1"]
+
+[[card]]
 id = "nobodys"
 pic = "port"
 when = ["docked NOBODYS", "turn 28-40", "owed 400-9999"]
@@ -288,6 +298,12 @@ text = "THE FORT'S BAND PLAYS AT THE SIGNING, BADLY AND LOUD. THE MAJOR WEEPS."
 
 [[ending]]
 reason = "PAID"
+when = ["sable free"]
+pic = "ship"
+text = "SABLE PAID FIRST, AND SENDS A NOTE: WELL DONE. IT IS NOT SINCERE."
+
+[[ending]]
+reason = "PAID"
 when = ["bit"]
 pic = "bit"
 text = "BIT PAINTS A NEW NAME ON THE HULL, A FOOT HIGH. IT IS SPELT WRONG."
@@ -302,6 +318,12 @@ reason = "SEIZED"
 when = ["bit"]
 pic = "bit"
 text = "THE LEDGER TAKES THE SHIP. BIT WAS NOT ON THE INVENTORY. IT STAYS."
+
+[[ending]]
+reason = "SEIZED"
+when = ["sable free"]
+pic = "ledger"
+text = "THE LEDGER TAKES THE SHIP. SABLE, PAID UP, BUYS IT AT THE AUCTION."
 
 [[ending]]
 reason = "SEIZED"
