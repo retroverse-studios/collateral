@@ -11,6 +11,7 @@ A turn-based game for the Atari 2600. You captain *Collateral*, a small ship you
 | File | What |
 | --- | --- |
 | `BRIEF.md` | Why the game is built this way |
+| `docs/manual.md` | The player's manual: the controls and the rules |
 | `docs/decisions.md` | What is settled and what is open. Start here |
 | `docs/01-spec.md` | The spec: screens, rules, the cartridge, milestones |
 | `docs/setting-ideas.md` | The Selvage, the crew, twelve places, twelve story lines |
