@@ -374,17 +374,18 @@ Report  lda #NW_REPORTS          ; nwork 13: the patrol's; 12: the Wake's; 11: S
         lda r0
         sta rpatk
         rts
-.wk     cpx #2
+.wk     ldy #N_WAKEK
+        cpx #2
         bne .wk2
-        sta rsable              ; Sable: where
-        rts
+        sta rsable              ; Sable: where, and how old, into bank 5
+        ldy #N_SABLEK
+        bne .age
 .wk2    sta rwake               ; the Wake: where, and how old, into bank 5
-        lda #r0
+.age    lda #r0
         sta ckcsrc
         lda #0
         sta ckcsrc+1
-        lda #N_WAKEK
-        sta ckcdst
+        sty ckcdst
         lda #>$F400
         sta ckcdst+1
         lda #1
@@ -442,20 +443,27 @@ NFact   lda over
         bne .lamps
         jmp .market
 
-.danger lda cursor              ; the patrol's report, then the Wake's
+.danger lda cursor              ; the patrol's report, then Sable's, then the Wake's
         cmp rpat
-        bne .wk
+        bne .sb
         lda rpatk
         ldy #W_PATROL
         bne .rep
+.sb     ldx #N_SABLEK
+        ldy #W_SABLE
+        cmp rsable
+        beq .ago
 .wk     cmp rwake
         bne .x
-        lda #N_WAKEK
+        ldx #N_WAKEK
+        ldy #W_WAKE
+.ago    sty r2                  ; how old: from bank 5
+        txa
         ldy #0
         jsr NGet
         ldx #" "
         stx buf+23
-        ldy #W_WAKE
+        ldy r2
 .rep    ldx #23                 ; "PATROL 3T"
         sty r2
         sta r1
@@ -653,6 +661,8 @@ W_GRAIN = * - NWords - 1
 W_ORE   = * - NWords - 1
         .byte 0, "PARTS"
 W_PARTS = * - NWords - 1
+        .byte 0, "SABLE "
+W_SABLE = * - NWords - 1
         .byte 0
 MktEnd  .byte W_NONE, W_GRAIN, W_ORE, W_PARTS   ; none, then each good
 

@@ -77,7 +77,7 @@ def fact(g, s, name):
     T is turns (decisions 27)."""
     k = sector_delay(g, s)
     if name == "DANGER":
-        for field, word in (("patrol", "PATROL"), ("wake", "WAKE")):
+        for field, word in (("patrol", "PATROL"), ("sable", "SABLE"), ("wake", "WAKE")):
             r = report(g, field)
             if r and r[0] == s:
                 return f"{word} {r[1]}T"

@@ -66,7 +66,7 @@ Settled choices and open questions. Add to this file as things are decided. Star
 
 | Overlay | Line 1 | When |
 | --- | --- | --- |
-| DANGER | `PATROL 3T`, `WAKE 5T` | the patrol or the Wake was last reported here, that long ago |
+| DANGER | `PATROL 3T`, `SABLE 2T`, `WAKE 5T` | the patrol, Sable (M6) or the Wake was last reported here, that long ago |
 | NEWS AGE | `6T OLD`, `NOW` | always: how old this sector's news is |
 | MARKET | `ORE +40` | a port with a shortage heard of: the extra it should still pay when the ship could get there (18) |
 | MARKET | `$54 3T` | else a port that buys the good the overlay is for: its price as known, and how old |

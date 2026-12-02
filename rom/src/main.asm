@@ -58,6 +58,7 @@ N_WRING         = $50           ; 16: the Wake's, the same way
 N_MKT           = $60           ; 9: each port's price, as known, of the good the market overlay is for
 N_WAKEK         = $69           ; 1: how old the Wake's report is
 N_SRING         = $70           ; 16: Sable's sector at the end of turn t, at t & 15
+N_SABLEK        = $6A           ; 1: how old Sable's report is
 NW_REPORTS      = 13            ; nwork's start after a turn: the reports, then the overlay
 NW_OVERLAY      = 10            ; and after SELECT: the overlay alone
 
