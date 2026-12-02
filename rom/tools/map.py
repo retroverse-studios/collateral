@@ -31,7 +31,7 @@ import mock_screens as M          # noqa: E402
 
 # Icons, in the order of the ICON_ constants below. The cursor is ORed over
 # whatever is in the sector, so it is drawn as corners round the 12 by 7.
-ICONS = ["blank", "port", "lamp", "dark", "ship", "cursor", "patrol", "wake"]
+ICONS = ["blank", "port", "lamp", "dark", "ship", "cursor", "patrol", "wake", "rival"]
 CURSOR = ["##........##", "#..........#", "............", "............",
           "............", "#..........#", "##........##"]
 
@@ -216,15 +216,18 @@ def main(outdir):
     table(chart, "SecKind", kind, 8, "${:02X}")
     chart.append("; Each sector's colour level on the chart: the Choir is 1")
     table(chart, "SecLevel", [int((x, y) in P.CHOIR) for y in range(P.H) for x in range(P.W)], 8)
-    chart.append("; The icons: for each, 14 bytes for an even sector (a, b by line,")
-    chart.append("; bottom first) and then 14 for an odd one. IconOf gives each icon's start.")
-    chart.append("Icons")
+    # ---- the symbols' slice (src/syms.inc): its own copy of what is in each sector
+    syms = [head, ""]
+    table(syms, "SySecKind", kind, 8, "${:02X}")
+    syms.append("; The icons: for each, 14 bytes for an even sector (a, b by line,")
+    syms.append("; bottom first) and then 14 for an odd one. IconOf gives each icon's start.")
+    syms.append("Icons")
     for n in ICONS:
         for odd in (0, 1):
             flat = [v for ab in shifted(n, odd) for v in ab]
-            chart.append("        .byte " + ",".join(f"${v:02X}" for v in flat)
-                         + f"   ; {n}, {'odd' if odd else 'even'}")
-    chart.append("IconOf  .byte " + ",".join(str(28 * i) for i in range(len(ICONS))))
+            syms.append("        .byte " + ",".join(f"${v:02X}" for v in flat)
+                        + f"   ; {n}, {'odd' if odd else 'even'}")
+    syms.append("IconOf  .byte " + ",".join(str(28 * i) for i in range(len(ICONS))))
 
     # ---- the port's slice, and the words': their own copies of the prices
     port = [head, ""]
@@ -244,7 +247,7 @@ def main(outdir):
     table(news, "NSecPort", [P.PORT_AT.get(s, 255) for s in secs], 8)
     table(news, "NSecLamp", [P.LAMPS.index(s) if s in P.LAMPS else 255 for s in secs], 8)
 
-    for name, lines in (("map_const.inc", const), ("map_chart.inc", chart),
+    for name, lines in (("map_const.inc", const), ("map_chart.inc", chart), ("map_syms.inc", syms),
                         ("map_rules.inc", rules), ("map_words.inc", words),
                         ("map_port.inc", port), ("map_news.inc", news)):
         with open(os.path.join(outdir, name), "w") as f:

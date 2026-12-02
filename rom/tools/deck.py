@@ -149,7 +149,7 @@ def write(outdir):
                      "E_SET", "E_CLEAR", "E_LIGHT", "E_NEXT", "E_END",
                      "V_FUEL", "V_HULL", "V_HOLD", "V_ROOM", "V_TURN", "V_GOOD", "V_CREDIT",
                      "V_OWED", "V_PORT", "V_DOCKED", "V_CHOIR", "V_WAKE", "V_LAMP", "V_JOBS",
-                     "V_TRUST", "V_GONE", "V_FLAG"):
+                     "V_TRUST", "V_GONE", "V_FLAG", "V_SABLE"):
             f.write(f"{name} = {getattr(E, name)}\n")
         from model import places as P_
         for i, (x, y) in enumerate(P_.LAMPS):

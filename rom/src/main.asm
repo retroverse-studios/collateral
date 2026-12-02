@@ -21,6 +21,9 @@ SL_CARDS        = 11            ; the cards' words and effects (tools/deck.py)
 SL_ENDS         = SL_CARDS + 2  ; the endings
 SL_PICS         = SL_ENDS + 1   ; the pictures (tools/pics.py)
 SL_LOG          = SL_PICS + 2   ; the ship's log: by FarCall
+SL_SABLE        = SL_LOG + 1    ; Sable's turn: by FarCall
+SL_SABLE2       = SL_SABLE + 1  ; and its second half
+SL_SYMS         = SL_SABLE2 + 1 ; the chart's symbols: by FarCall
 
 ROOMTAB_SLICE   = SL_MENU       ; the table of rooms, out of the fixed slice
 
@@ -47,14 +50,15 @@ NEWSB           = 5             ; 5 what the ship knows now (below)
 
 ; The history, RAM bank 4: slot t & 15 holds the ledger's first 42 bytes
 ; as they were at the end of turn t, at t * 64. A new game fills all 16.
-HIST_LEN        = 42
+HIST_LEN        = 44
 ; RAM bank 5: what the ship knows from where it is.
 N_DELAY         = $00           ; 64: each sector's delay, the model's delay(s)
 N_PRING         = $40           ; 16: the patrol's sector at the end of turn t, at t & 15
 N_WRING         = $50           ; 16: the Wake's, the same way
 N_MKT           = $60           ; 9: each port's price, as known, of the good the market overlay is for
 N_WAKEK         = $69           ; 1: how old the Wake's report is
-NW_REPORTS      = 12            ; nwork's start after a turn: the reports, then the overlay
+N_SRING         = $70           ; 16: Sable's sector at the end of turn t, at t & 15
+NW_REPORTS      = 13            ; nwork's start after a turn: the reports, then the overlay
 NW_OVERLAY      = 10            ; and after SELECT: the overlay alone
 
 ; The ledger, RAM bank 3: offsets from $F000 (read) and $F400 (write).
@@ -63,12 +67,17 @@ L_OFFS          = $00           ; 27: each price's drift, port * 3 + good, signe
 L_SHORT         = $1B           ; 9: each port's shortage: good * 64 + extra, or 0
 L_PATROL        = $24           ; 5: the patrol's sector, beat place, beat way (1 or -1), chase, cool
 L_WAKE          = $29           ; 1: the Wake's sector
+L_SBSEC         = $2A           ; 2: Sable's sector, and 1 while Sable still owes (M6)
 L_JOBS          = $30           ; 9 * 5: each port's board: dest ($FF none), units, pay (2), due
 L_CARGO         = $60           ; 4 * 5: the jobs aboard, the same way
 L_EV            = $74           ; the cards (decisions 28): the story flags, the crew's
                                 ; trust (2 bits each), who has gone, the cards shown
                                 ; (SHOWN_BYTES, bit i card i), then the card to show
 L_EVCARD        = 3 + SHOWN_BYTES
+L_EVHEARD       = L_EVCARD + 1  ; 1 once word has come that Sable has paid in full
+L_SABLE         = $80           ; 16: Sable's ship, as the game's ship fields lie (ship to
+                                ; owed, docked to upg: sable.inc swaps them), its goal, why
+L_SCARGO        = $90           ; 4 * 5: Sable's jobs aboard
 JOB_SIZE        = 5
 MAX_CARGO       = 4
 
@@ -226,9 +235,24 @@ ZPEND   SET CARDZP_END
         include "log.inc"
         ECHO "slice 16, the ship's log:", [$F800 - *]d, "bytes free"
 
-        org (SL_LOG + 1) * $800
+        org SL_SABLE * $800
         rorg $F000
-        ds (SLICES - 2 - SL_LOG) * $800, $FF
+        include "sable.inc"
+        ECHO "slice 17, Sable:", [$F800 - *]d, "bytes free"
+
+        org SL_SABLE2 * $800
+        rorg $F000
+        include "sable_act.inc"
+        ECHO "slice 18, Sable acting:", [$F800 - *]d, "bytes free"
+
+        org SL_SYMS * $800
+        rorg $F000
+        include "syms.inc"
+        ECHO "slice 19, the chart's symbols:", [$F800 - *]d, "bytes free"
+
+        org (SL_SYMS + 1) * $800
+        rorg $F000
+        ds (SLICES - 2 - SL_SYMS) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

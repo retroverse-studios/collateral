@@ -24,8 +24,10 @@ from . import places as P
 START = P.PORTS[8][1]          # Nobody's: off the Ledger's books
 FUEL_LOW = 5                   # refuel when under this
 RESERVE = 60                   # credit Sable keeps back for fuel
-START_CREDIT = 500             # better dressed: Sable starts richer than the player
-                               # (300 paid off in 15% of games, 500 in 39%; decisions 29)
+START_CREDIT = 800             # better dressed: Sable starts richer than the player.
+                               # Taking jobs only where it docks (the cartridge's history
+                               # keeps no job boards), 500 paid off in 17% of games,
+                               # 800 in 33% (decisions 29)
 MAX_ACTIONS = 6                # a turn: a few free actions, then one that takes the turn
 
 
@@ -61,8 +63,9 @@ def plan(g):
     In order: deliver the jobs aboard (the one due soonest first); sell the
     goods aboard where they fetch most; refuel when low; pay the loan once
     the purse covers it, or whatever it has when time is short; else the
-    best of the jobs and trade runs heard of, by what it pays for each turn
-    it takes (compared by multiplying across, no division).
+    best trade run heard of, by what it pays for each turn it takes
+    (compared by multiplying across, no division). Jobs it takes where it
+    docks: the cartridge's history keeps prices, not the job boards.
     """
     here = g.ship
     ch = pos(P.COUNTING_HOUSE)
@@ -85,15 +88,6 @@ def plan(g):
         if g.credit - RESERVE >= g.owed or late:
             return P.COUNTING_HOUSE, "pay"
     best = None                    # (gain, turns, port, why)
-    for i in range(P.N_PORTS):     # jobs as heard
-        job, _ = N.known_job(g, i)
-        if job is None or job.units > g.room():
-            continue
-        d = G.dist(here, pos(i))
-        if d > g.fuel:
-            continue
-        cand = (job.pay, d + G.dist(pos(i), pos(job.dest)) + 2, i, "take")
-        best = better(best, cand)
     cash = g.credit - RESERVE
     for gd, a in sorted(P.SELLS):  # trade runs as heard
         pa, _ = N.known_price(g, a, gd)
@@ -143,8 +137,8 @@ def choose(g):
             n = min(g.owed, g.credit - RESERVE)
             if n > 0:
                 return ("pay", n)
-        if came and came[1] == "take" and ("take",) in acts:
-            return ("take",)
+        if came and ("take",) in acts:
+            return ("take",)            # the job on the board where it docks, if it fits
         if came and came[1] == "buy":
             for a in acts:
                 if a[0] == "buy" and (a[1], port) in P.SELLS:

@@ -177,8 +177,9 @@ def test_upgrades_once_each_at_the_yard():
 
 def test_oracle_pays_where_careful_does_not():
     from .players import Oracle
-    assert play(1, Careful).over != "PAID"
-    assert play(1, Oracle).over == "PAID"
+    # a seed the careful captain loses and the oracle pays: there is one early
+    assert any(play(s, Careful).over != "PAID" and play(s, Oracle).over == "PAID"
+               for s in range(1, 15))
 
 
 def test_new_games_differ():

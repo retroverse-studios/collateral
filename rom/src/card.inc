@@ -149,8 +149,14 @@ CdFind  jsr CdRecord
         and cfl
         cmp cbuf+1
         bne .no
-        lda cbuf+2              ; one that needs Sable's news: not yet (M6)
-        bmi .no
+        lda cbuf+2              ; one that needs word that Sable has paid
+        bpl .yes
+        lda #L_EV+L_EVHEARD
+        ldx #cbuf+3
+        ldy #1
+        jsr CdLoad
+        lda cbuf+3
+        beq .no
 .yes    lda cbuf+2
         and #$7F
         sta cpic

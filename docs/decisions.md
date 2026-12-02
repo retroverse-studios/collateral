@@ -91,9 +91,11 @@ With the cards, the careful captain pays on NORMAL in 77% of 2,000 games (was 72
 
 - **The race.** Sable owes the Ledger what the player owes at the level, with the same interest, and pays at the Counting House. Sable paying first does not end the player's game. The history keeps whether Sable still owes; when the Counting House's news, as old as it reaches the ship, says Sable has paid, a card says so, and the endings know it (PAID or SEIZED with Sable free first).
 - **Trade too.** Sable takes jobs and trades goods: it buys where a good is made and sells where it pays most a turn, as it last heard, so it moves prices and eases shortages before the player gets there. It keeps to a goal until it gets there, so news that changes on the way does not turn it about.
-- **Fair, and better dressed.** Every action goes through the player's own rules (the model swaps Sable's ship into the game's ship fields and calls the same code), and Sable draws no coins of its own. It starts with 500 credits to the player's 300: with 300 it paid off in 15% of games, with 500 in 39% (median turn 27). Paying down early was tried and lost it the race: the trips to the Counting House cost more than the interest saved.
+- **Fair, and better dressed.** Every action goes through the player's own rules (the model swaps Sable's ship into the game's ship fields and calls the same code), and Sable draws no coins of its own. Paying down early was tried and lost it the race: the trips to the Counting House cost more than the interest saved.
+- **Jobs where it docks.** The cartridge's history keeps each port's prices but not its job board, so Sable plans its trips by trade, as it hears of prices, and takes the job on the board wherever it docks. That made it weaker (17% paid off with 500 credits), so it starts with 800 to the player's 300: it pays off in about a third of games (median turn 24).
+- **In the cartridge** (2026-12-02). Sable's turn runs first in the turn, in two slices of its own (`rom/src/sable.inc`, `sable_act.inc`). Its ship is swapped into the game's ship fields for its turn, so the Choir's coin hits Sable's hull through the player's own code; a port's actions, written for the port's screen, are written again for Sable to the same rules, and the game test holds both to the model every turn. Sable is shown on the chart as a diamond where it was last reported, and the history keeps whether it still owes.
 
-With Sable racing, the careful captain pays on NORMAL in 73% of 2,000 games (77% without). The cartridge does not have Sable yet: M6's next step.
+With Sable racing, the careful captain pays on NORMAL in about 75% of games (77% without).
 
 ## Open
 

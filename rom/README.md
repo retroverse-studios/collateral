@@ -29,7 +29,9 @@ In Stella or another emulator, set the cartridge type to 3E: a 3E cartridge cann
 - **The ship's log (decisions N).** At the Counting House, with no jobs aboard, SHIP'S LOG shows a code of 19 characters. On the title, FROM THE SHIP'S LOG takes it back: the stick sets the letters, fire sails. The chart reads it before it deals (`src/log.inc`): a new world from the code's seed, then the ship as the code has it, docked at the Counting House. A code that fails its check goes back to the title, which says so.
 - **The seed (decisions 19).** Every ending's last line is the game's seed and level. Once a game has been played, the title's first entry offers SAIL AGAIN: the same seed again.
 
-Not yet: Sable (M6).
+- **Sable (M6; decisions 29).** After every action Sable takes its turn first: it plans from the prices it has heard, from its own sector, trades, takes the job where it docks, refuels and pays its own loan at the Counting House. Its ship is swapped into the game's ship fields for its turn (`src/sable.inc`, `sable_act.inc`). The chart shows it as a diamond where it was last reported. When word that it has paid in full reaches the ship, a card says so, and the endings know.
+
+The test plays Sable too: its ship, goal and jobs aboard, and where the history keeps it, against the model after every push.
 
 ## How it is laid out
 
@@ -49,6 +51,8 @@ Not yet: Sable (M6).
 | 13 | The endings |
 | 14, 15 | The pictures, six a slice (`tools/pics.py`) |
 | 16 | The ship's log: making a code, reading it, the ship put back, and typing it on the title |
+| 17, 18 | Sable's turn: the swap, what Sable knows and its plan; then choosing and a port's actions |
+| 19 | The chart's symbols, a pair of sectors at a time (moved out of the chart's slice for room) |
 | 63 | The fixed slice: the kit, the two kernels' entries, `CkCopy`, `RamLoad`, `CkPatch`, `FarCall` |
 
 | RAM bank | What |
@@ -59,6 +63,7 @@ Not yet: Sable (M6).
 | 4 | The history: the ledger's first 42 bytes for each of the last 16 turns |
 | 5 | What the ship knows: each sector's delay, rings of where the patrol and the Wake were, the market's known prices, the age of the Wake's report |
 | 6 | The ship's log: the code typed on the title, and its bytes once read |
+| 7 | Sable's knowledge: each price as Sable has heard it, worked out at the start of its turn |
 
 **The game's state** is in zero page from `ROOMZP`, before either room's own variables, so it lasts while the player moves between rooms (`src/main.asm`).
 

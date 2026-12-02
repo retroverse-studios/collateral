@@ -9,7 +9,7 @@ DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines
 PY       := python3
 SRC      := $(wildcard src/*.asm src/*.inc $(KIT)/src/*.inc)
 TABLES   := $(GEN)/font.inc $(GEN)/dither.inc $(GEN)/map_const.inc $(GEN)/title_pic.inc \
-            $(GEN)/pics.inc $(GEN)/deck_const.inc
+            $(GEN)/pics.inc $(GEN)/deck_const.inc $(GEN)/sable_tables.inc
 SLICES   := 64
 CHECK    := node $(HOME)/.claude/skills/atari-2600/scripts/check.mjs
 
@@ -28,6 +28,10 @@ $(GEN)/map_const.inc: tools/map.py ../model/game.py ../model/places.py ../tools/
 $(GEN)/title_pic.inc: tools/title.py tools/zones.py
 	@mkdir -p $(GEN)
 	$(PY) tools/title.py $(GEN)
+
+$(GEN)/sable_tables.inc: tools/sable.py ../model/sable.py ../model/places.py
+	@mkdir -p $(GEN)
+	$(PY) tools/sable.py $(GEN)
 
 $(GEN)/pics.inc: tools/pics.py tools/zones.py
 	@mkdir -p $(GEN)

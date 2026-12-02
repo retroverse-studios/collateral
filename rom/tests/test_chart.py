@@ -26,8 +26,7 @@ MSG_TEXT = {i + 1: m for i, (_, m) in enumerate(MAP.MESSAGES)}
 
 
 class M2Game(GM.Game):
-    """The model as far as the ROM goes: all of it but Sable (M6), so far."""
-    SABLE = False
+    """The model as far as the ROM goes: all of it, since M6's Sable."""
 
 
 def settle(lab, limit=400):
@@ -41,11 +40,13 @@ def settle(lab, limit=400):
     return False
 
 
-def sector_icon(g, s, rpat=None, rwake=None):
+def sector_icon(g, s, rpat=None, rwake=None, rsable=None):
     if s == g.ship:
         return "ship"
     if s == rpat:
         return "patrol"
+    if s == rsable:
+        return "rival"
     if s in P.PORT_AT:
         return "port"
     if s in P.LAMPS:
@@ -57,12 +58,13 @@ def sector_icon(g, s, rpat=None, rwake=None):
 
 def expected_symbols(g, cursor, blink):
     from model import news as N
-    rp, rw = N.report(g, "patrol"), N.report(g, "wake")
+    rp, rw, rs = N.report(g, "patrol"), N.report(g, "wake"), N.report(g, "sable")
     rpat, rwake = (rp[0] if rp else None), (rw[0] if rw else None)
+    rsable = rs[0] if rs else None
     lit = set()
     for y in range(8):
         for x in range(8):
-            rows = MAP.icon_rows(sector_icon(g, (x, y), rpat, rwake))
+            rows = MAP.icon_rows(sector_icon(g, (x, y), rpat, rwake, rsable))
             if blink and cursor == (x, y):
                 rows = ["".join("#" if "#" in (a, b) else "." for a, b in zip(r, c))
                         for r, c in zip(rows, MAP.CURSOR)]

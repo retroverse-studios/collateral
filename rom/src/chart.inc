@@ -12,7 +12,7 @@
 
 CK_PATCH        = 32            ; ckstep 0-31: copying the kernel
 CK_DONE         = 40            ; 32-39: a sector row's colour levels each
-PAIR_TICKS      = 33            ; a pair: measured at most 30.8 ticks
+PAIR_TICKS      = 35            ; a pair: measured at most 30.8 ticks, and a FarCall
 BUILD_TICKS     = 34            ; building a line of text in buf: 31.1 measured
 NEW_TICKS       = 37            ; a stage of a new game: 33.6 measured
 TURN_TICKS      = 37            ; a stage of the world's turn: 33.8 measured
@@ -36,7 +36,6 @@ ChartInit
         lda #0
         sta tstage
         sta ckstep
-        sta blink
         sta lstate
         sta msg
         lda #$FF
@@ -53,6 +52,7 @@ ChartInit
         lda #$FF
         sta rpat
         sta rwake
+        sta rsable
         rts
 
 ; A = 0 in the frame's first spell (input is fresh), 1 in the second.
@@ -80,7 +80,8 @@ ChartWork
         bne .go
 .h      FAR NewHist, SL_NEWS
         jmp .new
-.go     lda over                ; (nstep is tstage: none while dealing)
+.go
+ChGo    lda over                ; (nstep is tstage: none while dealing)
         cmp #$FF
         beq .go2
         lda tstage              ; then the rest of a turn
@@ -100,7 +101,10 @@ ChartWork
         bcs .ev
         FAR NewsStep, SL_NEWS
         jmp .go
-.ev     FAR EvStep, SL_EVENTS   ; the endings, and a card
+.ev     cmp #SB_START
+        bcc .e
+        jmp ChSable             ; Sable's turn, first (sable.inc)
+.e      FAR EvStep, SL_EVENTS   ; the endings, and a card
         lda tstage
         bne .go
         jsr ChTurnDone
@@ -142,7 +146,9 @@ ChartWork
         jsr CkFrame
         jmp .units
 .pairs  lda tstage              ; the rules own buf while a turn is under way
-        bne .out
+        beq .p1
+        rts
+.p1
         lda lstate              ; a line half drawn owns buf: finish it
         bne .text
         lda over                ; no icons until the game is dealt
@@ -167,9 +173,10 @@ ChartWork
         ora pdirty+3
         beq .text
         TIME_LEFT PAIR_TICKS
-        bcc .out
-        jsr ChPair
+        bcc .o2
+        FAR ChPair, SL_SYMS     ; (syms.inc)
         jmp .pairs
+.o2     rts
 .text   lda ldirty
         beq .out
         lda lstate
@@ -334,14 +341,29 @@ ChFire  lda cursor
         FAR ChoirCoin, SL_RULES
         ; fall into ChTurn
 
-; ChTurn: the rest of the turn starts: TurnStep's stages, in the work.
+; ChTurn: the rest of the turn starts: Sable's, then the patrol's and the
+; world's stages, in the work.
         SUBROUTINE
-ChTurn  lda #1
+ChTurn  lda #SB_START
         sta tstage
         lda #0
         sta msg
         sta lstate              ; the rules will use buf
         rts
+
+; ChSable: a stage of Sable's turn: its own slice's, or the Choir's coin in
+; the rules'. Then back to ChartWork's stages.
+        SUBROUTINE
+ChSable cmp #SB_COIN             ; (Sable's code keeps clear of ckspell, pDH)
+        bne .a
+        FAR SbCoin, SL_RULES
+        jmp .x
+.a      cmp #SB_RUN2
+        bne .s
+        FAR SableAct, SL_SABLE2
+        jmp .x
+.s      FAR SableStep, SL_SABLE
+.x      jmp ChGo
 
 ; ChTurnDone: the turn is over (EvStep has moved it on, checked the endings
 ; and drawn a card): the news to work out again, and both lines.
@@ -359,6 +381,8 @@ ChReport
         sta pSL
         lda rwake
         sta pSH
+        lda rsable
+        sta pDL
         FAR Report, SL_NEWS
         lda rpat
         cmp pSL
@@ -366,7 +390,13 @@ ChReport
         jsr .mk
         lda pSL
         jsr .mk
-.w      lda rwake
+.w      lda rsable
+        cmp pDL
+        beq .wk
+        jsr .mk
+        lda pDL
+        jsr .mk
+.wk     lda rwake
         cmp pSH
         beq .x
         jsr .mk
@@ -440,205 +470,12 @@ ChDirty ora ldirty
 
 ; ChBlink: the cursor's corners show for 16 frames in 32.
         SUBROUTINE
-ChBlink lda frame
+ChBlink lda frame               ; they turn on or off as frame's bit 4 does
         and #15
         bne .x
-        lda blink
-        eor #1
-        sta blink
         lda cursor
         jmp ChMark
 .x      rts
-
-; ------------------------------------------------------------------ drawing
-; ChPair: the lowest dirty pair. Builds its 7 lines into buf (3 columns of
-; 7, bottom line first) and copies each column into the bank.
-        SUBROUTINE
-ChPair  ldx #0
-.f      lda pdirty,x
-        bne .byte
-        inx
-        bne .f
-.byte   ldy #0
-.b      lsr
-        bcs .bit
-        iny
-        bne .b
-.bit    lda pdirty,x            ; clear it
-        eor ChBit,y
-        sta pdirty,x
-        txa
-        asl
-        asl
-        asl
-        sta t0
-        tya
-        ora t0                  ; q = y * 4 + p
-        tay
-        and #3
-        sta cpair
-        tya
-        lsr
-        lsr
-        sta crow
-        ; the two sectors' icons
-        asl
-        asl
-        asl
-        sta t0                  ; the row's first sector
-        lda cpair
-        asl
-        ora t0                  ; the even sector
-        pha
-        jsr ChIcon
-        sta ic0
-        pla
-        ora #1
-        jsr ChIcon
-        clc
-        adc #14                 ; the odd sector's form
-        sta ic1
-        ; the bytes: column 0 the even's a, 1 the even's b and the odd's
-        ; a, 2 the odd's b
-        ldx #0
-.l      ldy ic0
-        lda Icons,y
-        sta buf,x
-        lda Icons+1,y
-        ldy ic1
-        ora Icons,y
-        sta buf+7,x
-        lda Icons+1,y
-        sta buf+14,x
-        inc ic0
-        inc ic0
-        inc ic1
-        inc ic1
-        inx
-        cpx #7
-        bne .l
-        ; the cursor's corners over its sector, while they show
-        lda blink
-        beq .copy
-        lda cursor
-        lsr
-        lsr
-        lsr
-        cmp crow
-        bne .copy
-        lda cursor
-        and #7
-        lsr
-        cmp cpair
-        bne .copy
-        lda cursor
-        and #1
-        tax                     ; 0 even, 1 odd
-        lda IconOf+ICON_CURSOR
-        clc
-        adc OddOf,x
-        tay
-        lda BufOf,x
-        tax
-        lda #7
-        sta t0
-.cl     lda Icons,y
-        ora buf,x
-        sta buf,x
-        lda Icons+1,y
-        ora buf+7,x
-        sta buf+7,x
-        iny
-        iny
-        inx
-        dec t0
-        bne .cl
-.copy   ; three columns of 7 into the bank: rows 0-3 in A, 4-7 in B
-        lda #BANK_A
-        ldx crow
-        cpx #4
-        bcc .a
-        lda #BANK_B
-.a      sta ckcb
-        lda #SL_CHART
-        sta ckcs
-        lda #7
-        sta ckcn
-        lda #0
-        sta ckcsrc+1
-        lda crow
-        and #3
-        tax
-        lda RowAt,x
-        sta t0                  ; the index of the sector's bottom line
-        lda cpair               ; the first column: 3 * p
-        asl
-        clc
-        adc cpair
-        tax
-        lda #buf
-        sta ckcsrc
-        jsr .col
-        inx
-        lda #buf+7
-        sta ckcsrc
-        jsr .col
-        inx
-        lda #buf+14
-        sta ckcsrc
-.col    lda SymLo,x
-        clc
-        adc t0
-        sta ckcdst
-        lda SymHi,x
-        adc #4                  ; the bank's write half
-        sta ckcdst+1
-        txa
-        pha
-        jsr CkCopy
-        pla
-        tax
-        rts
-
-OddOf   .byte 0, 14
-BufOf   .byte 0, 7
-RowAt   .byte 21, 14, 7, 0      ; a bank's sector row: its bottom line's index
-SymLo   .byte <SYM0, <SYM1, <SYM2, <SYM3, <SYM4, <SYM5
-        .byte <SYM6, <SYM7, <SYM8, <SYM9, <SYM10, <SYM11
-SymHi   .byte >SYM0, >SYM1, >SYM2, >SYM3, >SYM4, >SYM5
-        .byte >SYM6, >SYM7, >SYM8, >SYM9, >SYM10, >SYM11
-
-; ChIcon: A = a sector. Returns the offset in Icons of its even form:
-; the ship; else the patrol where last reported; else a port or a lamp;
-; else the Wake where last reported.
-        SUBROUTINE
-ChIcon  tax
-        ldy #ICON_SHIP
-        cpx ship
-        beq .y
-        ldy #ICON_PATROL
-        cpx rpat
-        beq .y
-        ldy #ICON_WAKE
-        lda SecKind,x
-        bne .k
-        cpx rwake
-        beq .y
-        ldy #ICON_BLANK         ; 0: no branch on it
-        jmp .y
-.k      ldy #ICON_PORT
-        asl
-        bcs .y                  ; a port
-        and #6                  ; a lamp: its number * 2
-        lsr
-        tax
-        lda ChBit,x
-        ldy #ICON_DARK
-        and lamps
-        beq .y
-        ldy #ICON_LAMP
-.y      lda IconOf,y
-        rts
 
 ; ChBuild: the lowest dirty line of text, built into buf.
         SUBROUTINE

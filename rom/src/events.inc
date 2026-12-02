@@ -233,7 +233,11 @@ EvVal   cmp #V_TRUST
         ldx t0
         rts
 .bits   stx t0
-        cmp #V_GONE
+        cmp #V_SABLE
+        bne .b2
+        lda pDH                 ; word that Sable has paid (EvVals)
+        rts
+.b2     cmp #V_GONE
         bcs .gone
         sbc #V_TRUST-1          ; carry clear: the crew member, 0-3
         asl                     ; two bits each
@@ -339,6 +343,11 @@ EvVals  lda #L_CARGO            ; the jobs aboard: a dest that is not $FF
         bne .lamp
 .dark   lda #1
 .lamp   sta buf+V_LAMP
+        lda #L_EV+L_EVHEARD     ; word that Sable has paid (news.inc, NHeard)
+        sta ckcsrc
+        lda #pDH
+        ldx #1
+        jsr EvLoadTo
         lda #L_EV               ; flags, trust, gone, shown
         ldx #EB_SHOWN+SHOWN_BYTES-EB_FLAGS
         stx t0
@@ -390,13 +399,15 @@ EvSixteen
         rts
 
 ; EvLoad: A = an offset in the ledger, X = how many bytes: into buf.
+; EvLoadTo: ckcsrc = the offset, A = where in zero page, X = how many.
         SUBROUTINE
 EvLoad  sta ckcsrc
+        lda #buf
+EvLoadTo
         stx ckcn
+        sta ckcdst
         lda #>$F000
         sta ckcsrc+1
-        lda #buf
-        sta ckcdst
         lda #0
         sta ckcdst+1
         lda #LEDGER

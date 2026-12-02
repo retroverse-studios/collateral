@@ -40,6 +40,7 @@ from test_chart import (ROM, SYM, LEVEL_OF_ROM, MSG, MSG_TEXT, M2Game,   # noqa:
 IT_FUEL, IT_REPAIR, IT_PAY, IT_UPG, IT_JOB, IT_LEAVE, IT_LOG = 3, 4, 5, 6, 7, 8, 9
 LEDGER = 3
 C_DONE = 32
+SABLE_WHY = ["deliver", "sell", "fuel", "pay", "buy"]      # tools/sable.py
 L_EV = 0x74
 CARD_ROWS = [0, 6, 12, 18, 50, 56, 62, 68, 74]
 
@@ -261,7 +262,6 @@ class Game:
             type_log(self.lab, code)
             self.ok = settle(self.lab)
             self.g = LOG.restore(code)
-            self.g.SABLE = False           # as M2Game: no Sable in the cartridge yet
             self.seed = self.g.rng.s
         else:
             self.lab.frames(seed_frame)
@@ -346,6 +346,7 @@ class Game:
                + [g.shown >> 8 * i & 255 for i in range(5)])
         if list(ev) != mev:
             self.bad.append(f"step {self.step}: the cards' state ROM {list(ev)} model {mev}")
+        self.check_sable()
         if z("lamps") != g.lamps:
             self.bad.append(f"step {self.step}: lamps ROM {z('lamps')} model {g.lamps}")
         if g.over or g.card is not None:
@@ -387,8 +388,10 @@ class Game:
                 break
         if lab.z("room") == 1:
             rp, rw = N.report(g, "patrol"), N.report(g, "wake")
-            got = (lab.z("rpat"), lab.z("rpatk"), lab.z("rwake"))
-            want = ((sec(rp[0]), rp[1]) if rp else (255, 255)) + ((sec(rw[0]),) if rw else (255,))
+            rs = N.report(g, "sable")
+            got = (lab.z("rpat"), lab.z("rpatk"), lab.z("rwake"), lab.z("rsable"))
+            want = (((sec(rp[0]), rp[1]) if rp else (255, 255)) + ((sec(rw[0]),) if rw else (255,))
+                    + ((sec(rs[0]),) if rs else (255,)))
             if got != want:
                 self.bad.append(f"step {self.step}: reports ROM {got} model {want}")
 
@@ -408,7 +411,7 @@ class Game:
             self.bad.append(f"step {self.step}: line 1 ROM {t1!r} model {want1!r}")
         if t2 != g.line2():
             self.bad.append(f"step {self.step}: line 2 ROM {t2!r} model {g.line2()!r}")
-        if rom_symbols(lab) != expected_symbols(g, self.cursor, lab.z("blink")):
+        if rom_symbols(lab) != expected_symbols(g, self.cursor, lab.z("frame") >> 4 & 1):
             self.bad.append(f"step {self.step}: the map's symbols differ")
         level = {0x8D: 0, 0x8E: 1, 0x8C: 2}
         got = []
@@ -421,6 +424,34 @@ class Game:
             self.bad.append(f"step {self.step}: overlay {N.OVERLAYS[self.ovl]} ROM {got} model {want}")
         if lab.z("ovl") != self.ovl:
             self.bad.append(f"step {self.step}: overlay ROM {lab.z('ovl')} model {self.ovl}")
+
+    def check_sable(self):
+        """Sable's ship, goal and jobs aboard in the ledger, and where the
+        history keeps it, against the model's (model/sable.py)."""
+        lab, g = self.lab, self.g
+        ram = lab.m.e3ram[LEDGER]
+        sb = g.sable
+        r = ram[0x80:0x90]
+        got = {"ship": (r[0] & 7, r[0] >> 3), "fuel": r[1], "hull": r[2], "credit": r[3] | r[4] << 8,
+               "owed": r[5] | r[6] << 8, "docked": r[7] & 1, "goods": list(r[9:12]), "cargo": r[12],
+               "goal": None if r[14] == 0xFF else (r[14], SABLE_WHY[r[15]])}
+        want = {"ship": sb["ship"], "fuel": sb["fuel"], "hull": sb["hull"], "credit": sb["credit"],
+                "owed": sb["owed"], "goods": sb["goods"], "cargo": sum(j.units for j in sb["cargo_jobs"]),
+                "docked": int(sb["docked"]), "goal": sb["goal"]}
+        for k in want:
+            if got[k] != want[k]:
+                self.bad.append(f"step {self.step}: Sable's {k} ROM {got[k]} model {want[k]}")
+        rc = sorted(tuple(ram[0x90 + 5 * i: 0x95 + 5 * i]) for i in range(4) if ram[0x90 + 5 * i] != 0xFF)
+        mc = sorted(job_rec(j) for j in sb["cargo_jobs"])
+        if rc != mc:
+            self.bad.append(f"step {self.step}: Sable's jobs ROM {rc} model {mc}")
+        h = g.history[0]
+        slot = (g.turn - 1) & 15
+        hist = lab.m.e3ram[4]
+        got = (hist[slot * 64 + 42], hist[slot * 64 + 43], lab.m.e3ram[5][0x70 + slot])
+        want = (h.sable[1] * 8 + h.sable[0], int(not h.sable_free), h.sable[1] * 8 + h.sable[0])
+        if got != want:
+            self.bad.append(f"step {self.step}: Sable in the history ROM {got} model {want}")
 
     def check_card(self):
         lab, g = self.lab, self.g
@@ -679,6 +710,8 @@ class Game:
         self.check()
         probed = 0
         while self.step < steps and not self.g.over and len(self.bad) < 6:
+            if self.g.card is not None and self.lab.z("room") != 3:
+                break                       # the model shows a card the ROM does not (checked)
             if self.lab.z("room") == 3:
                 self.card_round()
             elif self.lab.z("room") == 2:

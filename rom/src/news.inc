@@ -88,6 +88,9 @@ HistPart
         jsr .ring
         lda #N_WRING
         ldx #L_WAKE-HALF
+        jsr .ring
+        lda #N_SRING            ; Sable's
+        ldx #L_SBSEC-HALF
 .ring   clc
         adc r0
         sta ckcdst
@@ -167,7 +170,67 @@ NewsStep
 .delay  sbc #19                 ; carry set
         jsr DelayRow
         inc tstage              ; at 35 the events slice takes the turn on (EvStep)
+        lda tstage
+        cmp #35
+        beq NHeard              ; with the delay map done: has word of Sable come?
         rts
+
+; NHeard: has word that Sable paid in full reached the ship? The history
+; slot as old as the Counting House's news keeps whether Sable still owes
+; (model/events.py, sable_heard). Into pDH, for the draw, and the ledger,
+; for the card room's endings.
+        SUBROUTINE
+NHeard lda #CH_SEC              ; the Counting House's delay
+        sta ckcsrc
+        lda #>$F000
+        sta ckcsrc+1
+        lda #NEWSB
+        jsr .one
+        lda turn                ; its slot: (turn - delay) & 15 (the turn is
+        sec                     ; not counted yet: history slot turn is this one)
+        sbc pDH
+        and #15
+        tax
+        lsr
+        lsr
+        clc
+        adc #>$F000
+        sta ckcsrc+1
+        txa
+        and #3
+        lsr
+        ror
+        ror
+        ora #L_SBSEC+1          ; Sable's owing, in that slot
+        sta ckcsrc
+        lda #HIST
+        jsr .one
+        lda pDH
+        eor #1
+        sta pDH
+        lda #pDH                ; and into the ledger
+        sta ckcsrc
+        lda #0
+        sta ckcsrc+1
+        lda #<($F400+L_EV+L_EVHEARD)
+        sta ckcdst
+        lda #>($F400+L_EV+L_EVHEARD)
+        sta ckcdst+1
+        lda #LEDGER
+        sta ckcb
+        lda #1
+        sta ckcn
+        jmp CkCopy
+.one    sta ckcb
+        lda #pDH
+        sta ckcdst
+        lda #0
+        sta ckcdst+1
+        lda #1
+        sta ckcn
+        jmp RamLoad
+
+
 
 ; ------------------------------------------------------------------ delay
 ; DelayRow: A = a half row of the map, 0-15: four sectors. Each one's
@@ -253,12 +316,12 @@ NearLamp
 NBit    .byte 1, 2, 4, 8
 
 ; ------------------------------------------------------------------ reports
-; Report: the patrol's report (nwork 12), or the Wake's (11). Where it was last reported and how
+; Report: the patrol's report (nwork 13), the Wake's (12), or Sable's (11). Where it was last reported and how
 ; old that is, into rpat, rpatk (or rwake, rwakek): the newest turn k back
 ; whose sector's delay is k or less. $FF if nothing in 16 turns (the
 ; model's None). model/news.py, report.
         SUBROUTINE
-Report  lda #NW_REPORTS          ; nwork 12: the patrol's; 11: the Wake's
+Report  lda #NW_REPORTS          ; nwork 13: the patrol's; 12: the Wake's; 11: Sable's
         sec
         sbc nwork
         sta r2
@@ -311,7 +374,11 @@ Report  lda #NW_REPORTS          ; nwork 12: the patrol's; 11: the Wake's
         lda r0
         sta rpatk
         rts
-.wk     sta rwake               ; the Wake: where, and how old, into bank 5
+.wk     cpx #2
+        bne .wk2
+        sta rsable              ; Sable: where
+        rts
+.wk2    sta rwake               ; the Wake: where, and how old, into bank 5
         lda #r0
         sta ckcsrc
         lda #0
@@ -328,7 +395,7 @@ Report  lda #NW_REPORTS          ; nwork 12: the patrol's; 11: the Wake's
         sta ckcs
         jmp CkCopy
 
-RingOf  .byte N_PRING, N_WRING
+RingOf  .byte N_PRING, N_WRING, N_SRING
 
 ; ------------------------------------------------------------------ line 1
 ; NFact: what line 1 says of the cursor's sector under the overlay showing

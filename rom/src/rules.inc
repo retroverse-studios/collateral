@@ -122,6 +122,9 @@ NewStep lda nstep
         lda #L_CARGO
         ldx #MAX_CARGO*JOB_SIZE
         jsr LedStore
+        lda #L_SCARGO           ; Sable's too
+        ldx #MAX_CARGO*JOB_SIZE
+        jsr LedStore
         inc nstep
         rts
 .n0     cmp #2
@@ -139,6 +142,7 @@ NewStep lda nstep
         ldx #L_EVCARD+1         ; shown (buf is 0 but for the trust)
         lda #L_EV
         jsr LedStore
+        jsr SbNew
         inc nstep
         rts
 .n1     cmp #12
@@ -556,6 +560,10 @@ Interest
 ; ChoirCoin: flying into the Choir, a coin: CHOIR_HULL off the hull
 ; CHOIR_HULL_CHANCE times in 256.
         SUBROUTINE
+; SbCoin: Sable flew into the Choir: the same coin, on Sable's hull (its
+; ship is in the game's fields: sable.inc); then Sable's turn ends.
+SbCoin  lda #SB_OUT
+        sta tstage
 ChoirCoin
         lda #CHOIR_HULL_CHANCE
         jsr Chance
@@ -567,6 +575,48 @@ ChoirCoin
         lda #0
 .h      sta hull
 .x      rts
+
+; SbNew: Sable's ship as a new game deals it (model/sable.py, start): at
+; Nobody's, docked, fuel and hull as the player's, richer, owing the loan.
+        SUBROUTINE
+SbNew   ldx #15
+        lda #0
+.z      sta buf,x
+        dex
+        bpl .z
+        lda #SB_START_SEC
+        sta buf
+        sta buf+16              ; and for the history: Sable's sector,
+        lda #1                  ; still owing
+        sta buf+17
+        sta buf+7               ; docked (the record lies as the ship fields:
+                                ; ship to owed, then docked, dturn, goods, cargo, upg)
+        lda #FUEL_START
+        sta buf+1
+        lda #HULL_START
+        sta buf+2
+        lda #<SB_START_CRED
+        sta buf+3
+        lda #>SB_START_CRED
+        sta buf+4
+        ldx level
+        lda LoanLo,x
+        sta buf+5
+        lda LoanHi,x
+        sta buf+6
+        lda #$FF                ; no goal
+        sta buf+14
+        lda #L_SABLE
+        ldx #16
+        jsr LedStore
+        ldx #1                  ; buf+16, 17 into L_SBSEC
+.c      lda buf+16,x
+        sta buf,x
+        dex
+        bpl .c
+        lda #L_SBSEC
+        ldx #2
+        jmp LedStore
 
 ; ------------------------------------------------------------------ the patrol
 ; Patrol: the Ledger's cutter, as model/game.py's _patrol_turn. Cooling
