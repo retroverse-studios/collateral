@@ -1,0 +1,333 @@
+# Collateral's event cards and endings (spec, "Events" and "Endings";
+# decisions 28). The model reads this file (model/events.py) and so does the
+# cartridge's deck compiler (rom/tools/deck.py), which packs it and plays the
+# model to prove that every card can be shown and every ending reached.
+#
+# A card:
+#   id     a name, used by `next`
+#   pic    its picture (rom/tools/pics.py)
+#   when   conditions, all of which must hold (below)
+#   sure   true: a story beat, shown as soon as it can be, ahead of the pool
+#   lead   true: shown only when an answer leads to it
+#   again  true: may be shown more than once a game
+#   text   up to three lines of 24 characters, wrapped by the compiler
+#   left, right   the two answers: [words, effect, effect, ...]
+#
+# Conditions:
+#   docked PORT | docked     docked at that port, or at any
+#   at PORT                  in its sector, not docked
+#   space                    not in a port's sector
+#   choir | wake             in the Choir, or in the Wake's sector (where it is now)
+#   lamp dark | lamp lit     on a lamp that is dark, or lit
+#   fuel A-B, hull, hold (used), room, turn, grain, ore, parts, jobs (aboard)
+#   credit A-B, owed A-B     in steps of 16: A rounds up, B down
+#   wren A-B (and moss, tonne, pell)   trust, 0 to 3
+#   here NAME | gone NAME    a crew member aboard, or left
+#   FLAG | not FLAG          a story flag set, or clear (eight at most; a card
+#                            not marked `again` shows once anyway)
+#
+# Effects:
+#   fuel +N, hull -N         -6 to +6; a gauge stops at 0 and at its top
+#   credit +N, owed -N       in tens, -1270 to +1270; credit stops at 0
+#   grain +N, ore, parts     goods in the hold; adding stops when it is full
+#   wren +N (moss, tonne, pell)   trust, stops at 0 and 3
+#   leave NAME               the crew member goes
+#   set FLAG, clear FLAG
+#   light                    lights the lamp the ship is on
+#   next ID                  the card that follows
+#   end ENDING               the game ends (an ending's `reason`)
+
+[[card]]
+id = "fort-hail"
+pic = "fort"
+when = ["docked FORT PATIENCE"]
+sure = true
+text = "FORT PATIENCE HAILS YOU. THE MAJOR ASKS WHO IS WINNING THE WAR."
+left = ["THE WAR IS OVER", "next fort-laugh"]
+right = ["YOU ARE, SIR", "credit +40", "pell -1"]
+
+[[card]]
+id = "fort-laugh"
+pic = "fort"
+lead = true
+text = "HE LAUGHS. THE WAR ENDS WHEN THE LEDGER SAYS SO. IN WRITING. STAMPED."
+left = ["I'LL FETCH IT", "set fetch"]
+right = ["SUIT YOURSELF", "pell +1"]
+
+[[card]]
+id = "treaty"
+pic = "ledger"
+when = ["docked COUNTING HOUSE", "fetch", "not proof", "credit 120-9999"]
+sure = true
+again = true
+text = "A CLERK SELLS STAMPED COPIES OF THE PEACE. 120 CREDITS. NO REFUNDS."
+left = ["BUY ONE", "credit -120", "set proof"]
+right = ["NOT TODAY"]
+
+[[card]]
+id = "fort-peace"
+pic = "fort"
+when = ["docked FORT PATIENCE", "proof"]
+sure = true
+text = "THE MAJOR READS THE TREATY TWICE. THEN HE SITS DOWN ON THE FLOOR."
+left = ["A LIFT HOME", "set peace", "credit +500", "wren +1"]
+right = ["LEAVE THEM BE", "set peace", "moss +1"]
+
+[[card]]
+id = "crate"
+pic = "crate"
+when = ["docked NOBODYS", "not crate", "turn 3-32"]
+sure = true
+text = "A MAN IN A WET COAT PAYS 150 TO TAKE A CRATE TO DRY WELL. NO QUESTIONS."
+left = ["TAKE IT", "set crate", "credit +150"]
+right = ["NO THANKS"]
+
+[[card]]
+id = "knock"
+pic = "crate"
+when = ["space", "crate", "not opened"]
+text = "THE CRATE IS KNOCKING. TONNE COUNTS THE CREW: ONE TOO MANY."
+left = ["OPEN IT", "set opened", "next bit"]
+right = ["KNOCK BACK", "tonne -1"]
+
+[[card]]
+id = "bit"
+pic = "bit"
+lead = true
+text = "A SMALL ROBOT CLIMBS OUT. ITS NAME IS BIT. IT WOULD LIKE TO STAY."
+left = ["IT CAN STAY", "set bit", "tonne +1"]
+right = ["BACK IN THE BOX", "tonne -1"]
+
+[[card]]
+id = "drop"
+pic = "crate"
+when = ["docked DRY WELL", "crate", "not opened"]
+sure = true
+text = "THE BUYER TAKES THE CRATE WITHOUT A WORD AND PAYS A BONUS."
+left = ["TAKE THE MONEY", "clear crate", "credit +100"]
+right = ["ASK WHAT IT WAS", "clear crate", "pell +1"]
+
+[[card]]
+id = "drop-open"
+pic = "crate"
+when = ["docked DRY WELL", "crate", "opened"]
+sure = true
+text = "THE BUYER FINDS THE CRATE OPEN AND EMPTY. HE WANTS HIS 150 BACK."
+left = ["PAY HIM", "clear crate", "credit -150"]
+right = ["SHOW HIM OUT", "clear crate", "hull -3"]
+
+[[card]]
+id = "packet"
+pic = "wren"
+when = ["space", "here wren", "turn 5-30", "not packet"]
+text = "WREN STILL HAS HER SEALED PACKET FOR DRY WELL. TWELVE YEARS LATE."
+left = ["WE'LL TAKE IT", "set packet", "wren +1"]
+right = ["THROW IT OUT", "wren -2"]
+
+[[card]]
+id = "packet-drop"
+pic = "wren"
+when = ["docked DRY WELL", "packet", "here wren"]
+sure = true
+text = "AN OLD WOMAN OPENS THE PACKET AND LAUGHS UNTIL SHE CRIES."
+left = ["ASK WHY", "clear packet", "wren +1", "credit +60"]
+right = ["LEAVE HER BE", "clear packet", "wren +2"]
+
+[[card]]
+id = "hungry"
+pic = "port"
+when = ["docked THIN SOUP", "grain 4-99"]
+sure = true
+text = "THIN SOUP IS HUNGRY AND CANNOT PAY WHAT PLENTY'S GRAIN IS WORTH."
+left = ["GIVE THEM 4", "grain -4", "wren +1", "moss +1"]
+right = ["NOT OUR PROBLEM", "pell +1", "wren -1"]
+
+[[card]]
+id = "moss-gauge"
+pic = "moss"
+when = ["space", "here moss"]
+text = "MOSS HAS GROWN OVER THE FUEL GAUGE. IT SEEMS PLEASED."
+left = ["SCRAPE IT OFF", "moss -1"]
+right = ["LEAVE IT", "moss +1", "fuel -1"]
+
+[[card]]
+id = "tonne-count"
+pic = "tonne"
+when = ["space", "here tonne", "hold 4-24"]
+text = "TONNE COUNTS THE HOLD AND IS ONE OUT. TONNE IS ALWAYS ONE OUT."
+left = ["COUNT IT AGAIN", "tonne +1", "fuel -1"]
+right = ["CLOSE ENOUGH", "tonne -1"]
+
+[[card]]
+id = "scrap-order"
+pic = "ledger"
+when = ["space", "here tonne", "turn 8-36"]
+text = "A LEDGER CUTTER HAILS. IT HAS A SCRAP ORDER FOR TONNE. THE FEE IS 100."
+left = ["PAY THE FEE", "credit -100", "tonne +1"]
+right = ["RUN FOR IT", "fuel -2", "tonne -1"]
+
+[[card]]
+id = "pell-error"
+pic = "pell"
+when = ["docked COUNTING HOUSE", "here pell", "owed 200-9999"]
+text = "PELL FINDS AN ERROR IN THE LEDGER'S SUMS. IN YOUR FAVOUR."
+left = ["REPORT IT", "pell +1"]
+right = ["SAY NOTHING", "owed -50", "pell -1"]
+
+[[card]]
+id = "choir"
+pic = "moss"
+when = ["choir", "here moss"]
+text = "THE CHOIR SINGS ON EVERY CHANNEL. MOSS STARTS DRAWING A MAP."
+left = ["KEEP THE MAP", "set map", "moss +1"]
+right = ["TURN IT OFF", "moss -1"]
+
+[[card]]
+id = "map-wake"
+pic = "wake"
+when = ["wake", "map"]
+sure = true
+text = "MOSS'S MAP LEADS TO A WRECK IN THE WAKE, ITS HOLD FULL OF PARTS."
+left = ["CUT THEM OUT", "clear map", "parts +4", "hull -3"]
+right = ["TOO RISKY", "clear map"]
+
+[[card]]
+id = "salvage"
+pic = "wake"
+when = ["wake"]
+again = true
+text = "WRECKS ON EVERY SIDE. ONE STILL HAS FUEL IN ITS TANKS."
+left = ["SIPHON IT", "fuel +4", "hull -2"]
+right = ["LEAVE IT"]
+
+[[card]]
+id = "dark-lamp"
+pic = "lamp"
+when = ["lamp dark", "parts 1-99"]
+sure = true
+again = true
+text = "THE LAMP IS DARK. WREN COULD FIX IT WITH A UNIT OF PARTS."
+left = ["FIX IT", "parts -1", "light", "wren +1"]
+right = ["FLY ON"]
+
+[[card]]
+id = "letter"
+pic = "ledger"
+when = ["space", "turn 20-40"]
+text = "A LETTER FROM THE LEDGER, THIRTY TURNS OLD. IT WISHES YOU WELL."
+left = ["FRAME IT", "pell +1"]
+right = ["BURN IT", "pell -1", "fuel +1"]
+
+[[card]]
+id = "nobodys"
+pic = "port"
+when = ["docked NOBODYS", "turn 28-40", "owed 400-9999"]
+sure = true
+text = "NOBODY'S HAS NO BANK AND NO LEDGER. THE CREW LIKES IT HERE."
+left = ["STAY FOR GOOD", "end NOBODYS"]
+right = ["FLY ON"]
+
+[[card]]
+id = "desk"
+pic = "ledger"
+when = ["docked COUNTING HOUSE", "turn 32-40", "owed 400-9999"]
+sure = true
+text = "THE LEDGER OFFERS YOU A DESK. THE LOAN COMES OUT OF YOUR PAY."
+left = ["SIGN", "end CLERK"]
+right = ["NOT YET"]
+
+[[card]]
+id = "wren-goes"
+pic = "wren"
+when = ["docked", "here wren", "wren 0-0"]
+sure = true
+again = true
+text = "WREN PACKS A BAG. SHE SAYS SHE HAS BEEN LATE BEFORE."
+left = ["GOOD LUCK", "leave wren"]
+right = ["DOUBLE HER PAY", "credit -100", "wren +1"]
+
+[[card]]
+id = "moss-goes"
+pic = "moss"
+when = ["docked", "here moss", "moss 0-0"]
+sure = true
+again = true
+text = "MOSS HAS PEELED ITSELF OFF THE ENGINE. IT IS HEADING FOR THE DOOR."
+left = ["LET IT GO", "leave moss"]
+right = ["BUY IT A LAMP", "credit -100", "moss +1"]
+
+[[card]]
+id = "tonne-goes"
+pic = "tonne"
+when = ["docked", "here tonne", "tonne 0-0"]
+sure = true
+again = true
+text = "TONNE HAS COUNTED ITS DAYS LEFT. IT WANTS TO SPEND THEM ELSEWHERE."
+left = ["LET IT GO", "leave tonne"]
+right = ["NEW BEARINGS", "credit -100", "tonne +1"]
+
+[[card]]
+id = "pell-goes"
+pic = "pell"
+when = ["docked", "here pell", "pell 0-0"]
+sure = true
+again = true
+text = "PELL HAS BALANCED THE BOOKS ONE LAST TIME, AND RESIGNS."
+left = ["ACCEPT IT", "leave pell"]
+right = ["A RAISE", "credit -100", "pell +1"]
+
+# Endings: the first whose reason matches and whose flags are set. Line 1 is
+# the cartridge's own (how the game ended, and how close a loss came); these
+# are the four lines under it, with a picture.
+[[ending]]
+reason = "PAID"
+when = ["peace"]
+pic = "fort"
+text = "THE SHIP IS YOURS. THE FORT'S BAND PLAYS AT THE SIGNING, BADLY, AND LOUD."
+
+[[ending]]
+reason = "PAID"
+when = ["bit"]
+pic = "bit"
+text = "THE SHIP IS YOURS. BIT PAINTS A NEW NAME ON THE HULL. IT IS SPELT WRONG."
+
+[[ending]]
+reason = "PAID"
+pic = "ship"
+text = "THE SHIP IS YOURS. THE CREW WANT A NEW NAME FOR IT. NOBODY AGREES."
+
+[[ending]]
+reason = "SEIZED"
+when = ["bit"]
+pic = "bit"
+text = "THE LEDGER TAKES THE SHIP. BIT WAS NOT ON THE INVENTORY. BIT STAYS WITH YOU."
+
+[[ending]]
+reason = "SEIZED"
+pic = "ledger"
+text = "THE LEDGER TAKES THE SHIP. THE CREW BUY YOU A DRINK AT HALFWAY."
+
+[[ending]]
+reason = "STRANDED"
+pic = "ship"
+text = "THE TANKS ARE DRY. YOU SIT OUT THE SILENCE AND WAIT FOR A PASSING SHIP."
+
+[[ending]]
+reason = "BROKE UP"
+pic = "wake"
+text = "THE HULL GIVES WAY. THE LIFEBOAT IS SMALL AND THE CREW ARE CLOSE FRIENDS NOW."
+
+[[ending]]
+reason = "ALONE"
+pic = "ship"
+text = "THE LAST OF THE CREW HAS GONE. YOU FLY ON ALONE AND TALK TO THE ENGINE."
+
+[[ending]]
+reason = "NOBODYS"
+pic = "port"
+text = "YOU SETTLE ON NOBODY'S. NOBODY COUNTS THE TURNS. THE LEDGER NEVER FINDS YOU."
+
+[[ending]]
+reason = "CLERK"
+pic = "ledger"
+text = "YOU WORK FOR THE LEDGER NOW. THE PAY IS REGULAR. SO ARE THE HOURS."

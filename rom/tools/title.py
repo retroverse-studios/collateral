@@ -16,6 +16,9 @@ import os
 import random
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import zones as Z  # noqa: E402
+
 W, H = 96, 80
 
 # The logo: 8 by 11 letters, 1 dot apart.
@@ -75,7 +78,6 @@ COLOURS = (
     + [0xAC]                                  # the tagline: light blue
     + [0x08, 0x08, 0x08]                      # the entries; the room lights the chosen one
 )
-NZONES = len(COLOURS)
 
 
 def picture():
@@ -106,7 +108,9 @@ def picture():
     return lit
 
 
-def zone_of_row(r):
+def old_zone_of_row(r):
+    """The title's own zones, before the card shared ZoneOf (tools/zones.py).
+    Kept to check that every lit row keeps its colour."""
     if LOGO_TOP <= r < LOGO_TOP + LOGO_H:
         return r - LOGO_TOP
     if r == RULE_ROW:
@@ -118,6 +122,25 @@ def zone_of_row(r):
         if t - 2 <= r <= t + 5:
             return 16 + i
     return 0                    # nothing lit in this row
+
+
+def zone_of_row(r):
+    return Z.ZONES[r]
+
+
+# The shared zones the title's own were cut into, and what each was part
+# of: they take that zone's colour. 20-24 are rows the title leaves blank.
+SPLIT = {25: 12, 26: 12, 27: 16, 28: 18, 29: 19}
+COLOURS = COLOURS + [0x00] * 5 + [COLOURS[SPLIT[z]] for z in range(25, 30)]
+NZONES = len(COLOURS)
+assert NZONES == Z.N
+
+
+def check_zones(lit):
+    """Every row the title lights, logo, scene or words, keeps its colour."""
+    rows = {y for _, y in lit} | {t + k for t in TEXT_ROWS for k in range(5)}
+    for r in rows:
+        assert COLOURS[zone_of_row(r)] == COLOURS[old_zone_of_row(r)], r
 
 
 def columns(lit):
@@ -152,11 +175,10 @@ def write(outdir):
         f.write("ZoneCol .byte " + ",".join("$%02X" % c for c in COLOURS) + "\n")
         f.write("TiRow   .byte " + ",".join(str(r) for r in TEXT_ROWS) + "\n")
     with open(os.path.join(outdir, "title_zone.inc"), "w") as f:
-        f.write("; Made by tools/title.py: the zone of each row, by the kernel's index 79 - row.\n")
-        zs = [zone_of_row(79 - y) for y in range(H)]
-        f.write("ZoneOf\n")
-        for i in range(0, H, 16):
-            f.write("        .byte " + ",".join(str(z) for z in zs[i:i + 16]) + "\n")
+        Z.write(f)
+    with open(os.path.join(outdir, "card_zone.inc"), "w") as f:
+        Z.write_card(f)
+    check_zones(lit)
     return lit
 
 

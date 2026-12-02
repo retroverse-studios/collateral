@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.join(ROOT, "kit", "tools"))
 sys.path.insert(0, os.path.join(HERE, "..", "tools"))
 sys.path.insert(0, HERE)
 from labtest import Lab, report      # noqa: E402
-from make_font import G as FONT      # noqa: E402
+from font import G as FONT           # noqa: E402  (tools/font.py: the kit's and the gauge glyphs)
 from model import game as GM         # noqa: E402
 from model import places as P        # noqa: E402
 from model import news as N          # noqa: E402

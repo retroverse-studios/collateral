@@ -24,10 +24,14 @@ Flying away undocks.
 5. Interest, if the turn is a multiple of 5.
 6. The history records the world.
 7. The turn counter goes up, and the endings are checked.
+8. If the game goes on, an event card may be drawn (`events.draw`): 0 coins
+   if a sure card shows, else 1 for whether a pool card shows and 1 more
+   for which. While a card is up, the only actions are its two answers.
 
 Numbers marked "tune" are for the simulator (`sim.py`) to set.
 """
 
+from . import events as E
 from . import places as P
 from .rng import Rng
 
@@ -88,7 +92,7 @@ WAKE_EVERY = 4
 HISTORY = 16
 MAX_DELAY = 15
 
-ENDINGS = ("PAID", "SEIZED", "STRANDED", "BROKE UP")
+ENDINGS = tuple(E.REASONS)    # the rules' four, then those the crew and the cards bring
 
 
 def dist(a, b):
@@ -214,6 +218,14 @@ class Game:
         self.over = None
         self.inspections = 0
         self.log = []
+        # The cards (decisions 28): story flags, each crew member's trust and
+        # who has gone, the cards shown this game (bit i, card i), and the card
+        # waiting for an answer.
+        self.flags = 0
+        self.trust = [E.TRUST_START] * len(E.CREW)
+        self.gone = 0
+        self.shown = 0
+        self.card = None
         # Start the world: seeded prices and a first job board, then a history
         # of 16 copies, as if nothing had changed before the game began.
         for i in range(P.N_PORTS):
@@ -244,6 +256,7 @@ class Game:
         c.short = list(self.short)
         c.jobs = list(self.jobs)
         c.history = list(self.history)
+        c.trust = list(self.trust)
         c.log = []
         return c
 
@@ -267,6 +280,8 @@ class Game:
         """Every action the player could take now. Sable will use this too."""
         if self.over:
             return []
+        if self.card is not None:
+            return [("answer", 0), ("answer", 1)]
         acts = [("wait",)]
         for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
             to = (self.ship[0] + dx, self.ship[1] + dy)
@@ -321,6 +336,17 @@ class Game:
         assert not self.over, "the game is over"
         kind = a[0]
         port = self.port_here()
+        if kind == "answer":
+            assert self.card is not None, "no card to answer"
+            nxt = E.apply(self, E.DECK.cards[self.card].effects[a[1]])
+            self.log.append(("answer", self.card, a[1]))
+            self.card = None
+            if nxt is not None and not self.over:
+                self._show(nxt)
+            if not self.over:
+                self._check_endings()
+            return
+        assert self.card is None, "a card is waiting for an answer"
         if kind == "fly":
             to = a[1]
             assert dist(to, self.ship) == 1, a
@@ -443,6 +469,15 @@ class Game:
         self.history = [Snapshot(self)] + self.history[:HISTORY - 1]
         self.turn += 1
         self._check_endings()
+        if not self.over:
+            c = E.draw(self)
+            if c is not None:
+                self._show(c)
+
+    def _show(self, c):
+        self.card = c
+        self.shown |= 1 << c
+        self.log.append(("card", E.DECK.cards[c].id))
 
     def _patrol_turn(self):
         if self.cool:
@@ -521,6 +556,8 @@ class Game:
             self.over = "PAID"
         elif self.hull == 0:
             self.over = "BROKE UP"
+        elif self.gone == (1 << len(E.CREW)) - 1:
+            self.over = "ALONE"
         elif self._stranded():
             self.over = "STRANDED"
         elif self.turn > LOAN_TURNS and not self._grace():

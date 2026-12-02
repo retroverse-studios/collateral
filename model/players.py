@@ -10,6 +10,7 @@ They choose from `Game.legal()`, the list Sable will choose from too.
 import heapq
 import random
 
+from . import events as E
 from . import places as P
 from . import game as G
 from . import news as N
@@ -59,6 +60,26 @@ def port_pos(i):
     return P.PORTS[i][1]
 
 
+def worth(g):
+    """How well placed a ship is, for choosing a card's answer."""
+    if g.over and g.over != "PAID":
+        return -100000
+    return (4 * g.fuel + 3 * g.hull + (g.credit - g.owed) // 4 + 8 * sum(g.goods)
+            + 15 * sum(g.trust) - 200 * bin(g.gone).count("1"))
+
+
+def best_answer(g):
+    """The answer that leaves the ship best placed, as far as one card shows.
+    A careful player sees what each answer does, which a person has to guess
+    from the words (as in Many Worlds' careful player)."""
+    tries = []
+    for i in (0, 1):
+        c = g.clone()
+        c.act(("answer", i))
+        tries.append((worth(c), -i))
+    return ("answer", -max(tries)[1])
+
+
 class Careless:
     """Picks a port at random, flies straight at it, and does whatever it
     feels like when it gets there. Never checks the fuel."""
@@ -70,6 +91,8 @@ class Careless:
         self.target = None
 
     def choose(self, g):
+        if g.card is not None:
+            return ("answer", self.r.randrange(2))
         acts = g.legal()
         port = g.port_here()
         if port is not None and (self.target is None or port == self.target):
@@ -105,6 +128,8 @@ class Careful:
         pass
 
     def choose(self, g):
+        if g.card is not None:
+            return best_answer(g)
         port = g.port_here()
         target = self.target(g)
         if port is not None:
@@ -255,6 +280,8 @@ class Heading(Careful):
         self.to = to
 
     def choose(self, g):
+        if g.card is not None:
+            return best_answer(g)
         if self.to is not None:
             if g.ship == port_pos(self.to):
                 self.to = None
@@ -306,6 +333,8 @@ class Oracle(Careful):
         return score(c)
 
     def choose(self, g):
+        if g.card is not None:
+            return best_answer(g)
         a = self.go.choose(g) if self.go.to is not None else Careful.choose(self, g)
         port = g.port_here()
         if port is None or self.go.to is not None:
@@ -372,6 +401,8 @@ class Planner(Oracle):
         return c
 
     def choose(self, g):
+        if g.card is not None:
+            return best_answer(g)
         # Once the purse covers the loan, or time is short, go and pay: no
         # more detours on the strength of old news.
         if g.owed and self.go.to is None and (
@@ -392,6 +423,115 @@ class Planner(Oracle):
                 guard += 1
             total += score(c)
         return total // self.SAMPLES
+
+
+PLACE_VALUES = (E.V_PORT, E.V_DOCKED, E.V_CHOIR, E.V_WAKE, E.V_LAMP)
+
+
+def card_places(g, conds):
+    """The sectors where a card's place conditions hold, or None if it can
+    be shown anywhere."""
+    d = {v: (lo, hi) for v, lo, hi in conds if v in PLACE_VALUES}
+    if E.V_PORT in d and d[E.V_PORT][0] != 255:
+        return [port_pos(d[E.V_PORT][0])]
+    if d.get(E.V_DOCKED) == (1, 1):
+        return [port_pos(i) for i in range(P.N_PORTS)]
+    if E.V_CHOIR in d:
+        return sorted(P.CHOIR)
+    if E.V_WAKE in d:
+        return [g.wake]
+    if E.V_LAMP in d:
+        lit = d[E.V_LAMP][0] == 2
+        return [s for i, s in enumerate(P.LAMPS) if bool(g.lamps >> i & 1) == lit]
+    return None
+
+
+class Story(Careful):
+    """Plays for the stories, not the loan: the deck compiler's way of
+    showing that every card can come up and every ending can be reached
+    (rom/tools/deck.py). It goes where a card not yet shown is waiting (a
+    port, the Choir, the Wake, a dark lamp) once every other condition of
+    that card holds, and answers by coin, or unkindly: the answer that
+    leaves the crew trusting it least. Otherwise it plays as the careful
+    captain."""
+
+    name = "story"
+
+    def __init__(self, seed, unkind=False, reach=99, curious=False, only=None, rich=0):
+        self.r = random.Random(seed * 31 + 7)
+        self.unkind = unkind
+        self.curious = curious      # answers as the careful captain, but for the story
+        self.reach = reach          # goes no further than this for a card
+        self.only = only            # the ids of the cards it goes for, or None: any
+        self.rich = rich            # trades until it has this much before going for one
+        self.tried = set()
+        self.go = Heading(seed)
+
+    def answer(self, g):
+        if self.curious:
+            card = E.DECK.cards[g.card]
+            on = [any(op in (E.E_SET, E.E_NEXT) for op, _ in eff) for eff in card.effects]
+            if on[0] != on[1]:
+                return ("answer", on.index(True))
+            return best_answer(g)
+        if not self.unkind:
+            return ("answer", self.r.randrange(2))
+        tries = []
+        for i in (0, 1):
+            c = g.clone()
+            c.act(("answer", i))
+            tries.append((sum(c.trust) - 4 * bin(c.gone).count("1"), self.r.random(), i))
+        return ("answer", min(tries)[2])
+
+    def wanted(self, g):
+        out = []
+        for c in E.DECK.cards:
+            if c.lead or g.shown >> c.index & 1:     # what it has seen, even if it may come again
+                continue
+            if self.only is not None and c.id not in self.only:
+                continue
+            rest = [x for x in c.conds if x[0] not in PLACE_VALUES]
+            if not all(lo <= E.value(g, v) <= hi for v, lo, hi in rest):
+                continue
+            for s in card_places(g, c.conds) or []:
+                if (s, c.index) not in self.tried and G.dist(g.ship, s) <= self.reach:
+                    out.append((G.dist(g.ship, s), s, c))
+        return out
+
+    def choose(self, g):
+        if g.card is not None:
+            return self.answer(g)
+        if self.go.to is not None:                  # on the way to a card's port
+            if g.ship == port_pos(self.go.to) and not g.docked:
+                self.go.to = None
+                return ("dock",)
+            return self.go.choose(g)
+        # When time is short, or the purse covers the loan, pay it first.
+        home = g.owed and (self.must_go_home(g) or g.credit - self.KEEP >= g.owed)
+        want = [] if home or g.credit < self.rich else self.wanted(g)
+        if want:
+            if self.unkind:                 # the nearest card, to hurry the crew out
+                _, s, c = min(want, key=lambda t: t[:2])
+            else:                           # story beats first
+                _, s, c = min(want, key=lambda t: (not t[2].sure, t[0], t[1]))
+            dock = any(v == E.V_DOCKED and lo == 1 for v, lo, _ in c.conds)
+            if g.ship == s:
+                self.tried.add((s, c.index))
+                if dock and not g.docked:
+                    return ("dock",)
+                if not dock:
+                    return ("wait",)
+            elif dock:
+                self.tried.add((s, c.index))
+                self.go.to = P.PORT_AT[s]
+                return self.go.choose(g)
+            elif not self.curious:
+                step, need = route(g, s)
+                if step is not None and g.fuel >= need + self.SPARE:
+                    return ("fly", step)
+        return Careful.choose(self, g)
+
+    SPARE = 6          # fuel left on arrival, to get on to a port
 
 
 def play(seed, player_cls, trace=False, level=None):

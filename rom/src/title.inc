@@ -140,16 +140,23 @@ TiDirty ora tdirty
         sta thalf
         rts
 
-; TiLight: the chosen entry gold, the others grey.
+; TiLight: the chosen entry gold, the others grey. The card's zones cut
+; the second and third entries in two (tools/zones.py).
         SUBROUTINE
 TiLight lda ZoneCol+Z_ENTRY
         sta zc+Z_ENTRY
         sta zc+Z_ENTRY+1
         sta zc+Z_ENTRY+2
+        sta zc+28
+        sta zc+29
         ldx tsel
         lda #SEL_COL
         sta zc+Z_ENTRY,x
+        ldy TiZ2,x
+        sta zc,y
         rts
+
+TiZ2    .byte 17, 28, 29        ; each entry's second zone (tools/zones.py)
 
 ; TiShine: the logo's colours, with a white row running down it for 22
 ; frames in every 128, its neighbours at their hue's brightest.

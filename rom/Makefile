@@ -14,9 +14,9 @@ CHECK    := node $(HOME)/.claude/skills/atari-2600/scripts/check.mjs
 
 all: $(ROM)
 
-$(GEN)/font.inc: $(KIT)/tools/make_font.py
+$(GEN)/font.inc: tools/font.py $(KIT)/tools/make_font.py
 	@mkdir -p $(GEN)
-	$(PY) $(KIT)/tools/make_font.py $@
+	$(PY) tools/font.py $@
 $(GEN)/dither.inc: $(KIT)/tools/make_dither.py
 	@mkdir -p $(GEN)
 	$(PY) $(KIT)/tools/make_dither.py $@
@@ -24,7 +24,7 @@ $(GEN)/map_const.inc: tools/map.py ../model/game.py ../model/places.py ../tools/
 	@mkdir -p $(GEN)
 	$(PY) tools/map.py $(GEN)
 
-$(GEN)/title_pic.inc: tools/title.py
+$(GEN)/title_pic.inc: tools/title.py tools/zones.py
 	@mkdir -p $(GEN)
 	$(PY) tools/title.py $(GEN)
 

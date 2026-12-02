@@ -1,5 +1,5 @@
 ; The title's variables. zc is read by the kernel in the fixed slice.
-TI_ZONES        = 20
+TI_ZONES        = 30            ; tools/zones.py: the card's zones too
 zc      ds TI_ZONES             ; each zone's colour this frame
 tsel    ds 1                    ; the chosen entry: 0 set sail, 1 the level, 2 the picture
 tstep   ds 1                    ; columns of the picture copied, 0-12

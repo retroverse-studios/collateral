@@ -177,8 +177,8 @@ def test_upgrades_once_each_at_the_yard():
 
 def test_oracle_pays_where_careful_does_not():
     from .players import Oracle
-    assert play(8, Careful).over != "PAID"
-    assert play(8, Oracle).over == "PAID"
+    assert play(1, Careful).over != "PAID"
+    assert play(1, Oracle).over == "PAID"
 
 
 def test_new_games_differ():
@@ -243,3 +243,72 @@ def test_line1_fits():
                         f = N.fact(g, (x, y), name)
                         assert not f or line.endswith(" " + f)
             g.act(p.choose(g))
+
+
+# -- the cards (decisions 28) ---------------------------------------------------
+
+from . import events as E    # noqa: E402
+
+
+def docked_at(g, port):
+    g.ship = P.PORTS[port][1]
+    g.docked = True
+
+
+def test_sure_card_draws_no_coin():
+    g = G.Game(3)
+    docked_at(g, 3)                                     # Fort Patience
+    s = g.rng.s
+    assert E.draw(g) == E.DECK.ids["fort-hail"]
+    assert g.rng.s == s
+
+
+def test_pool_draw_takes_two_coins_or_one():
+    g = G.Game(5)
+    g.ship, g.docked = (4, 2), False                    # open space
+    pool = [c.index for c in E.DECK.cards
+            if not c.lead and not c.sure and c.matches(g)]
+    assert pool
+    s = g.rng.s
+    c = E.draw(g)
+    r = G.Rng(s)
+    first = r.rand8()
+    if first < E.EVENT_CHANCE:
+        assert c == pool[r.below(len(pool))]
+    else:
+        assert c is None
+    assert g.rng.s == r.s
+
+
+def test_answer_leads_on_and_clamps():
+    g = G.Game(3)
+    docked_at(g, 3)
+    g._show(E.DECK.ids["fort-hail"])
+    assert g.legal() == [("answer", 0), ("answer", 1)]
+    g.act(("answer", 0))                                # THE WAR IS OVER
+    assert g.card == E.DECK.ids["fort-laugh"]
+    g.act(("answer", 0))                                # I'LL FETCH IT
+    assert g.card is None and g.flags >> E.DECK.flags.index("fetch") & 1
+    g.trust[3] = 3
+    E.apply(g, [(E.E_TRUST + 3, 3), (E.E_FUEL, 6), (E.E_CREDIT, -127)])
+    assert g.trust[3] == 3 and g.fuel <= g.fuel_max and g.credit >= 0
+
+
+def test_endings_by_flag():
+    g = G.Game(3)
+    g.over = "PAID"
+    assert E.DECK.ending(g)[1].when_src == []
+    g.flags |= 1 << E.DECK.flags.index("peace")
+    assert E.DECK.ending(g)[1].when_src == ["peace"]
+    g.gone = 15
+    g.over = None
+    g._check_endings()
+    assert g.over == "ALONE"
+
+
+def test_deck_fits_the_screen():
+    for c in E.DECK.cards:
+        assert len(E.wrap(c.text)) <= 3, c.id
+        assert all(len(w) <= 22 for w in c.words), c.id
+    for e in E.DECK.endings:
+        assert len(E.wrap(e.text)) <= 4, e.reason
