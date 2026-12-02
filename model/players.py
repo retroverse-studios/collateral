@@ -455,20 +455,23 @@ class Story(Careful):
 
     name = "story"
 
-    def __init__(self, seed, unkind=False, reach=99, curious=False, only=None, rich=0):
+    def __init__(self, seed, unkind=False, reach=99, curious=False, only=None, rich=0,
+                 wants=None):
         self.r = random.Random(seed * 31 + 7)
         self.unkind = unkind
         self.curious = curious      # answers as the careful captain, but for the story
         self.reach = reach          # goes no further than this for a card
         self.only = only            # the ids of the cards it goes for, or None: any
         self.rich = rich            # trades until it has this much before going for one
+        self.wants = wants          # the flags it answers to set, or None: any
         self.tried = set()
         self.go = Heading(seed)
 
     def answer(self, g):
         if self.curious:
             card = E.DECK.cards[g.card]
-            on = [any(op in (E.E_SET, E.E_NEXT) for op, _ in eff) for eff in card.effects]
+            on = [any(op == E.E_NEXT or (op == E.E_SET and (self.wants is None or n in self.wants))
+                      for op, n in eff) for eff in card.effects]
             if on[0] != on[1]:
                 return ("answer", on.index(True))
             return best_answer(g)

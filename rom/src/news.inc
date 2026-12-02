@@ -175,6 +175,22 @@ NewsStep
         beq NHeard              ; with the delay map done: has word of Sable come?
         rts
 
+; NLamp: a card lit a lamp (effects.inc), so the news comes sooner from
+; now: tstage TS_LAMP to TS_LAMP+15, a half row of the delay map each, as
+; at the end of a turn; then tstage is 0, and the chart redoes the reports.
+        SUBROUTINE
+NLamp   lda tstage
+        sec
+        sbc #TS_LAMP
+        jsr DelayRow
+        inc tstage
+        lda tstage
+        cmp #TS_LAMP+16
+        bne .x
+        lda #0
+        sta tstage
+.x      rts
+
 ; NHeard: has word that Sable paid in full reached the ship? The history
 ; slot as old as the Counting House's news keeps whether Sable still owes
 ; (model/events.py, sable_heard). Into pDH, for the draw, and the ledger,

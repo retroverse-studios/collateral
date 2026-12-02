@@ -333,7 +333,7 @@ def test_log_round_trip_and_refusals():
                 r = L.restore(c)
                 assert r is not None
                 assert (r.turn, r.fuel, r.hull, r.goods, r.lamps, r.trust, r.gone, r.flags) == \
-                       (g.turn, g.fuel, g.hull, g.goods, g.lamps | 1, g.trust, g.gone, g.flags)
+                       (g.turn, g.fuel, g.hull, g.goods, g.lamps | 1, g.trust, g.gone, g.flags & 255)
                 assert r.credit == g.credit // 10 * 10 and r.owed >= g.owed > r.owed - 10
                 assert r.ship == P.PORTS[P.COUNTING_HOUSE][1] and r.docked
                 bad = c[:7] + L.ALPHABET[(L.ALPHABET.index(c[7]) + 1) % 32] + c[8:]

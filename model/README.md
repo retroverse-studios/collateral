@@ -27,7 +27,7 @@ python3 -m pytest model               # the tests
 
 ## What is in, and what is not yet
 
-In: the map, flying, fuel, the Choir, hull, the loan and its interest, docking as a turn with free trading while docked, upgrades at Tonne's Yard, prices that drift, shortages that fade, trade, jobs, news and history (16 turns), lamps in the delay, the patrol with its beat, chase and inspections, the Wake's drift, the four overlays, line 2 of the chart. The event cards (M5): story flags, the crew's trust and leaving, relighting a lamp and salvage at the Wake by a card, the crate as quiet cargo, and seven ways to end.
+In: the map, flying, fuel, the Choir, hull, the loan and its interest, docking as a turn with free trading while docked, upgrades at Tonne's Yard, prices that drift, shortages that fade, trade, jobs, news and history (16 turns), lamps in the delay, the patrol with its beat, chase and inspections, the Wake's drift, the four overlays, line 2 of the chart. The event cards (M5): story flags, the crew's trust and leaving, relighting a lamp and salvage at the Wake by a card, the crate as quiet cargo, and seven ways to end. Answers that reach the world (the patrol, a shortage, Sable's credit) and sixteen flags, eight of them what the world remembers (decisions 30).
 
 Sable (M6, decisions 29): races the player to pay its own loan, taking jobs and trading. The history records Sable's sector and whether it still owes. A crew member who has gone does not yet make their gauge cost more.
 

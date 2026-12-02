@@ -13,7 +13,9 @@ c = rotate_left(c) ^ byte, from 0. A mistyped or changed code fails it, or
 names something no game could have, and is refused.
 
 The cards shown are not kept, so a card that shows once may show again;
-the story flags keep each story line where it was.
+the first eight story flags keep each story line where it was. The other
+eight are what the world remembers of the captain (grudges, favours, a
+dispatch aboard), and the new world, dealt afresh, has forgotten them.
 """
 
 from . import game as G
@@ -59,7 +61,7 @@ def fields(g):
             "grain": g.goods[0], "ore": g.goods[1], "parts": g.goods[2],
             "upg": (g.hold_max != G.HOLD_MAX) | (g.fuel_max != G.FUEL_MAX) << 1,
             "lamps": g.lamps, "trust": sum(t << 2 * c for c, t in enumerate(g.trust)),
-            "gone": g.gone, "flags": g.flags, "seed": g.rng.s & 255}
+            "gone": g.gone, "flags": g.flags & 255, "seed": g.rng.s & 255}
 
 
 def _part(name):

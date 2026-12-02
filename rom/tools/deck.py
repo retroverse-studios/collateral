@@ -147,6 +147,7 @@ def write(outdir):
         f.write(f"EVENT_CHANCE = {E.EVENT_CHANCE}\nTRUST_START = {E.TRUST_START}\n")
         for name in ("E_FUEL", "E_HULL", "E_CREDIT", "E_OWED", "E_GOOD", "E_TRUST", "E_LEAVE",
                      "E_SET", "E_CLEAR", "E_LIGHT", "E_NEXT", "E_END",
+                     "E_PATROL", "E_SHORT", "E_SABLE", "LOG_FLAGS",
                      "V_FUEL", "V_HULL", "V_HOLD", "V_ROOM", "V_TURN", "V_GOOD", "V_CREDIT",
                      "V_OWED", "V_PORT", "V_DOCKED", "V_CHOIR", "V_WAKE", "V_LAMP", "V_JOBS",
                      "V_TRUST", "V_GONE", "V_FLAG", "V_SABLE"):
@@ -166,14 +167,15 @@ def write(outdir):
             f.write(label + "\n")
             for i in range(0, 256, 16):
                 f.write("        .byte " + ",".join(f"${v:02X}" for v in vals[i:i + 16]) + "\n")
-        secs = [(x, y) for y in range(P.H) for x in range(P.W)]
-        port = [P.PORT_AT.get(q, 255) for q in secs]
-        choir = [int(q in P.CHOIR) for q in secs]
-        lamp = [(1 << P.LAMPS.index(q)) if q in P.LAMPS else 0 for q in secs]
-        for label, vals in (("EvSecPort", port), ("EvSecChoir", choir), ("EvSecLamp", lamp)):
-            f.write(label + "\n")
-            for i in range(0, 64, 16):
-                f.write("        .byte " + ",".join(str(v) for v in vals[i:i + 16]) + "\n")
+        sec = lambda q: q[1] * 8 + q[0]
+        # Lists the events slice searches, smaller than a table a sector:
+        # each port's sector; and the Choir's and the lamps' (0: the Choir,
+        # else the lamp's bit)
+        f.write("EvPortSec .byte " + ",".join(str(sec(q)) for _, q in P.PORTS) + "\n")
+        spots = [(sec(q), 0) for q in sorted(P.CHOIR)] + [(sec(q), 1 << i) for i, q in enumerate(P.LAMPS)]
+        f.write(f"N_SPOTS = {len(spots)}\n")
+        f.write("EvSpotSec .byte " + ",".join(str(s) for s, _ in spots) + "\n")
+        f.write("EvSpotWhat .byte " + ",".join(str(w) for _, w in spots) + "\n")
         base = [P.BASE_PRICE[g][i] for i in range(P.N_PORTS) for g in range(P.N_GOODS)]
         f.write("EvBase  .byte " + ",".join(str(v) for v in base) + "\n")
     with open(os.path.join(outdir, "deck_events.inc"), "w") as f:
@@ -246,32 +248,38 @@ def check(games):
 
     deck = E.DECK
 
-    def line_of(e):
-        """The cards a story line runs through to set an ending's flags: those
-        that set a flag it needs, those whose conditions need such a flag
-        (added as they are found), and the cards that lead to any of them."""
-        flags, cards = set(e.when_src) - {"sable free"}, set()
+    def needs(c):
+        return {deck.flags[v - E.V_FLAG] for v, lo, _ in c.conds
+                if E.V_FLAG <= v < E.V_FLAG + E.MAX_FLAGS and lo == 1}
+
+    def line_of(flags):
+        """The cards a story line runs through to set these flags: those that
+        set one, those whose conditions need such a flag (added as they are
+        found), and the cards that lead to any of them. -> (cards, flags)."""
+        flags, cards = set(flags), set()
         grew = True
         while grew:
             grew = False
             for c in deck.cards:
-                sets = {deck.flags[n.bit_length() - 1] for eff in c.effects for op, n in eff
-                        if op == E.E_SET}
-                needs = {deck.flags[v - E.V_FLAG] for v, lo, _ in c.conds
-                         if E.V_FLAG <= v < E.V_FLAG + 8 and lo == 1}
+                sets = {deck.flags[n] for eff in c.effects for op, n in eff if op == E.E_SET}
                 leads = {deck.cards[n].id for eff in c.effects for op, n in eff if op == E.E_NEXT}
                 if c.id not in cards and (sets & flags or leads & cards):
                     cards.add(c.id)
-                    flags |= needs
+                    flags |= needs(c)
                     grew = True
-        return cards
+        return cards, flags
 
     lines = {}
-    for e in deck.endings:
-        cards = line_of(e)
+    for e in deck.endings:              # each ending's story line
+        cards, flags = line_of(set(e.when_src) - {"sable free"})
         if cards:                       # an ending that needs only Sable's news has no line
-            lines["line:" + "+".join(e.when_src)] = cards
-    lines = [(k, lambda s, only=v: Story(s, curious=True, only=only, rich=900))
+            lines["line:" + "+".join(e.when_src)] = (cards, flags)
+    for c in deck.cards:                # and each card that needs a flag: what comes back
+        if needs(c) and not any(c.id in v[0] for v in lines.values()):
+            cards, flags = line_of(needs(c))
+            lines["line:" + c.id] = (cards | {c.id}, flags)
+    lines = [(k, lambda s, only=v[0], wants=v[1]: Story(s, curious=True, only=only, rich=900,
+                                                      wants={deck.flags.index(f) for f in wants}))
              for k, v in lines.items()]
     players = lines + [("careful", Careful), ("careless", Careless),
                ("story", lambda s: Story(s)),

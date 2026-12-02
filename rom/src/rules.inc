@@ -129,7 +129,7 @@ NewStep lda nstep
         rts
 .n0     cmp #2
         bne .n1
-        ldx #8                  ; no shortages
+        ldx #L_RELAMP           ; no shortages (9 bytes); and for the cards, 12
         lda #0
 .z      sta buf,x
         dex
@@ -139,7 +139,7 @@ NewStep lda nstep
         jsr LedStore
         lda #TRUST_START*%01010101   ; the cards: no flags, every crew member's
         sta buf+1               ; trust as it starts, nobody gone, no card
-        ldx #L_EVCARD+1         ; shown (buf is 0 but for the trust)
+        ldx #L_RELAMP+1         ; shown, word of Sable, flags 8-15 (buf is 0 but for the trust)
         lda #L_EV
         jsr LedStore
         jsr SbNew

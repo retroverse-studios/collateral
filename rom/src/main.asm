@@ -18,13 +18,15 @@ SL_NEWS         = 8             ; the news: by FarCall
 SL_CARD         = 9             ; the card room: events and endings
 SL_EVENTS       = 10            ; how a turn ends, and the draw: by FarCall
 SL_CARDS        = 11            ; the cards' words and effects (tools/deck.py)
-SL_ENDS         = SL_CARDS + 2  ; the endings
+SL_ENDS         = SL_CARDS + CARD_SLICES   ; the endings
 SL_PICS         = SL_ENDS + 1   ; the pictures (tools/pics.py)
 SL_LOG          = SL_PICS + 2   ; the ship's log: by FarCall
 SL_SABLE        = SL_LOG + 1    ; Sable's turn: by FarCall
 SL_SABLE2       = SL_SABLE + 1  ; and its second half
 SL_SYMS         = SL_SABLE2 + 1 ; the chart's symbols: by FarCall
 SL_SOUND        = SL_SYMS + 1   ; sound: by FarCall
+SL_EFFECT       = SL_SOUND + 1  ; an answer's effects: by FarCall
+TS_LAMP         = 70            ; tstage 70-85: the delay map again, after a lamp is lit
 SNDB            = 7             ; RAM bank: the sound's state (with Sable's prices)
 SND_POS         = $40           ; 2: the next note, and this one's frames left
 
@@ -79,6 +81,8 @@ L_EV            = $74           ; the cards (decisions 28): the story flags, the
                                 ; (SHOWN_BYTES, bit i card i), then the card to show
 L_EVCARD        = 3 + SHOWN_BYTES
 L_EVHEARD       = L_EVCARD + 1  ; 1 once word has come that Sable has paid in full
+L_EVFLAGS2      = L_EVHEARD + 1 ; the story flags 8-15: what the world remembers (decisions 30)
+L_RELAMP        = L_EVFLAGS2 + 1; TS_LAMP once a card has lit a lamp, for the chart; else 0
 L_SABLE         = $80           ; 16: Sable's ship, as the game's ship fields lie (ship to
                                 ; owed, docked to upg: sable.inc swaps them), its goal, why
 L_SCARGO        = $90           ; 4 * 5: Sable's jobs aboard
@@ -220,11 +224,7 @@ ZPEND   SET CARDZP_END
         include "deck_events.inc"
         ECHO "slice 10, the events:", [$F800 - *]d, "bytes free"
 
-        include "deck_cards.inc"
-        IF CARD_SLICES != 2
-            ECHO "main.asm keeps two slices for the cards, not", CARD_SLICES
-            ERR
-        ENDIF
+        include "deck_cards.inc"        ; CARD_SLICES of them: SL_ENDS is after
         org SL_ENDS * $800
         rorg $F000
         include "deck_ends.inc"
@@ -237,31 +237,37 @@ ZPEND   SET CARDZP_END
         org SL_LOG * $800
         rorg $F000
         include "log.inc"
-        ECHO "slice 16, the ship's log:", [$F800 - *]d, "bytes free"
+        ECHO "slice", [SL_LOG]d, "is the ship's log:", [$F800 - *]d, "bytes free"
 
         org SL_SABLE * $800
         rorg $F000
         include "sable.inc"
-        ECHO "slice 17, Sable:", [$F800 - *]d, "bytes free"
+        ECHO "slice", [SL_SABLE]d, "is Sable:", [$F800 - *]d, "bytes free"
 
         org SL_SABLE2 * $800
         rorg $F000
         include "sable_act.inc"
-        ECHO "slice 18, Sable acting:", [$F800 - *]d, "bytes free"
+        ECHO "slice", [SL_SABLE2]d, "is Sable acting:", [$F800 - *]d, "bytes free"
 
         org SL_SYMS * $800
         rorg $F000
         include "syms.inc"
-        ECHO "slice 19, the chart's symbols:", [$F800 - *]d, "bytes free"
+        ECHO "slice", [SL_SYMS]d, "is the chart's symbols:", [$F800 - *]d, "bytes free"
 
         org SL_SOUND * $800
         rorg $F000
         include "sound.inc"
-        ECHO "slice 20, sound:", [$F800 - *]d, "bytes free"
+        ECHO "slice", [SL_SOUND]d, "is sound:", [$F800 - *]d, "bytes free"
 
-        org (SL_SOUND + 1) * $800
+        org SL_EFFECT * $800
         rorg $F000
-        ds (SLICES - 2 - SL_SOUND) * $800, $FF
+SB_CREDIT       = credit - ship ; Sable's credit in L_SABLE, as the ship fields lie
+        include "effects.inc"
+        ECHO "slice", [SL_EFFECT]d, "is the effects:", [$F800 - *]d, "bytes free"
+
+        org (SL_EFFECT + 1) * $800
+        rorg $F000
+        ds (SLICES - 2 - SL_EFFECT) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

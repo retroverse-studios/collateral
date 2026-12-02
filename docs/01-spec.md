@@ -160,7 +160,7 @@ Fixed, from `setting-ideas.md` (open question E). Twelve places; their sectors a
 
 Each turn, after the move, the game looks for the cards whose conditions match: the place (a sector, a kind of place, or anywhere), gauges (each with a range), the hold (a good is or is not aboard), flags (set or clear), the turn (a range). From those it picks one with the seeded coin, as SwipeVerse does (`how-it-works.md`, "The draw"). If none match, no card is shown.
 
-A card is two answers. An answer can change each gauge by -6 to +6, change credit by a signed amount, change a crew member's trust, set or clear a flag, add or remove cargo, and lead to another card or an ending.
+A card is two answers. An answer can change each gauge by -6 to +6, change credit by a signed amount, change a crew member's trust, set or clear a flag, add or remove cargo, and lead to another card or an ending. It can also reach the world (decisions 30): set the patrol on the ship or off it for some turns, start a shortage at a port, or move Sable's credit. Flags let the world remember an answer, and a later card bring it back.
 
 Cards are written in a deck file like SwipeVerse's `deck.toml` (`deck/deck.toml`), compiled by a tool that also plays the model thousands of times and stops the build if any card is never shown or a story line can never end. Decisions 28 has the draw, what a card can test and do, and the proof as built. Add no flag the compiler cannot check (`../../swipeverse/docs/deck-state-roadmap.md`).
 

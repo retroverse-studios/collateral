@@ -116,6 +116,10 @@ CdSetup ldx #N_ZONES-1
         ldx #cfl
         ldy #3
         jsr CdLoad
+        lda #L_EV+L_EVFLAGS2    ; and the world's flags
+        ldx #cfl2
+        ldy #1
+        jsr CdLoad
         ldy #SND_CARD           ; or the ending's win or loss
         jsr Snd
         lda over
@@ -743,6 +747,7 @@ CdLight lda #0
 CdBandCol .byte BAND_FUEL, BAND_HULL, BAND_HOLD, BAND_CASH
 ; Which band an effect moves, by its op; $FF: none, or (E_LEAVE) its argument.
 CdOpBand  .byte 0, 1, 3, 3, 2, 2, 2, 0, 1, 2, 3, $FF, $FF, $FF, $FF, $FF, $FF
+          .byte $FF, $FF, $FF   ; the world's: the patrol, a shortage, Sable
 
 ; CdEffects: the chosen answer's effects, into cbuf.
         SUBROUTINE
@@ -793,34 +798,7 @@ CdInput lda btnNew
         SUBROUTINE
 CdAnswer
         jsr CdEffects
-        lda #$FF
-        sta r1                  ; the card it leads to
-        ldy #0
-.e      lda cbuf,y
-        cmp #$FF
-        beq .done
-        sta r0
-        lda cbuf+1,y
-        sta r2
-        sty mb
-        jsr CdEffect
-        ldy mb
-        iny
-        iny
-        bne .e
-.done   lda #cfl                ; the cards' state back into the ledger
-        sta ckcsrc
-        lda #0
-        sta ckcsrc+1
-        lda #<($F400+L_EV)
-        sta ckcdst
-        lda #>($F400+L_EV)
-        sta ckcdst+1
-        lda #LEDGER
-        sta ckcb
-        lda #3
-        sta ckcn
-        jsr CkCopy
+        FAR EfApply, SL_EFFECT  ; r1: the card it leads to; the state into the ledger
         lda over                ; an ending, from the answer or the rules
         bne .ending
         FAR EvEnds, SL_EVENTS
@@ -885,220 +863,5 @@ CdShow  lda #L_EV+3
         jmp CkCopy
 
 CdBit8  .byte 1, 2, 4, 8, 16, 32, 64, 128
-
-; CdEffect: op r0, argument r2 (signed).
-        SUBROUTINE
-CdEffect
-        lda r0
-        cmp #E_CREDIT
-        bcs .money
-        tax                     ; fuel (0) or hull (1): fuel and hull lie together
-        lda fuel,x
-        clc
-        adc r2
-        bpl .top
-        lda #0
-.top    sta t0
-        lda CdTop,x             ; the most: the hull's, or the tank's
-        cpx #0
-        bne .c
-        ldy upg
-        cpy #2
-        bcc .c
-        lda #FUEL_MAX+TANK_UP
-.c      cmp t0
-        bcc .s
-        lda t0
-.s      sta fuel,x
-        rts
-.money  cmp #E_GOOD
-        bcs .goods
-        sbc #E_CREDIT-1         ; carry clear: 0 credit, 1 owed
-        asl
-        tax                     ; credit,x: credit or owed
-        jmp CdMoney
-.goods  cmp #E_TRUST
-        bcs .trust
-        sbc #E_GOOD-1           ; carry clear
-        tax
-        lda r2
-        bmi .less
-        jsr CdRoom              ; adding: as much as there is room for
-        cmp r2
-        bcc .add
-        lda r2
-.add    clc
-        adc goods,x
-        sta goods,x
-        rts
-.less   clc
-        adc goods,x
-        bcs .g
-        lda #0
-.g      sta goods,x
-        rts
-.trust  cmp #E_LEAVE
-        bcs .other
-        sbc #E_TRUST-1          ; carry clear: the crew member
-        jmp CdTrust
-.other  bne .set
-        ldx r2                  ; E_LEAVE
-        lda CdBit,x
-        ora cgo
-        sta cgo
-        rts
-.set    cmp #E_SET
-        bne .clr
-        lda cfl
-        ora r2
-        sta cfl
-        rts
-.clr    cmp #E_CLEAR
-        bne .light
-        lda r2
-        eor #$FF
-        and cfl
-        sta cfl
-        rts
-.light  cmp #E_LIGHT
-        bne .next
-        ldx #N_LAMPS-1
-.lp     lda CdLampSec,x
-        cmp ship
-        bne .nl
-        lda CdBit,x
-        ora lamps
-        sta lamps
-.nl     dex
-        bpl .lp
-        rts
-.next   cmp #E_NEXT
-        bne .end
-        lda r2
-        sta r1
-        rts
-.end    lda r2                  ; E_END
-        sta over
-        rts
-
-CdTop   .byte FUEL_MAX, HULL_MAX
-CdLampSec .byte LAMP_SEC0, LAMP_SEC1, LAMP_SEC2, LAMP_SEC3
-
-; CdRoom: A = room in the hold. Keeps X.
-        SUBROUTINE
-CdRoom  lda upg
-        lsr
-        lda #HOLD_MAX
-        bcc .s
-        lda #HOLD_MAX+HOLD_UP
-.s      sec
-        sbc goods
-        sbc goods+1
-        sbc goods+2
-        sbc cargo
-        rts
-
-; CdMoney: credit,x (X = 0) or owed (X = 2) moves by r2 tens: credit stops
-; at 0 and 9,999, owed at 0.
-        SUBROUTINE
-CdMoney lda r2                  ; |r2| * 10 into pSL
-        bpl .p
-        eor #$FF
-        clc
-        adc #1
-.p      sta pSL
-        lda #0
-        sta pSL+1
-        asl pSL                 ; * 2
-        rol pSL+1
-        lda pSL
-        sta t0
-        lda pSL+1
-        sta mw
-        asl pSL                 ; * 8
-        rol pSL+1
-        asl pSL
-        rol pSL+1
-        lda pSL                 ; * 10
-        clc
-        adc t0
-        sta pSL
-        lda pSL+1
-        adc mw
-        sta pSL+1
-        lda r2
-        bmi .sub
-        lda credit,x
-        clc
-        adc pSL
-        sta credit,x
-        lda credit+1,x
-        adc pSL+1
-        sta credit+1,x
-        cpx #0
-        bne .x
-        lda credit+1            ; credit stops at CREDIT_MAX
-        cmp #>CREDIT_MAX
-        bcc .x
-        bne .cap
-        lda credit
-        cmp #<CREDIT_MAX+1
-        bcc .x
-.cap    lda #<CREDIT_MAX
-        sta credit
-        lda #>CREDIT_MAX
-        sta credit+1
-.x      rts
-.sub    lda credit,x
-        sec
-        sbc pSL
-        sta t0
-        lda credit+1,x
-        sbc pSL+1
-        bcc .zero
-        sta credit+1,x
-        lda t0
-        sta credit,x
-        rts
-.zero   lda #0
-        sta credit,x
-        sta credit+1,x
-        rts
-
-; CdTrust: A = a crew member: their trust moves by r2, from 0 to 3.
-        SUBROUTINE
-CdTrust asl
-        tay                     ; the field's shift, 2 * crew member
-        sty t0
-        lda ctr
-.d      dey
-        bmi .g
-        lsr
-        jmp .d
-.g      and #3
-        clc
-        adc r2
-        bpl .lo
-        lda #0
-.lo     cmp #4
-        bcc .ok
-        lda #3
-.ok     ldy t0                  ; back into its two bits
-.u      dey
-        bmi .put
-        asl
-        jmp .u
-.put    sta mw
-        ldy t0
-        lda #3
-.m      dey
-        bmi .mk
-        asl
-        jmp .m
-.mk     eor #$FF
-        and ctr
-        ora mw
-        sta ctr
-        rts
 
         include "card_zone.inc"

@@ -26,7 +26,9 @@ from . import places as P
 EVENT_CHANCE = 48              # tune: in 256, a turn with a pool card to show
 TRUST_START, TRUST_MAX = 2, 3
 CREW = ["WREN", "MOSS", "TONNE", "PELL"]        # fuel, hull, hold, credit
-MAX_FLAGS = 8
+MAX_FLAGS = 16                 # 0-7 the story lines, which the ship's log and the
+                               # endings keep; 8-15 what the world remembers
+LOG_FLAGS = 8
 MAX_CARDS = 64
 
 DECK_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -41,9 +43,9 @@ V_PORT = 10                    # the port in the ship's sector, or 255
 V_DOCKED, V_CHOIR, V_WAKE, V_LAMP, V_JOBS = 11, 12, 13, 14, 15
 V_TRUST = 16                   # 16-19
 V_GONE = 20                    # 20-23: 1 if gone
-V_FLAG = 24                    # 24-31: 1 if set
-V_SABLE = 32                   # 1 once word that Sable has paid in full has reached the ship
-N_VALUES = 33
+V_FLAG = 24                    # 24-39: 1 if set
+V_SABLE = 40                   # 1 once word that Sable has paid in full has reached the ship
+N_VALUES = 41
 
 NAMED = {"fuel": V_FUEL, "hull": V_HULL, "hold": V_HOLD, "room": V_ROOM, "turn": V_TURN,
          "grain": V_GOOD, "ore": V_GOOD + 1, "parts": V_GOOD + 2, "jobs": V_JOBS}
@@ -54,6 +56,11 @@ E_FUEL, E_HULL, E_CREDIT, E_OWED = 0, 1, 2, 3
 E_GOOD = 4                     # 4, 5, 6
 E_TRUST = 7                    # 7-10
 E_LEAVE, E_SET, E_CLEAR, E_LIGHT, E_NEXT, E_END = 11, 12, 13, 14, 15, 16
+# The world's (decisions 30): the patrol, a port's market, Sable's purse.
+E_PATROL = 17                  # +N: the cutter hunts the ship N turns; -N: leaves it alone N
+E_SHORT = 18                   # port * 4 + good: that port runs short of it, now
+E_SABLE = 19                   # Sable's credit, in tens
+PATROL_MOST = 15
 GAUGE_STEP = 6                 # a gauge moves by -6 to +6 at most
 TENS = 127                     # credit and owed: -1270 to +1270
 
@@ -184,7 +191,25 @@ def compile_effect(src, flags, ids, reasons):
     if k == "leave":
         return (E_LEAVE, crew_index(w[1]))
     if k in ("set", "clear"):
-        return (E_SET if k == "set" else E_CLEAR, 1 << flag_bit(w[1], flags))
+        return (E_SET if k == "set" else E_CLEAR, flag_bit(w[1], flags))
+    if k == "patrol":
+        n = signed(w[1], PATROL_MOST, k)
+        if not n:
+            raise DeckError(f"{src}: patrol +N or -N")
+        return (E_PATROL, n)
+    if k == "short":
+        good = w[-1].upper()
+        if good not in P.GOODS:
+            raise DeckError(f"{src}: short PORT GOOD")
+        p, gd = port_index(" ".join(w[1:-1])), P.GOODS.index(good)
+        if not P.BASE_PRICE[gd][p] or (gd, p) in P.SELLS:     # as game.can_be_short
+            raise DeckError(f"{src}: that port cannot run short of {good}")
+        return (E_SHORT, p * 4 + gd)
+    if k == "sable":
+        n = int(w[1])
+        if n % 10:
+            raise DeckError(f"{src}: Sable's credit moves in tens")
+        return (E_SABLE, signed(n // 10, TENS, k))
     if k == "light":
         return (E_LIGHT, 0)
     if k == "next":
@@ -212,6 +237,9 @@ class Ending:
                 continue
             if f not in flags:
                 raise DeckError(f"ending for {self.reason}: flag {f!r} is never set")
+            if flags.index(f) >= LOG_FLAGS:
+                raise DeckError(f"ending for {self.reason}: flag {f!r} is not one of the first "
+                                f"{LOG_FLAGS}, which the endings keep")
             self.need |= 1 << flags.index(f)
         self.text = d["text"]
         self.pic = d.get("pic", "ship")
@@ -221,7 +249,9 @@ class Deck:
     def __init__(self, path=DECK_PATH):
         with open(path, "rb") as f:
             d = tomllib.load(f)
-        self.flags = []
+        self.flags = list(d.get("story", []))
+        if len(self.flags) > LOG_FLAGS:
+            raise DeckError(f"more than {LOG_FLAGS} story flags")
         self.cards = [Card(i, c, self.flags) for i, c in enumerate(d["card"])]
         if len(self.cards) > MAX_CARDS:
             raise DeckError(f"{len(self.cards)} cards: the most is {MAX_CARDS}")
@@ -290,7 +320,7 @@ def value(g, v):
         return g.trust[v - V_TRUST]
     if V_GONE <= v < V_GONE + 4:
         return g.gone >> (v - V_GONE) & 1
-    if V_FLAG <= v < V_FLAG + 8:
+    if V_FLAG <= v < V_FLAG + MAX_FLAGS:
         return g.flags >> (v - V_FLAG) & 1
     if v == V_SABLE:
         return sable_heard(g)
@@ -346,9 +376,9 @@ def apply(g, effects):
         elif op == E_LEAVE:
             g.gone |= 1 << n
         elif op == E_SET:
-            g.flags |= n
+            g.flags |= 1 << n
         elif op == E_CLEAR:
-            g.flags &= ~n & 0xFF
+            g.flags &= ~(1 << n)
         elif op == E_LIGHT:
             if g.ship in P.LAMPS:
                 g.lamps |= 1 << P.LAMPS.index(g.ship)
@@ -356,6 +386,15 @@ def apply(g, effects):
             nxt = n
         elif op == E_END:
             g.over = REASONS[n]
+        elif op == E_PATROL:
+            if n > 0:
+                g.chase, g.cool = n, 0
+            else:
+                g.chase, g.cool = 0, -n
+        elif op == E_SHORT:
+            g.short[n >> 2] = (n & 3, G.SHORT_START)
+        elif op == E_SABLE:
+            g.sable["credit"] = max(0, min(G.CREDIT_MAX, g.sable["credit"] + 10 * n))
     return nxt
 
 

@@ -24,7 +24,7 @@ In Stella or another emulator, set the cartridge type to 3E: a 3E cartridge cann
 
 - **The cards (M5).** After every turn, as the model draws them, a card may come up: the card room shows the gauges as bands, a picture, the words and two answers (decisions 28). Left and right choose, and the bands the answer would move brighten; fire gives it. Its effects, then the endings, then the card it leads to, or back to the chart, or on into the port if the ship just docked. Every ending is a screen of its own: its picture, the cartridge's line of how it ended, and the deck's four lines. Fire goes to the title.
 
-`make` packs `deck/deck.toml` and proves it by playing the model (`tools/deck.py`): it stops if a card can never be shown or an ending never reached. The test plays the cards too: every line of the card screen, the answer chosen, and the cards' state in the ledger, against the model.
+`make` packs `deck/deck.toml` and proves it by playing the model (`tools/deck.py`): it stops if a card can never be shown or an ending never reached. The test plays the cards too: every line of the card screen, the answer chosen, and the cards' state in the ledger, against the model. A game draws few cards, so the test also puts every card up and gives each answer, then plays on (decisions 30).
 
 - **The ship's log (decisions N).** At the Counting House, with no jobs aboard, SHIP'S LOG shows a code of 19 characters. On the title, FROM THE SHIP'S LOG takes it back: the stick sets the letters, fire sails. The chart reads it before it deals (`src/log.inc`): a new world from the code's seed, then the ship as the code has it, docked at the Counting House. A code that fails its check goes back to the title, which says so.
 - **The seed (decisions 19).** Every ending's last line is the game's seed and level. Once a game has been played, the title's first entry offers SAIL AGAIN: the same seed again.
@@ -45,22 +45,23 @@ The test plays Sable too: its ship, goal and jobs aboard, and where the history 
 | 6 | The words: every line of text the chart and the port show |
 | 7 | The port room |
 | 8 | The news: the history, the delay map, the reports, the overlays, line 1's facts |
-| 9 | The card room: the bands, the picture, the words, the answer's effects |
+| 9 | The card room: the bands, the picture, the words |
 | 10 | The events: how a turn ends (`EvEnds`, `Stranded`) and the draw, as the turn's last stages, with each card's conditions |
-| 11, 12 | The cards' words and effects, 14 a slice (`tools/deck.py`) |
-| 13 | The endings |
-| 14, 15 | The pictures, six a slice (`tools/pics.py`) |
-| 16 | The ship's log: making a code, reading it, the ship put back, and typing it on the title |
-| 17, 18 | Sable's turn: the swap, what Sable knows and its plan; then choosing and a port's actions |
-| 19 | The chart's symbols, a pair of sectors at a time (moved out of the chart's slice for room) |
-| 20 | The sound: the effects, and a frame of them at a time (`src/sound.inc`) |
+| 11-13 | The cards' words and effects, 14 a slice (`tools/deck.py`) |
+| 14 | The endings |
+| 15, 16 | The pictures, six a slice (`tools/pics.py`) |
+| 17 | The ship's log: making a code, reading it, the ship put back, and typing it on the title |
+| 18, 19 | Sable's turn: the swap, what Sable knows and its plan; then choosing and a port's actions |
+| 20 | The chart's symbols, a pair of sectors at a time (moved out of the chart's slice for room) |
+| 21 | The sound: the effects, and a frame of them at a time (`src/sound.inc`) |
+| 22 | An answer's effects, the ship's and the world's (`src/effects.inc`, decisions 30) |
 | 63 | The fixed slice: the kit, the two kernels' entries, `CkCopy`, `RamLoad`, `CkPatch`, `FarCall`, `Snd` |
 
 | RAM bank | What |
 | --- | --- |
 | 0 | The kit's picture |
 | 1, 2 | The chart's kernel and its symbols |
-| 3 | The ledger: each price's drift, the shortages, the patrol, the Wake, the nine job boards, the jobs aboard, the cards' state: story flags, trust, who has gone, the cards shown (`src/main.asm`) |
+| 3 | The ledger: each price's drift, the shortages, the patrol, the Wake, the nine job boards, the jobs aboard, the cards' state: story flags, trust, who has gone, the cards shown, word of Sable, the flags 8-15, and a note that a card has lit a lamp (`src/main.asm`) |
 | 4 | The history: the ledger's first 42 bytes for each of the last 16 turns |
 | 5 | What the ship knows: each sector's delay, rings of where the patrol and the Wake were, the market's known prices, the age of the Wake's report |
 | 6 | The ship's log: the code typed on the title, and its bytes once read |

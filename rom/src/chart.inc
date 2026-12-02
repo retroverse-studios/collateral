@@ -38,6 +38,32 @@ ChartInit
         sta ckstep
         sta lstate
         sta msg
+        lda over                ; a card lit a lamp: the delay map again
+        cmp #$FF                ; first (news.inc, NLamp)
+        beq .nl
+        lda #L_EV+L_RELAMP
+        sta ckcsrc
+        lda #>$F000
+        sta ckcsrc+1
+        lda #tstage
+        sta ckcdst
+        lda #0
+        sta ckcdst+1
+        lda #1
+        sta ckcn
+        lda #LEDGER
+        sta ckcb
+        jsr RamLoad
+        lda #msg                ; and the note cleared (msg is 0)
+        sta ckcsrc
+        lda #0
+        sta ckcsrc+1
+        lda #<($F400+L_EV+L_RELAMP)
+        sta ckcdst
+        lda #>($F400+L_EV+L_RELAMP)
+        sta ckcdst+1
+        jsr CkCopy
+.nl
         lda #$FF
         sta pdirty
         sta pdirty+1
@@ -104,11 +130,15 @@ ChGo    lda over                ; (nstep is tstage: none while dealing)
         bcs .ev
         FAR NewsStep, SL_NEWS
         jmp .go
-.ev     cmp #SB_START
+.ev     cmp #TS_LAMP
+        bcs .lamp
+        cmp #SB_START
         bcc .e
         jmp ChSable             ; Sable's turn, first (sable.inc)
+.lamp   FAR NLamp, SL_NEWS      ; a card lit a lamp: the delay map again
+        jmp .done
 .e      FAR EvStep, SL_EVENTS   ; the endings, and a card
-        lda tstage
+.done   lda tstage
         bne .go
         jsr ChTurnDone
 .go2    lda ckspell             ; set the flags

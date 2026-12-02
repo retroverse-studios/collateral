@@ -94,7 +94,7 @@ Four crew keep the ship: Wren flies it, Moss keeps the hull, Tonne the hold, Pel
 
 Push left or right to choose an answer; the gauges it would change brighten. Press fire to give it. The pips beside each gauge are that crew member's trust. A crew member whose trust runs out asks to leave the next time you dock. You can pay them to stay.
 
-Some cards start stories that run over several ports.
+Some cards start stories that run over several ports. What you answer is remembered. A port you turn away, a rival you report, a favour you do: it comes back, some turns later, as a card, the cutter on your tail, a shortage, or a debt. A few answers reach the world at once: the patrol hunts you, or leaves you be, or a port runs short of something.
 
 ## Endings
 
@@ -104,7 +104,7 @@ The game ends when you pay off the loan, when the Ledger takes the ship, when yo
 
 There is no saved game. At the Counting House, with no jobs aboard, choose SHIP'S LOG and press fire for a code of 19 letters and digits. Write it down.
 
-To come back, choose FROM THE SHIP'S LOG on the title and press fire. Push left and right to move along the code, up and down to change a letter, and fire to sail. You are back at the Counting House with your ship, cargo, money, debt, crew and stories as they were. Prices, jobs, the patrol and Sable start afresh. A code with a letter wrong is refused.
+To come back, choose FROM THE SHIP'S LOG on the title and press fire. Push left and right to move along the code, up and down to change a letter, and fire to sail. You are back at the Counting House with your ship, cargo, money, debt, crew and stories as they were. Prices, jobs, the patrol and Sable start afresh, and the world forgets its grudges and favours. A code with a letter wrong is refused.
 
 ## Sound
 

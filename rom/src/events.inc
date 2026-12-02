@@ -250,9 +250,15 @@ EvVal   cmp #V_TRUST
         tax
         lda buf+EB_GONE
         jmp .bit
-.flag   sbc #V_FLAG
+.flag   sbc #V_FLAG             ; carry set: the flag, 0-15
+        cmp #8
+        bcs .f2
         tax
         lda buf+EB_FLAGS
+        jmp .bit
+.f2     sbc #8                  ; carry set
+        tax
+        lda pDH+1               ; flags 8-15 (EvVals)
 .bit    dex                     ; bit x of A
         bmi .b1
         lsr
@@ -328,25 +334,33 @@ EvVals  lda #L_CARGO            ; the jobs aboard: a dest that is not $FF
         jsr EvSixteen
         sta buf+V_OWED
         ldx ship
-        lda EvSecPort,x
+        jsr EvPortOf
         sta buf+V_PORT
-        lda EvSecChoir,x
-        sta buf+V_CHOIR
         lda docked
         and #1
         sta buf+V_DOCKED
-        lda EvSecLamp,x         ; 0 none, else the lamp's bit
-        beq .lamp
-        and lamps
+        lda #0                  ; the Choir, and a lamp: 0 none, 1 dark, 2 lit
+        sta buf+V_CHOIR
+        sta buf+V_LAMP
+        ldy #N_SPOTS-1
+.sp     lda EvSpotSec,y
+        cmp ship
+        bne .ns
+        lda EvSpotWhat,y        ; 0: the Choir; else the lamp's bit
+        bne .lp
+        inc buf+V_CHOIR
+        bne .ns
+.lp     and lamps
         beq .dark
-        lda #2
-        bne .lamp
-.dark   lda #1
-.lamp   sta buf+V_LAMP
-        lda #L_EV+L_EVHEARD     ; word that Sable has paid (news.inc, NHeard)
-        sta ckcsrc
+        lda #1
+        sta buf+V_LAMP
+.dark   inc buf+V_LAMP
+.ns     dey
+        bpl .sp
+        lda #L_EV+L_EVHEARD     ; word that Sable has paid (news.inc, NHeard),
+        sta ckcsrc              ; and the story flags 8-15 after it
         lda #pDH
-        ldx #1
+        ldx #2
         jsr EvLoadTo
         lda #L_EV               ; flags, trust, gone, shown
         ldx #EB_SHOWN+SHOWN_BYTES-EB_FLAGS
@@ -363,6 +377,18 @@ EvVals  lda #L_CARGO            ; the jobs aboard: a dest that is not $FF
         lda #LEDGER
         sta ckcb
         jmp RamLoad
+
+; EvPortOf: X = a sector: A = the port there, or $FF (flags set by it).
+        SUBROUTINE
+EvPortOf
+        txa
+        ldy #N_PORTS-1
+.l      cmp EvPortSec,y
+        beq .f
+        dey
+        bpl .l
+.f      tya
+        rts
 
 ; EvHold: A = units aboard (the goods and the jobs' cargo), Y = the hold's size.
         SUBROUTINE
@@ -499,7 +525,7 @@ Stranded
         lda fuel
         bne .no
         ldx ship
-        lda EvSecPort,x
+        jsr EvPortOf
         bmi .yes
         sta tport
         lda credit+1

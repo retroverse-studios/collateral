@@ -24,8 +24,12 @@
 #   wren A-B (and moss, tonne, pell)   trust, 0 to 3
 #   here NAME | gone NAME    a crew member aboard, or left
 #   sable free | sable owes  whether word has come that Sable has paid in full
-#   FLAG | not FLAG          a story flag set, or clear (eight at most; a card
-#                            not marked `again` shows once anyway)
+#   FLAG | not FLAG          a story flag set, or clear (sixteen at most; a card
+#                            not marked `again` shows once anyway). The first
+#                            eight named are the story lines: the endings and
+#                            the ship's log keep those. The rest are what the
+#                            world remembers, and a log's new world forgets
+#                            them
 #
 # Effects:
 #   fuel +N, hull -N         -6 to +6; a gauge stops at 0 and at its top
@@ -37,6 +41,17 @@
 #   light                    lights the lamp the ship is on
 #   next ID                  the card that follows
 #   end ENDING               the game ends (an ending's `reason`)
+#
+# The world's effects (decisions 30), so that an answer is felt out there:
+#   patrol +N | patrol -N    the Ledger's cutter hunts the ship for N turns
+#                            (1-15), or leaves it alone for N
+#   short PORT GOOD          that port runs short of the good now, as a
+#                            shortage does by itself; one it buys, not makes
+#   sable +N | sable -N      Sable's credit, in tens, as the credit effect
+
+# The story lines' flags, first, so they keep their places (0-7) whatever
+# the cards after name first.
+story = ["fetch", "proof", "crate", "opened", "packet", "map", "peace", "bit"]
 
 [[card]]
 id = "fort-hail"
@@ -140,8 +155,8 @@ pic = "port"
 when = ["docked THIN SOUP", "grain 4-99"]
 sure = true
 text = "THIN SOUP IS HUNGRY AND CANNOT PAY WHAT PLENTY'S GRAIN IS WORTH."
-left = ["GIVE THEM 4", "grain -4", "wren +1", "moss +1"]
-right = ["NOT OUR PROBLEM", "pell +1", "wren -1"]
+left = ["GIVE THEM 4", "grain -4", "wren +1", "moss +1", "set fed"]
+right = ["NOT OUR PROBLEM", "pell +1", "wren -1", "set spurned", "short THIN SOUP GRAIN"]
 
 [[card]]
 id = "moss-gauge"
@@ -165,7 +180,7 @@ pic = "ledger"
 when = ["space", "here tonne", "turn 8-36"]
 text = "A LEDGER CUTTER HAILS. IT HAS A SCRAP ORDER FOR TONNE. THE FEE IS 100."
 left = ["PAY THE FEE", "credit -100", "tonne +1"]
-right = ["RUN FOR IT", "fuel -2", "tonne -1"]
+right = ["RUN FOR IT", "fuel -2", "tonne -1", "patrol +6"]
 
 [[card]]
 id = "pell-error"
@@ -173,7 +188,7 @@ pic = "pell"
 when = ["docked COUNTING HOUSE", "here pell", "owed 200-9999"]
 text = "PELL FINDS AN ERROR IN THE LEDGER'S SUMS. IN YOUR FAVOUR."
 left = ["REPORT IT", "pell +1"]
-right = ["SAY NOTHING", "owed -50", "pell -1"]
+right = ["SAY NOTHING", "owed -50", "pell -1", "set fiddled"]
 
 [[card]]
 id = "choir"
@@ -218,6 +233,100 @@ when = ["space", "turn 20-40"]
 text = "A LETTER FROM THE LEDGER, THIRTY TURNS OLD. IT WISHES YOU WELL."
 left = ["FRAME IT", "pell +1"]
 right = ["BURN IT", "pell -1", "fuel +1"]
+
+# What comes back (decisions 30). Most are pool cards, so they come some
+# turns after the answer that set them up, not on the next.
+
+[[card]]
+id = "soup-thanks"
+pic = "port"
+when = ["space", "fed"]
+text = "A FREIGHTER FROM THIN SOUP HAILS. THEY REMEMBER THE GRAIN."
+left = ["KEEP THE CUTTER OFF", "patrol -10"]
+right = ["SPARE SOME FUEL", "fuel +6"]
+
+[[card]]
+id = "soup-spite"
+pic = "ledger"
+when = ["space", "spurned"]
+text = "THIN SOUP HAS TOLD THE LEDGER YOU HOARD GRAIN. A CUTTER IS ON ITS WAY."
+left = ["LET THEM LOOK", "patrol +8"]
+right = ["SEND THIN SOUP 100", "credit -100", "wren +1"]
+
+[[card]]
+id = "sable-loan"
+pic = "ship"
+when = ["space", "sable owes", "turn 6-30", "credit 100-9999"]
+text = "SABLE HAILS: A PAYMENT DUE AND AN EMPTY HOLD. COULD YOU LEND 100?"
+left = ["LEND IT", "credit -100", "sable +100", "set favour"]
+right = ["NOT A PENNY", "pell +1"]
+
+[[card]]
+id = "sable-repay"
+pic = "ship"
+when = ["docked", "favour"]
+text = "SABLE'S MATE BRINGS YOUR 100 BACK, AND A TIP: THE FORT NEEDS PARTS."
+left = ["THANK SABLE", "credit +100", "short FORT PATIENCE PARTS", "wren +1"]
+right = ["COUNT IT TWICE", "credit +100", "short FORT PATIENCE PARTS", "pell +1"]
+
+[[card]]
+id = "report"
+pic = "ledger"
+when = ["docked COUNTING HOUSE", "sable owes", "turn 10-34"]
+text = "A CLERK ASKS, QUIETLY, WHETHER ALL OF SABLE'S CARGO IS ON THE BOOKS."
+left = ["IT IS NOT", "sable -200", "credit +50", "set grudge"]
+right = ["ASK SABLE YOURSELF", "wren +1"]
+
+[[card]]
+id = "sable-revenge"
+pic = "ledger"
+when = ["space", "grudge"]
+text = "A CUTTER CALLS YOUR NAME ON EVERY CHANNEL. SABLE SENDS REGARDS."
+left = ["LET THEM CHASE", "patrol +10"]
+right = ["PAY THEM OFF", "credit -150", "patrol -5"]
+
+[[card]]
+id = "dispatch"
+pic = "ledger"
+when = ["docked HALFWAY", "turn 3-28"]
+text = "THE HARBOURMASTER NEEDS A SEALED DISPATCH TAKEN TO FORT PATIENCE."
+left = ["WE'LL TAKE IT", "set dispatch"]
+right = ["NOT OUR JOB"]
+
+[[card]]
+id = "dispatch-drop"
+pic = "fort"
+when = ["docked FORT PATIENCE", "dispatch"]
+sure = true
+text = "THE MAJOR READS IT. HE WILL PAY YOU, OR SIGN A PASS FOR THE CUTTER."
+left = ["THE PASS", "clear dispatch", "patrol -15", "credit +60"]
+right = ["THE MONEY", "clear dispatch", "credit +200"]
+
+[[card]]
+id = "dispatch-sold"
+pic = "port"
+when = ["docked NOBODYS", "dispatch"]
+sure = true
+text = "A WOMAN IN A WET COAT OFFERS 300 FOR THE LEDGER'S DISPATCH."
+left = ["SELL IT", "clear dispatch", "credit +300", "set informer"]
+right = ["NOT FOR SALE", "wren +1"]
+
+[[card]]
+id = "informer"
+pic = "ledger"
+when = ["docked COUNTING HOUSE", "informer"]
+sure = true
+text = "THE LEDGER KNOWS WHERE ITS DISPATCH WENT. THE COST GOES ON YOUR LOAN."
+left = ["PAY IT", "owed +300"]
+right = ["DENY IT", "patrol +15", "pell -1"]
+
+[[card]]
+id = "audit"
+pic = "pell"
+when = ["space", "fiddled"]
+text = "A CUTTER'S AUDITOR HAS FOUND PELL'S ERROR, AND THAT YOU KEPT QUIET."
+left = ["PAY IT BACK", "owed +100", "pell +1"]
+right = ["BLAME PELL", "pell -3"]
 
 [[card]]
 id = "sable-free"

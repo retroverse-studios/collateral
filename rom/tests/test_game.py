@@ -358,11 +358,11 @@ class Game:
         mc = sorted(job_rec(j) for j in g.cargo_jobs)
         if rc != mc:
             self.bad.append(f"step {self.step}: jobs aboard ROM {rc} model {mc}")
-        ev = lab.m.e3ram[LEDGER][L_EV:L_EV + 8]
+        ev = lab.m.e3ram[LEDGER][L_EV:L_EV + 8] + lab.m.e3ram[LEDGER][L_EV + 10:L_EV + 11]
         if z("room") == 3 and z("cstep") >= C_DONE:      # the card room keeps them while it runs
-            ev[0], ev[1], ev[2] = z("cfl"), z("ctr"), z("cgo")
-        mev = ([g.flags, sum(t << 2 * c for c, t in enumerate(g.trust)), g.gone]
-               + [g.shown >> 8 * i & 255 for i in range(5)])
+            ev[0], ev[1], ev[2], ev[8] = z("cfl"), z("ctr"), z("cgo"), z("cfl2")
+        mev = ([g.flags & 255, sum(t << 2 * c for c, t in enumerate(g.trust)), g.gone]
+               + [g.shown >> 8 * i & 255 for i in range(5)] + [g.flags >> 8])
         if list(ev) != mev:
             self.bad.append(f"step {self.step}: the cards' state ROM {list(ev)} model {mev}")
         self.check_sable()
@@ -389,7 +389,9 @@ class Game:
         hist = lab.m.e3ram[4]
         delay = [news[i] for i in range(64)]
         want = [N.sector_delay(g, (i & 7, i >> 3)) for i in range(64)]
-        if delay != want:
+        # The map is redone when a card lights a lamp, by the chart: docked
+        # at the lamp on a port, it waits for the chart (news.inc, NLamp).
+        if delay != want and lab.z("room") == 1:
             self.bad.append(f"step {self.step}: delay map ROM {delay} model {want}")
         for k in range(16):
             slot = (g.turn - 1 - k) & 15
@@ -580,10 +582,11 @@ class Game:
             self.msg = MSG["FUEL"]
         self.push(fire=True)
 
-    def card_round(self):
+    def card_round(self, i=None):
         """Choose an answer, sometimes the other first, and give it."""
         g, rnd = self.g, self.rnd
-        i = rnd.randrange(2)
+        if i is None:
+            i = rnd.randrange(2)
         if rnd.random() < 0.3:
             self.csel = 1 - i
             self.push("L" if self.csel == 0 else "R")
@@ -746,6 +749,54 @@ class Game:
             self.check()
 
 
+def every_card(rnd):
+    """Each card put up as the draw would leave it, in the ROM and the model
+    alike, and each answer given (but one that ends the game), the state
+    compared after each; then turns more, as the answers left the world
+    (decisions 30). A game draws few of the cards; this shows them all."""
+    game = Game(40, rnd)
+    lab, g = game.lab, game.g
+    given, cards = 0, 0
+    for c in E.DECK.cards:
+        for i in (0, 1):
+            effs = c.effects[i]
+            if any(op == E.E_END for op, _ in effs):
+                continue
+            if any(op == E.E_LEAVE for op, _ in effs) and bin(g.gone).count("1") >= 2:
+                continue                        # not the last of the crew
+            if game.bad or g.over or not game.ok or lab.z("room") != 1:
+                break
+            for name, top in (("fuel", 12), ("hull", 12)):   # enough to go on with
+                if getattr(g, name) < top:
+                    setattr(g, name, top)
+                    lab.m.ram[lab.sym[name] & 0x7F] = top
+            lab.m.e3ram[LEDGER][L_EV + 3 + 5] = c.index     # L_EVCARD
+            lab.m.ram[lab.sym["nextroom"] & 0x7F] = 3       # the card room
+            g.card = c.index
+            if not settle(lab):
+                game.bad.append(f"card {c.id}: the card room never settled")
+                break
+            game.check()
+            game.card_round(i)
+            given += 1
+            while g.card is not None and not g.over and not game.bad:
+                game.card_round()                           # the card it led to
+            if not g.over:
+                game.check()
+        else:
+            cards += 1
+            continue
+        break
+    n = given
+    if game.ok and not g.over and not game.bad:
+        game.play(game.step + 80)
+    results = [(cards == len(E.DECK.cards) and not game.bad,
+                f"every card: {cards} of {len(E.DECK.cards)}, {n} answers, then turn {g.turn}, "
+                f"ended {g.over or 'playing'}" + ("" if not game.bad else "; " + "; ".join(game.bad[:4])))]
+    game.lab.finish(results)
+    return results, game.heard
+
+
 def type_log(lab, code):
     """On the title: FROM THE SHIP'S LOG, the code typed, fire."""
     lab.frames(30)
@@ -822,6 +873,9 @@ def main():
             first = game.lab
         logs += [c for c, _ in getattr(game, "logs", [])]
     results += log_round_trip(logs[:2], rnd)
+    r, h = every_card(rnd)
+    results += r
+    heard += h
     if first is not None:                 # SAIL AGAIN, on the first game's cartridge
         again = Game(0, rnd, lab=first)
         if again.ok:

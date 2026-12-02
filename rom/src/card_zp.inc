@@ -10,4 +10,5 @@ cfl     ds 1                    ; the story flags, from the ledger and back
 ctr     ds 1                    ; the crew's trust, 2 bits each
 cgo     ds 1                    ; who has gone, a bit each
 cpic    ds 1                    ; the picture
+cfl2    ds 1                    ; the story flags 8-15: what the world remembers
 cbuf    ds 12                   ; half a line of words, or an answer's effects
