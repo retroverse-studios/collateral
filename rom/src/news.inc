@@ -166,13 +166,8 @@ NewsStep
         rts
 .delay  sbc #19                 ; carry set
         jsr DelayRow
-        inc tstage
-        lda tstage
-        cmp #35
-        bne .x
-        lda #0
-        sta tstage
-.x      rts
+        inc tstage              ; at 35 the events slice takes the turn on (EvStep)
+        rts
 
 ; ------------------------------------------------------------------ delay
 ; DelayRow: A = a half row of the map, 0-15: four sectors. Each one's

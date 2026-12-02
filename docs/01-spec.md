@@ -162,7 +162,7 @@ Each turn, after the move, the game looks for the cards whose conditions match: 
 
 A card is two answers. An answer can change each gauge by -6 to +6, change credit by a signed amount, change a crew member's trust, set or clear a flag, add or remove cargo, and lead to another card or an ending.
 
-Cards are written in a deck file like SwipeVerse's `deck.toml`, compiled by a tool that also plays the model thousands of times and stops the build if any card is never shown or a story line can never end. Add no flag the compiler cannot check (`../../swipeverse/docs/deck-state-roadmap.md`).
+Cards are written in a deck file like SwipeVerse's `deck.toml` (`deck/deck.toml`), compiled by a tool that also plays the model thousands of times and stops the build if any card is never shown or a story line can never end. Decisions 28 has the draw, what a card can test and do, and the proof as built. Add no flag the compiler cannot check (`../../swipeverse/docs/deck-state-roadmap.md`).
 
 ### Endings
 
@@ -204,7 +204,7 @@ Pass: 262 lines a frame; the eight zones line up with the 96-dot picture's colum
 | M2 | The chart | The ROM shows the fixed map, the cursor and the two text lines. Moves and fuel work, checked against the model turn by turn. Done 2026-12-01 (`rom/`) |
 | M3 | Ports | Docking, trade, refuel, the loan and its endings: the first build you can win or lose (decisions 16). Done 2026-12-01 (`rom/`), with jobs, shortages and the upgrades |
 | M4 | News | History, delay, the patrol, jobs and the four overlays in the ROM, matching the model. Done 2026-12-02 (`rom/`), with line 1's facts (decisions 27). News as cargo is left out for now (K) |
-| M5 | Events | The deck compiler, the card screen, the first story lines, endings |
+| M5 | Events | The deck compiler, the card screen, the first story lines, endings. Done 2026-12-02 (`deck/`, `rom/`): 27 cards, four story lines, ten endings (decisions 28) |
 | M6 | Sable | Sable's turn through the player's code, in the model and the ROM |
 | M7 | Finish | Title, tunes, the manual, the web player with phosphor, a real console |
 

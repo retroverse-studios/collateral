@@ -73,6 +73,18 @@ Settled choices and open questions. Add to this file as things are decided. Star
 
 Just after SELECT onto MARKET, line 1 names the good: `MARKET: GRAIN`, or `MARKET: NOTHING ABOARD`. For the fact to fit, the two long names are shortened on the chart, as a captain would write them: COUNT-HOUSE for the Counting House and THE FORT for Fort Patience (`places.CHART_NAME`). The port screen, the manual and Wake Diver keep the full names.
 
+**28. The cards, as first built (M5).** 2026-12-02, Michael asked for M5 to go ahead. What was chosen in building it:
+
+- **The deck** is `deck/deck.toml`: 27 cards and ten endings. Four story lines (the war that ended, the crate, Wren's packet, Plenty and Thin Soup, which settles D for now), cards for the crew, the crew leaving, and two cards that end a game early (staying on Nobody's, a desk at the Ledger). The model reads the file (`model/events.py`) and so does the cartridge's compiler (`rom/tools/deck.py`).
+- **The draw.** After a turn's endings, the cards whose conditions all hold. A story beat (`sure`) is shown first, with no coin. Otherwise one coin, 48 in 256, for whether a pool card shows, and one for which. A card shows once a game unless it may come `again`. A lead card shows only when an answer leads to it. So cards come now and then, not every turn.
+- **What a card can test:** the place (a port, docked or not, the Choir, the Wake, a lamp lit or dark), each gauge, the hold, goods aboard, the turn, credit and owed (in 16s), each crew member's trust, who has gone, and eight story flags. **What an answer can do:** move fuel and hull by up to 6, credit and owed in tens, goods, trust; set or clear a flag; light the lamp the ship is on; send a crew member away; lead to another card; end the game.
+- **Trust** is 0 to 3 for each of the crew, starting at 2. At 0, the next time the ship docks a card asks whether they go, or whether you pay to keep them. When all four have gone the game ends (ALONE). A gone crew member's gauge does not yet cost more to keep up (spec, "Gauges"): left for tuning.
+- **Endings.** Seven reasons: the rules' four, ALONE, and the two the cards end on. The ending shown is the first for the reason whose flags are set, so paying off the loan after making peace at the Fort reads differently. Its first line is the cartridge's own ("SEIZED: 126 SHORT"), the four under it the deck's.
+- **The proof.** The compiler plays the model with the careful and careless captains, a captain that chases every story, one that is unkind to the crew, one that flies the Choir and never mends the hull, and one for each ending that needs flags, which chases only the cards of that story line. The build stops if any card is never shown or any ending never reached. It found that the war line did not pay: the Fort's fare was 250, and a captain who did it never paid the loan, so it is 500.
+- **The screen** is Many Worlds' layout with two changes. The bands are words and glyphs in the kit's font (FUEL, HULL and HOLD as bars of ten cells, CASH and OWE as sums, three pips of trust), not icons. And there is one zone table in the fixed slice, so the title and the card share it: its zones are cut wherever either needs a new colour (`rom/tools/zones.py`), and the picture has six bands of colour, not one a row.
+
+With the cards, the careful captain pays on NORMAL in 77% of 2,000 games (was 72%), since several answers pay.
+
 ## Open
 
 **A. How the chart's colour a sector is drawn.** Michael likes the mocks (2026-11-30). Test ROM 2 (`m0/chart/`) does it, 2026-11-30: every frame 262 lines in two emulators, both overlays, kernel run from cartridge RAM across two banks. Still to try on a Harmony and a real television before this is settled. The fallback, if hardware disagrees, is one colour a row with danger shown by fill patterns.
@@ -85,7 +97,7 @@ Just after SELECT onto MARKET, line 1 names the good: `MARKET: GRAIN`, or `MARKE
 
 **C. Gauges.** Settled, Michael, 2026-12-01: four bars (fuel, hull, hold, credit), and the crew's trust shown at ports.
 
-**D. Which story lines go in the first build.** The brief suggests the loan, the war that ended, and the rival.
+**D. Which story lines go in the first build.** The brief suggests the loan, the war that ended, and the rival. 2026-12-02: the first deck has the war that ended, the crate, Wren's packet, and Plenty and Thin Soup, with the loan underneath (28). The rival comes with Sable (M6).
 
 **E. A fixed map or a generated one.** Proposed: a fixed map, since the places are named and shared with the maze game, with jobs and prices shuffled by a seed.
 

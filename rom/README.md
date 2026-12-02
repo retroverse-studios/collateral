@@ -22,7 +22,11 @@ In Stella or another emulator, set the cartridge type to 3E: a 3E cartridge cann
 
 `make test` (`tests/test_game.py`) plays whole games: it flies to ports, docks, trades, refuels, takes jobs and pays. After every push it checks the state, the ledger in RAM bank 3 (every price's drift, the shortages, the boards, the jobs aboard), every line of text on the screen, and on the chart every dot of the map, against the model. It checks the patrol, the history, the delay map, the reports and the overlays the same way.
 
-Not yet: event cards (M5), Sable (M6), the ship's log code (decisions N).
+- **The cards (M5).** After every turn, as the model draws them, a card may come up: the card room shows the gauges as bands, a picture, the words and two answers (decisions 28). Left and right choose, and the bands the answer would move brighten; fire gives it. Its effects, then the endings, then the card it leads to, or back to the chart, or on into the port if the ship just docked. Every ending is a screen of its own: its picture, the cartridge's line of how it ended, and the deck's four lines. Fire goes to the title.
+
+`make` packs `deck/deck.toml` and proves it by playing the model (`tools/deck.py`): it stops if a card can never be shown or an ending never reached. The test plays the cards too: every line of the card screen, the answer chosen, and the cards' state in the ledger, against the model.
+
+Not yet: Sable (M6), the ship's log code (decisions N).
 
 ## How it is laid out
 
@@ -36,13 +40,18 @@ Not yet: event cards (M5), Sable (M6), the ship's log code (decisions N).
 | 6 | The words: every line of text the chart and the port show |
 | 7 | The port room |
 | 8 | The news: the history, the delay map, the reports, the overlays, line 1's facts |
+| 9 | The card room: the bands, the picture, the words, the answer's effects |
+| 10 | The events: how a turn ends (`EvEnds`, `Stranded`) and the draw, as the turn's last stages, with each card's conditions |
+| 11, 12 | The cards' words and effects, 14 a slice (`tools/deck.py`) |
+| 13 | The endings |
+| 14, 15 | The pictures, six a slice (`tools/pics.py`) |
 | 63 | The fixed slice: the kit, the two kernels' entries, `CkCopy`, `RamLoad`, `CkPatch`, `FarCall` |
 
 | RAM bank | What |
 | --- | --- |
 | 0 | The kit's picture |
 | 1, 2 | The chart's kernel and its symbols |
-| 3 | The ledger: each price's drift, the shortages, the patrol, the Wake, the nine job boards, the jobs aboard (`src/main.asm`) |
+| 3 | The ledger: each price's drift, the shortages, the patrol, the Wake, the nine job boards, the jobs aboard, the cards' state: story flags, trust, who has gone, the cards shown (`src/main.asm`) |
 | 4 | The history: the ledger's first 42 bytes for each of the last 16 turns |
 | 5 | What the ship knows: each sector's delay, rings of where the patrol and the Wake were, the market's known prices, the age of the Wake's report |
 

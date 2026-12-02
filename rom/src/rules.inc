@@ -134,6 +134,11 @@ NewStep lda nstep
         ldx #9
         lda #L_SHORT
         jsr LedStore
+        lda #TRUST_START*%01010101   ; the cards: no flags, every crew member's
+        sta buf+1               ; trust as it starts, nobody gone, no card
+        ldx #L_EVCARD+1         ; shown (buf is 0 but for the trust)
+        lda #L_EV
+        jsr LedStore
         inc nstep
         rts
 .n1     cmp #12
@@ -562,63 +567,6 @@ ChoirCoin
         lda #0
 .h      sta hull
 .x      rts
-
-; Stranded: no fuel, and no way to buy any: away from a port, or at one
-; with credit under FUEL_PRICE and nothing to sell or deliver there.
-; Returns Y = 1 if stranded, else 0: FarCall gives back Y, not A.
-        SUBROUTINE
-Stranded
-        lda fuel
-        bne .no
-        ldx ship
-        ldy #N_PORTS-1
-.p      lda PortSec,y
-        stx t0
-        cmp t0
-        beq .port
-        dey
-        bpl .p
-        bmi .yes
-.port   lda credit+1
-        bne .no
-        lda credit
-        cmp #FUEL_PRICE
-        bcs .no
-        sty tport               ; anything aboard this port buys?
-        tya
-        asl
-        adc tport
-        tay
-        ldx #0
-.g      lda goods,x
-        beq .ng
-        lda BasePrice,y
-        bne .no
-.ng     iny
-        inx
-        cpx #3
-        bne .g
-        lda #L_CARGO            ; a job for here, still in time?
-        ldx #MAX_CARGO*JOB_SIZE
-        jsr LedLoad
-        ldx #0
-.c      lda buf,x
-        cmp tport
-        bne .nc
-        lda turn
-        cmp buf+4,x
-        beq .no
-        bcc .no
-.nc     txa
-        clc
-        adc #JOB_SIZE
-        tax
-        cpx #MAX_CARGO*JOB_SIZE
-        bne .c
-.yes    ldy #1
-        rts
-.no     ldy #0
-        rts
 
 ; ------------------------------------------------------------------ the patrol
 ; Patrol: the Ledger's cutter, as model/game.py's _patrol_turn. Cooling

@@ -87,7 +87,11 @@ ChartWork
         bcs .news
         FAR TurnStep, SL_RULES
         jmp .go
-.news   FAR NewsStep, SL_NEWS
+.news   cmp #EV_ENDS
+        bcs .ev
+        FAR NewsStep, SL_NEWS
+        jmp .go
+.ev     FAR EvStep, SL_EVENTS   ; the endings, and a card
         lda tstage
         bne .go
         jsr ChTurnDone
@@ -330,53 +334,14 @@ ChTurn  lda #1
         sta lstate              ; the rules will use buf
         rts
 
-; ChTurnDone: the turn moves on, and the endings, in the model's order:
-; paid, broken up, stranded, seized. Then into the port if docking.
+; ChTurnDone: the turn is over (EvStep has moved it on, checked the endings
+; and drawn a card): the news to work out again, and both lines.
         SUBROUTINE
 ChTurnDone
-        inc turn
         lda #NW_REPORTS
         sta nwork
         lda #3
-        jsr ChDirty
-        ldx #END_PAID
-        lda owed
-        ora owed+1
-        beq .end
-        ldx #END_BROKEUP
-        lda hull
-        beq .end
-        FAR Stranded, SL_RULES
-        ldx #END_STRANDED
-        tya                     ; FarCall gives back Y, not A
-        bne .end
-        lda turn
-        cmp #LOAN_TURNS+1
-        bcc .ok
-        lda docked              ; the grace: docked at the Counting House on
-        beq .seize              ; the last turn, the ship may still pay
-        lda ship
-        cmp #CH_SEC
-        bne .seize
-        lda dturn
-        cmp #LOAN_TURNS
-        bne .seize
-        lda turn
-        cmp #LOAN_TURNS+1
-        beq .ok
-.seize  ldx #END_SEIZED
-.end    stx over
-        jmp .clr
-.ok     lda docked
-        bpl .x
-.clr    lda docked
-        and #1
-        sta docked
-        lda over
-        bne .x
-        lda #ROOM_PORT
-        sta nextroom
-.x      rts
+        jmp ChDirty
 
 ; ChReport: one report worked out, and the icons it moves marked.
         SUBROUTINE

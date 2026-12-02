@@ -341,10 +341,10 @@ class Game:
             nxt = E.apply(self, E.DECK.cards[self.card].effects[a[1]])
             self.log.append(("answer", self.card, a[1]))
             self.card = None
-            if nxt is not None and not self.over:
-                self._show(nxt)
             if not self.over:
                 self._check_endings()
+            if nxt is not None and not self.over:      # an ending first, then the card it led to
+                self._show(nxt)
             return
         assert self.card is None, "a card is waiting for an answer"
         if kind == "fly":

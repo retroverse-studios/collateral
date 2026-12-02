@@ -46,6 +46,8 @@ MAX_CARDS = SHOWN_BYTES * 8
 END_CODE = {"STRANDED": 1, "SEIZED": 2, "PAID": 3, "BROKE UP": 4,
             "ALONE": 5, "NOBODYS": 6, "CLERK": 7}
 assert set(END_CODE) == set(E.REASONS)
+import map as MAP_                # noqa: E402
+assert all(END_CODE[r] == 1 + MAP_.ENDINGS.index(r) for r in END_CODE), "tools/map.py's ENDINGS"
 
 
 def line(s):
@@ -142,17 +144,37 @@ def write(outdir):
         f.write(f"CARD_REC = {CARD_REC}\nCARDS_PER = {CARDS_PER}\nCARD_SLICES = {n_slices}\n")
         f.write(f"END_REC = {END_REC}\nSHOWN_BYTES = {SHOWN_BYTES}\nCD_STUB = {STUB}\n")
         f.write(f"EVENT_CHANCE = {E.EVENT_CHANCE}\nTRUST_START = {E.TRUST_START}\n")
-        for r, code in END_CODE.items():
-            if code > 4:
-                f.write(f"END_{r.replace(' ', '')} = {code}\n")
         for name in ("E_FUEL", "E_HULL", "E_CREDIT", "E_OWED", "E_GOOD", "E_TRUST", "E_LEAVE",
                      "E_SET", "E_CLEAR", "E_LIGHT", "E_NEXT", "E_END",
                      "V_FUEL", "V_HULL", "V_HOLD", "V_ROOM", "V_TURN", "V_GOOD", "V_CREDIT",
                      "V_OWED", "V_PORT", "V_DOCKED", "V_CHOIR", "V_WAKE", "V_LAMP", "V_JOBS",
                      "V_TRUST", "V_GONE", "V_FLAG"):
             f.write(f"{name} = {getattr(E, name)}\n")
+        from model import places as P_
+        for i, (x, y) in enumerate(P_.LAMPS):
+            f.write(f"LAMP_SEC{i} = {y * 8 + x}\n")
         for i, fl in enumerate(deck.flags):
             f.write(f"; flag {i}: {fl}\n")
+    with open(os.path.join(outdir, "deck_tables.inc"), "w") as f:
+        from model import places as P
+        import map as MAP
+        f.write("; Made by tools/deck.py: the events slice's tables, from model/places.py.\n")
+        t = MAP.rng_tables()
+        f.write("        ALIGN 256\n")
+        for label, vals in (("EvRngLo", [v & 0xFF for v in t]), ("EvRngHi", [v >> 8 for v in t])):
+            f.write(label + "\n")
+            for i in range(0, 256, 16):
+                f.write("        .byte " + ",".join(f"${v:02X}" for v in vals[i:i + 16]) + "\n")
+        secs = [(x, y) for y in range(P.H) for x in range(P.W)]
+        port = [P.PORT_AT.get(q, 255) for q in secs]
+        choir = [int(q in P.CHOIR) for q in secs]
+        lamp = [(1 << P.LAMPS.index(q)) if q in P.LAMPS else 0 for q in secs]
+        for label, vals in (("EvSecPort", port), ("EvSecChoir", choir), ("EvSecLamp", lamp)):
+            f.write(label + "\n")
+            for i in range(0, 64, 16):
+                f.write("        .byte " + ",".join(str(v) for v in vals[i:i + 16]) + "\n")
+        base = [P.BASE_PRICE[g][i] for i in range(P.N_PORTS) for g in range(P.N_GOODS)]
+        f.write("EvBase  .byte " + ",".join(str(v) for v in base) + "\n")
     with open(os.path.join(outdir, "deck_events.inc"), "w") as f:
         f.write("; Made by tools/deck.py: each card's kind and conditions.\n")
         f.write("EvKind  .byte " + ",".join(str(int(c.sure) | int(c.lead) << 1 | int(c.again) << 2)

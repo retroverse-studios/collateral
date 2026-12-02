@@ -271,9 +271,13 @@ PDefault
         bne .upg
         jsr PRepMax
         jmp .s
-.upg    lda upg                 ; the first not bought
+.upg    cmp #IT_UPG
+        bne .none
+        lda upg                 ; the first not bought
         and #1
         jmp .s
+.none   lda #0                  ; pay, the job, leave: no amount
+        beq .s
 
 ; PAdjust: A = +1 or -1 ($FF), onto the chosen item's amount, within reason.
         SUBROUTINE
@@ -555,12 +559,12 @@ PDo     ldx psel
         bne .str
         lda #END_PAID
         bne .end
-.str    FAR Stranded, SL_RULES
+.str    FAR Stranded, SL_EVENTS
         tya                     ; FarCall gives back Y, not A
         beq .go
         lda #END_STRANDED
 .end    sta over
-        lda #ROOM_CHART
+        lda #ROOM_CARD          ; the ending's screen
         sta nextroom
         rts
 .go     jsr PDefault

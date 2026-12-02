@@ -8,7 +8,8 @@ GEN      := build/gen
 DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines/atari2600
 PY       := python3
 SRC      := $(wildcard src/*.asm src/*.inc $(KIT)/src/*.inc)
-TABLES   := $(GEN)/font.inc $(GEN)/dither.inc $(GEN)/map_const.inc $(GEN)/title_pic.inc
+TABLES   := $(GEN)/font.inc $(GEN)/dither.inc $(GEN)/map_const.inc $(GEN)/title_pic.inc \
+            $(GEN)/pics.inc $(GEN)/deck_const.inc
 SLICES   := 64
 CHECK    := node $(HOME)/.claude/skills/atari-2600/scripts/check.mjs
 
@@ -27,6 +28,18 @@ $(GEN)/map_const.inc: tools/map.py ../model/game.py ../model/places.py ../tools/
 $(GEN)/title_pic.inc: tools/title.py tools/zones.py
 	@mkdir -p $(GEN)
 	$(PY) tools/title.py $(GEN)
+
+$(GEN)/pics.inc: tools/pics.py tools/zones.py
+	@mkdir -p $(GEN)
+	$(PY) tools/pics.py $(GEN)
+
+# The deck: packed for the cartridge, and proved by playing the model
+# (tools/deck.py --check). The proof takes a minute; it runs when the deck
+# or the model changes.
+$(GEN)/deck_const.inc: tools/deck.py tools/font.py tools/map.py tools/pics.py ../deck/deck.toml $(wildcard ../model/*.py)
+	@mkdir -p $(GEN)
+	$(PY) tools/deck.py $(GEN)
+	$(PY) tools/deck.py --check 300
 
 $(ROM): $(SRC) $(TABLES)
 	dasm src/main.asm -Isrc -I$(KIT)/src -I$(GEN) -I$(DASM_INC) -f3 -v0 -o$@ -lbuild/$(NAME).lst -sbuild/$(NAME).sym

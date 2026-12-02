@@ -283,18 +283,18 @@ right = ["A RAISE", "credit -100", "pell +1"]
 reason = "PAID"
 when = ["peace"]
 pic = "fort"
-text = "THE SHIP IS YOURS. THE FORT'S BAND PLAYS AT THE SIGNING, BADLY, AND LOUD."
+text = "THE FORT'S BAND PLAYS AT THE SIGNING, BADLY AND LOUD. THE MAJOR WEEPS."
 
 [[ending]]
 reason = "PAID"
 when = ["bit"]
 pic = "bit"
-text = "THE SHIP IS YOURS. BIT PAINTS A NEW NAME ON THE HULL. IT IS SPELT WRONG."
+text = "BIT PAINTS A NEW NAME ON THE HULL IN LETTERS A FOOT HIGH. IT IS SPELT WRONG."
 
 [[ending]]
 reason = "PAID"
 pic = "ship"
-text = "THE SHIP IS YOURS. THE CREW WANT A NEW NAME FOR IT. NOBODY AGREES."
+text = "THE CREW WANT A NEW NAME FOR THE SHIP. THEY ARGUE ABOUT IT FOR A YEAR."
 
 [[ending]]
 reason = "SEIZED"

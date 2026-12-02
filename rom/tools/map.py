@@ -88,7 +88,8 @@ def beat_len():
     return len(P.PATROL_BEAT)
 
 
-ENDINGS = ["STRANDED", "SEIZED", "PAID", "BROKE UP"]     # over = 1 + index
+ENDINGS = ["STRANDED", "SEIZED", "PAID", "BROKE UP",     # over = 1 + index
+           "ALONE", "NOBODYS", "CLERK"]                 # and the cards' (tools/deck.py)
 
 
 def rng_tables():

@@ -31,12 +31,16 @@ from font import G as FONT           # noqa: E402  (tools/font.py: the kit's and
 from model import game as GM         # noqa: E402
 from model import places as P        # noqa: E402
 from model import news as N          # noqa: E402
+from model import events as E        # noqa: E402
 import map as MAP                    # noqa: E402
 from test_chart import (ROM, SYM, LEVEL_OF_ROM, MSG, MSG_TEXT, M2Game,   # noqa: E402
                         expected_symbols, rom_symbols)
 
 IT_FUEL, IT_REPAIR, IT_PAY, IT_UPG, IT_JOB, IT_LEAVE = 3, 4, 5, 6, 7, 8
 LEDGER = 3
+C_DONE = 32
+L_EV = 0x74
+CARD_ROWS = [0, 6, 12, 18, 50, 56, 62, 68, 74]
 
 
 def s8(b):
@@ -106,6 +110,42 @@ def end_line(g):
     if g.over == "PAID":
         return "PAID. THE SHIP IS YOURS"
     return f"{g.over}: {max(0, g.owed - g.credit)} SHORT"
+
+
+def band_lines(g):
+    """The card's four gauge bands (src/card.inc, CdBand)."""
+    def cells(v, top, a, b):
+        out = ""
+        for k in range(a, b):
+            d = v - 2 * k
+            out += "[" if d >= 2 else "\\" if d == 1 else "]" if 2 * k < top else " "
+        return out
+
+    def pips(c):
+        if g.gone >> c & 1:
+            return "OUT"
+        return "^" * g.trust[c] + "@" * (3 - g.trust[c])
+    lines = []
+    for b, (name, v, top) in enumerate((("FUEL", g.fuel, g.fuel_max), ("HULL", g.hull, GM.HULL_MAX),
+                                        ("HOLD", g.hold_used(), g.hold_max))):
+        lines.append(f"{name} {cells(v, top, 0, 7)}{cells(v, top, 7, 10)} {v:3}  {pips(b)}")
+    lines.append(f"CASH{('$' + str(g.credit)).rjust(7)} OWE {g.owed:4} {pips(3)}")
+    return lines
+
+
+def card_lines(g):
+    """Every line of the card room: the bands, then the card's words and
+    answers, or the ending's five lines."""
+    lines = band_lines(g)
+    if g.over:
+        _, e = E.DECK.ending(g)
+        lines.append(end_line(g))
+        lines += (E.wrap(e.text) + [""] * 4)[:4]
+    else:
+        c = E.DECK.cards[g.card]
+        lines += (E.wrap(c.text) + [""] * 3)[:3]
+        lines += ["< " + c.words[0], "> " + c.words[1]]
+    return [x.rstrip() for x in lines]
 
 
 def port_lines(g, port, items, sel, amt, board):
@@ -178,6 +218,9 @@ def settle(lab, limit=600):
             elif room == 2:
                 if lab.z("psel") != 0xFF and lab.z("plines") == 0 and lab.z("plines", 1) == 0:
                     return True
+            elif room == 3:
+                if lab.z("cstep") == C_DONE:
+                    return True
         lab.frame()
     return False
 
@@ -203,6 +246,8 @@ class Game:
         self.amt = 0
         self.board = None
         self.ovl = 0
+        self.csel = None            # the card room's chosen answer
+        self.pending_port = False   # docked with a card first: the port after it
         self.rich = rich
         if rich and self.ok:
             # 5,000 credits in the ROM and the model alike: a game that pays
@@ -256,10 +301,27 @@ class Game:
         mc = sorted(job_rec(j) for j in g.cargo_jobs)
         if rc != mc:
             self.bad.append(f"step {self.step}: jobs aboard ROM {rc} model {mc}")
-        if z("room") == 1:
+        ev = lab.m.e3ram[LEDGER][L_EV:L_EV + 8]
+        if z("room") == 3 and z("cstep") >= C_DONE:      # the card room keeps them while it runs
+            ev[0], ev[1], ev[2] = z("cfl"), z("ctr"), z("cgo")
+        mev = ([g.flags, sum(t << 2 * c for c, t in enumerate(g.trust)), g.gone]
+               + [g.shown >> 8 * i & 255 for i in range(5)])
+        if list(ev) != mev:
+            self.bad.append(f"step {self.step}: the cards' state ROM {list(ev)} model {mev}")
+        if z("lamps") != g.lamps:
+            self.bad.append(f"step {self.step}: lamps ROM {z('lamps')} model {g.lamps}")
+        if g.over or g.card is not None:
+            if z("room") != 3:
+                self.bad.append(f"step {self.step}: the model shows {'an ending' if g.over else 'a card'},"
+                                f" the ROM is in room {z('room')}")
+            else:
+                self.check_card()
+        elif z("room") == 1:
             self.check_chart()
         elif z("room") == 2:
             self.check_port()
+        else:
+            self.bad.append(f"step {self.step}: the ROM is in room {z('room')}, the model on the chart")
 
     def check_news(self):
         """The history, the delay map, the rings and the reports."""
@@ -321,6 +383,22 @@ class Game:
             self.bad.append(f"step {self.step}: overlay {N.OVERLAYS[self.ovl]} ROM {got} model {want}")
         if lab.z("ovl") != self.ovl:
             self.bad.append(f"step {self.step}: overlay ROM {lab.z('ovl')} model {self.ovl}")
+
+    def check_card(self):
+        lab, g = self.lab, self.g
+        want = card_lines(g)
+        for k, row in enumerate(CARD_ROWS):
+            got = lab.text(row, FONT).rstrip()
+            if got != want[k]:
+                self.bad.append(f"step {self.step}: card line {k} ROM {got!r} model {want[k]!r}")
+        if not g.over:
+            if lab.z("ccard") != g.card:
+                self.bad.append(f"step {self.step}: card ROM {lab.z('ccard')} model {g.card}")
+            sel = 0xFF if self.csel is None else self.csel
+            if lab.z("csel") != sel:
+                self.bad.append(f"step {self.step}: answer chosen ROM {lab.z('csel')} model {sel}")
+        self.cards = getattr(self, "cards", Counter())
+        self.cards[("END " + g.over) if g.over else E.DECK.cards[g.card].id] += 1
 
     def check_port(self):
         lab, g = self.lab, self.g
@@ -392,7 +470,10 @@ class Game:
                 g.act(("dock",))
             self.push(fire=True)
             if not g.over:
-                self.enter_port()
+                if g.card is None:
+                    self.enter_port()
+                else:
+                    self.pending_port = True
             self.target = None
             return
         to = GM.step_toward(g.ship, tpos)
@@ -410,6 +491,25 @@ class Game:
         else:
             self.msg = MSG["FUEL"]
         self.push(fire=True)
+
+    def card_round(self):
+        """Choose an answer, sometimes the other first, and give it."""
+        g, rnd = self.g, self.rnd
+        i = rnd.randrange(2)
+        if rnd.random() < 0.3:
+            self.csel = 1 - i
+            self.push("L" if self.csel == 0 else "R")
+            self.check()
+        self.csel = i
+        self.push("L" if i == 0 else "R")
+        self.check()
+        g.act(("answer", i))
+        self.csel = None
+        self.msg = 0
+        self.push(fire=True)
+        if not g.over and g.card is None and self.pending_port:
+            self.pending_port = False
+            self.enter_port()
 
     def port_round(self):
         """A few things in the port, then LEAVE."""
@@ -533,7 +633,9 @@ class Game:
         self.check()
         probed = 0
         while self.step < steps and not self.g.over and len(self.bad) < 6:
-            if self.lab.z("room") == 2:
+            if self.lab.z("room") == 3:
+                self.card_round()
+            elif self.lab.z("room") == 2:
                 self.port_round()
             else:
                 if self.step >= probed + 40:
@@ -554,7 +656,7 @@ def main():
     a = ap.parse_args()
     rnd = random.Random(a.seed)
     results = []
-    probes = Counter()
+    probes, cards = Counter(), Counter()
     for n in range(a.games + 1):
         game = Game(40 + 29 * n, rnd, rich=(n == a.games))   # the last: a rich one that pays
         if game.ok:
@@ -568,6 +670,8 @@ def main():
                            + f"; last pushes {getattr(game, 'trail', [])}")))
         game.lab.finish(results)
         probes += getattr(game, "probes", Counter())
+        cards += getattr(game, "cards", Counter())
+    print("cards seen:", ", ".join(f"{k} {v}" for k, v in sorted(cards.items())))
     print("line 1 probed:", ", ".join(f"{o} {k or '-'} {v}" for (o, k), v in sorted(probes.items())))
     report(results)
 

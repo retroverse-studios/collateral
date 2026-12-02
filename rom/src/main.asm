@@ -1,6 +1,6 @@
 ; Collateral, the game cartridge. A lab kit cartridge of 128K, 3E, with
-; three rooms: the title (room 0, in place of the kit's menu), the chart,
-; where the game is played, and the port. The rules are the Python model's
+; four rooms: the title (room 0, in place of the kit's menu), the chart,
+; where the game is played, the port, and the card (events and endings). The rules are the Python model's
 ; (../model/), and tests/ drives this ROM beside it.
 
         processor 6502
@@ -14,7 +14,12 @@ SL_CKA          = 4             ; the chart kernel's RAM image
 SL_RULES        = 5             ; the coin, a new game, the world's turn: by FarCall
 SL_WORDS        = 6             ; the words of every screen: by FarCall
 SL_PORT         = 7             ; the port room
-SL_NEWS         = 8             ; the patrol and the news: by FarCall
+SL_NEWS         = 8             ; the news: by FarCall
+SL_CARD         = 9             ; the card room: events and endings
+SL_EVENTS       = 10            ; how a turn ends, and the draw: by FarCall
+SL_CARDS        = 11            ; the cards' words and effects (tools/deck.py)
+SL_ENDS         = SL_CARDS + 2  ; the endings
+SL_PICS         = SL_ENDS + 1   ; the pictures (tools/pics.py)
 
 ROOMTAB_SLICE   = SL_MENU       ; the table of rooms, out of the fixed slice
 
@@ -28,9 +33,11 @@ KIT_KEEP_SELECT = 1             ; SELECT steps the chart's overlays, not back to
 
         include "kit_defs.inc"
         include "map_const.inc"
+        include "deck_const.inc"
 
 ROOM_CHART      = 1
 ROOM_PORT       = 2
+ROOM_CARD       = 3
 BANK_A          = 1             ; RAM banks: 0 is the kit's picture,
 BANK_B          = 2             ; 1 and 2 the chart's kernel,
 LEDGER          = 3             ; 3 the world's state (below),
@@ -57,6 +64,10 @@ L_PATROL        = $24           ; 5: the patrol's sector, beat place, beat way (
 L_WAKE          = $29           ; 1: the Wake's sector
 L_JOBS          = $30           ; 9 * 5: each port's board: dest ($FF none), units, pay (2), due
 L_CARGO         = $60           ; 4 * 5: the jobs aboard, the same way
+L_EV            = $74           ; the cards (decisions 28): the story flags, the crew's
+                                ; trust (2 bits each), who has gone, the cards shown
+                                ; (SHOWN_BYTES, bit i card i), then the card to show
+L_EVCARD        = 3 + SHOWN_BYTES
 JOB_SIZE        = 5
 MAX_CARGO       = 4
 
@@ -104,12 +115,15 @@ CHARTZP_END
         org BUFZP_END
         include "port_zp.inc"
 PORTZP_END
-        IF MENUZP_END > $F4 || CHARTZP_END > $F4 || PORTZP_END > $F4
-            ECHO "a room's variables run into the stack:", MENUZP_END, CHARTZP_END, PORTZP_END
+        org GAMEZP_END          ; the card's zones lie where the title's do
+        include "card_zp.inc"
+CARDZP_END
+        IF MENUZP_END > $F4 || CHARTZP_END > $F4 || PORTZP_END > $F4 || CARDZP_END > $F4
+            ECHO "a room's variables run into the stack:", MENUZP_END, CHARTZP_END, PORTZP_END, CARDZP_END
             ERR
         ENDIF
 ZPEND   = CHARTZP_END           ; for the tests: the deepest room's variables end here
-        ECHO "zero page left: title", [$F4 - MENUZP_END]d, "chart", [$F4 - CHARTZP_END]d, "port", [$F4 - PORTZP_END]d
+        ECHO "zero page left: title", [$F4 - MENUZP_END]d, "chart", [$F4 - CHARTZP_END]d, "port", [$F4 - PORTZP_END]d, "card", [$F4 - CARDZP_END]d
 
 ; FAR Label, Slice: jsr to Label in another slice, through the fixed slice.
         MAC FAR
@@ -169,9 +183,35 @@ ZPEND   = CHARTZP_END           ; for the tests: the deepest room's variables en
         include "map_news.inc"
         ECHO "slice 8, the news:", [$F800 - *]d, "bytes free"
 
-        org 9 * $800
+        org SL_CARD * $800
         rorg $F000
-        ds (SLICES - 10) * $800, $FF
+        include "card.inc"
+        ECHO "slice 9, the card:", [$F800 - *]d, "bytes free"
+
+        org SL_EVENTS * $800
+        rorg $F000
+        include "deck_tables.inc"       ; first: the coin's tables start the slice
+        include "events.inc"
+        include "deck_events.inc"
+        ECHO "slice 10, the events:", [$F800 - *]d, "bytes free"
+
+        include "deck_cards.inc"
+        IF CARD_SLICES != 2
+            ECHO "main.asm keeps two slices for the cards, not", CARD_SLICES
+            ERR
+        ENDIF
+        org SL_ENDS * $800
+        rorg $F000
+        include "deck_ends.inc"
+        include "pics.inc"
+        IF PIC_SLICES != 2
+            ECHO "main.asm keeps two slices for the pictures, not", PIC_SLICES
+            ERR
+        ENDIF
+
+        org (SL_PICS + 2) * $800
+        rorg $F000
+        ds (SLICES - 1 - SL_PICS - 2) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"
