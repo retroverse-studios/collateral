@@ -36,7 +36,7 @@ def start(level=None):
     owed = G.LOAN_START if level is None else G.LOANS[level]
     return {"ship": START, "fuel": G.FUEL_START, "hull": G.HULL_START,
             "credit": START_CREDIT, "owed": owed, "goods": [0] * P.N_GOODS,
-            "cargo_jobs": [], "news": [], "docked": True, "dock_turn": 0,
+            "cargo_jobs": [], "docked": True, "dock_turn": 0,
             "hold_max": G.HOLD_MAX, "fuel_max": G.FUEL_MAX, "goal": None}
 
 

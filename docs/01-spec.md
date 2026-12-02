@@ -138,8 +138,6 @@ delay(s)    = min(delay(s), 15)
 
 **The patrol and Sable.** Their last report is the newest history entry `k` turns old for which `delay` of where they were then is `k` or less. The chart shows them there. The danger overlay paints red on that sector and its neighbours, and amber on every sector within `k` of it, since that is where they could be now.
 
-**News as cargo.** At a port, NEWS sells you the port's news for this turn, which is a hold unit. Sold at another port, it pays by how much older that port's own news of the first port is. It is worth less each turn you carry it.
-
 **Shortages.** A port may run short of a good it buys and does not make, and pay an extra that falls each turn and as goods are sold into it. You hear of it at the delay. Line 1 shows what the extra should be by the time you could get there (decisions 18).
 
 **Lamps.** A lit lamp is part of a chain that passes news in one turn. Relighting a dark lamp is a job (take a lamp part from Lantern Row to it), and it makes the whole map's news fresher.
@@ -205,7 +203,7 @@ Pass: 262 lines a frame; the eight zones line up with the 96-dot picture's colum
 | M1 | The model | `model/` plays whole games in Python: map, moves, fuel, news and history, the patrol, the loan, a careless and a careful player. 10,000 games say the loan can be paid from every seed and a game is 30 to 45 turns |
 | M2 | The chart | The ROM shows the fixed map, the cursor and the two text lines. Moves and fuel work, checked against the model turn by turn. Done 2026-12-01 (`rom/`) |
 | M3 | Ports | Docking, trade, refuel, the loan and its endings: the first build you can win or lose (decisions 16). Done 2026-12-01 (`rom/`), with jobs, shortages and the upgrades |
-| M4 | News | History, delay, the patrol, jobs and the four overlays in the ROM, matching the model. Done 2026-12-02 (`rom/`), with line 1's facts (decisions 27). News as cargo is left out for now (K) |
+| M4 | News | History, delay, the patrol, jobs and the four overlays in the ROM, matching the model. Done 2026-12-02 (`rom/`), with line 1's facts (decisions 27). News as cargo was dropped (K) |
 | M5 | Events | The deck compiler, the card screen, the first story lines, endings. Done 2026-12-02 (`deck/`, `rom/`): 27 cards, four story lines, ten endings (decisions 28) |
 | M6 | Sable | Sable's turn through the player's code, in the model and the ROM. Done 2026-12-02: Sable races the player to pay its own loan, trading and taking jobs (decisions 29) |
 | M7 | Finish | Title, tunes, the manual, the web player with phosphor, a real console. The title, the manual, the web player and the sound cues are done (2026-12-02, decisions G); a real console needs a person |

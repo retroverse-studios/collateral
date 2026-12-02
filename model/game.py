@@ -9,7 +9,7 @@ A turn, in this order (spec, "Turns"):
 1. The player's action. Flying into the Choir draws 1 coin.
 
 A port visit (decisions 15): DOCK is the turn. While docked, buying, selling,
-refuelling, repairs, paying, jobs and news are free, as many as the player
+refuelling, repairs, paying and jobs are free, as many as the player
 likes, and draw no coins. WAIT while docked is a turn and stays docked.
 Flying away undocks.
 
@@ -81,11 +81,6 @@ JOB_POST_CHANCE = 64         # tune: in 256, per empty board per turn
 JOB_PAY = 9                  # tune: pay = JOB_PAY * dist * (units + 4)
 MAX_JOBS = 4                 # jobs aboard at once: the cartridge keeps four
 
-# News as cargo
-NEWS_PRICE = 10              # tune
-NEWS_RATE = 8                # tune: credits per turn of freshness gained
-PORT_NEWS_SLOW = 2           # tune: see `port_delay`
-
 # The patrol
 FINE = 50                    # tune
 CHASE_TURNS = 3
@@ -133,21 +128,6 @@ def delay(s, ship, mask):
     """How many turns the news of sector s takes to reach the ship."""
     d = dist(s, ship)
     via = lamp_route(s, ship, mask)
-    if via is not None:
-        d = min(d, via)
-    return min(d, MAX_DELAY)
-
-
-def port_delay(p, q, mask):
-    """How old port q's own news of port p is.
-
-    Ports hear of each other only by passing traffic, which is slower than a
-    ship that flies straight there. Without this, news carried by the ship
-    could never be fresher than what the buyer already has, and NEWS would
-    never pay (see `docs/decisions.md`, K).
-    """
-    d = PORT_NEWS_SLOW * dist(p, q)
-    via = lamp_route(p, q, mask, PORT_NEWS_SLOW)
     if via is not None:
         d = min(d, via)
     return min(d, MAX_DELAY)
@@ -207,7 +187,6 @@ class Game:
         self.owed = LOAN_START if level is None else LOANS[level]
         self.goods = [0] * P.N_GOODS          # units of each good aboard
         self.cargo_jobs = []                  # jobs taken, not yet delivered
-        self.news = []                        # (port, turn bought), a unit each
         self.offsets = [[0] * P.N_GOODS for _ in range(P.N_PORTS)]
         self.short = [None] * P.N_PORTS        # (good, extra) or None
         self.hold_max, self.fuel_max = HOLD_MAX, FUEL_MAX
@@ -261,14 +240,13 @@ class Game:
         c.rng = Rng(self.rng.s)
         c.goods = list(self.goods)
         c.cargo_jobs = list(self.cargo_jobs)
-        c.news = list(self.news)
         c.offsets = [list(r) for r in self.offsets]
         c.short = list(self.short)
         c.jobs = list(self.jobs)
         c.history = list(self.history)
         c.trust = list(self.trust)
         c.sable = dict(self.sable, goods=list(self.sable["goods"]),
-                       cargo_jobs=list(self.sable["cargo_jobs"]), news=list(self.sable["news"]))
+                       cargo_jobs=list(self.sable["cargo_jobs"]))
         c.sable_log = []
         c.log = []
         return c
@@ -276,7 +254,7 @@ class Game:
     # -- what the ship holds -------------------------------------------------
 
     def hold_used(self):
-        return sum(self.goods) + sum(j.units for j in self.cargo_jobs) + len(self.news)
+        return sum(self.goods) + sum(j.units for j in self.cargo_jobs)
 
     def room(self):
         return self.hold_max - self.hold_used()
@@ -332,14 +310,9 @@ class Game:
             acts.append(("take",))
         if any(j.dest == port for j in self.cargo_jobs):
             acts.append(("deliver",))
-        if self.room() and self.credit >= NEWS_PRICE:
-            acts.append(("buynews",))
-        if any(src != port for src, _ in self.news):
-            acts.append(("sellnews",))
         return acts
 
-    FREE = ("buy", "sell", "refuel", "repair", "pay", "take", "deliver", "buynews", "sellnews",
-            "upgrade")
+    FREE = ("buy", "sell", "refuel", "repair", "pay", "take", "deliver", "upgrade")
 
     def fly_cost(self, to):
         return CHOIR_FUEL if to in P.CHOIR else 1
@@ -450,26 +423,8 @@ class Game:
                     assert self.fuel_max == FUEL_MAX and self.credit >= TANK_UP_PRICE
                     self.credit -= TANK_UP_PRICE
                     self.fuel_max += TANK_UP
-            elif kind == "buynews":
-                assert self.room() and self.credit >= NEWS_PRICE
-                self.credit -= NEWS_PRICE
-                self.news.append((port, self.turn))
-            elif kind == "sellnews":
-                keep = []
-                for src, t in self.news:
-                    if src == port:
-                        keep.append((src, t))
-                    else:
-                        self._add_credit(self.news_value(src, t, port))
-                assert len(keep) < len(self.news)
-                self.news = keep
             else:
                 raise ValueError(a)
-
-    def news_value(self, src, bought, port):
-        """What news of port src, bought on turn `bought`, fetches at `port`."""
-        gain = port_delay(P.PORTS[src][1], P.PORTS[port][1], self.lamps) - (self.turn - bought)
-        return max(0, gain) * NEWS_RATE
 
     def _add_credit(self, n):
         self.credit = min(CREDIT_MAX, self.credit + n)
@@ -502,7 +457,7 @@ class Game:
 
     # The ship's own state: what Sable has its own of. Swapped in for Sable's
     # turn, so Sable acts through the player's code (decisions 2).
-    SHIP_FIELDS = ("ship", "fuel", "hull", "credit", "owed", "goods", "cargo_jobs", "news",
+    SHIP_FIELDS = ("ship", "fuel", "hull", "credit", "owed", "goods", "cargo_jobs",
                    "docked", "dock_turn", "hold_max", "fuel_max", "goal")
 
     def _swap(self):
@@ -631,8 +586,7 @@ class Game:
             return False
         sellable = any(self.goods[g] and self.price(port, g) for g in range(P.N_GOODS))
         deliverable = any(j.dest == port and self.turn <= j.due for j in self.cargo_jobs)
-        news = any(src != port and self.news_value(src, t, port) for src, t in self.news)
-        return not (sellable or deliverable or news)
+        return not (sellable or deliverable)
 
     # -- the screen ----------------------------------------------------------
 

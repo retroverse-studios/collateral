@@ -162,8 +162,6 @@ class Careful:
         has = {a[0]: a for a in acts}
         if "deliver" in has:
             return has["deliver"]
-        if "sellnews" in has and any(g.news_value(s, t, port) for s, t in g.news if s != port):
-            return has["sellnews"]
         for gd in range(P.N_GOODS):
             if g.goods[gd] and g.price(port, gd):
                 if (target is None or target[0] == port or target[1] != "sell"

@@ -129,6 +129,8 @@ With Sable racing, the careful captain pays on NORMAL in about 75% of games (77%
 
   2026-12-02: left out of the cartridge for now, Michael, to revisit. The model keeps it. His point for keeping it: a weak option still asks the player to judge what matters. It is worth more early, when cash is short and the hold has room, and on long trips, so it may be the poor captain's cargo rather than a trap.
 
+  2026-12-02, settled: dropped, from the model too. It was trade at half the pay, it needed a rule of its own (ports hearing each other at half speed) to pay at all, and it asked for no decision the goods did not already ask. News stays in the game as what the player sees at the delay, and as cards: a dispatch to carry, a tip to sell or keep, each with what follows from it (30).
+
 **L. The lamps barely change the delay where they are.** Settled 2026-12-01 (Michael left it to the recommendation). The four lamps were side by side on row 1, so with all lit the mean delay over the map fell only from 5.25 turns to 5.13. Now one stands in each quarter, with Lantern Row as the hub and Last Lamp near the far corner (`model/places.py`). All lit, the mean delay is 3.97. The mocks still show the old row.
 
 **M. Line 2 overflows at the top of its ranges.** `F20 H20 C16 $9999 TURN 40` is 25 characters. The model writes `T40` when `TURN 40` does not fit.
