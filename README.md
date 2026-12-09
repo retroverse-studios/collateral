@@ -52,6 +52,10 @@ make
 - The lab kit (`kit/`), copied unchanged from retroverse-studios/atari-lab-kit.
 - Many Worlds (`../many-worlds`), whose card screen and kernel this game starts from.
 
+## How this is made
+
+Michael Borck had the idea and sets the direction. The code, the model, the test ROMs, the mock-ups and the documents were written with generative AI under his direction.
+
 ## Licence
 
 Code under the MIT License (`LICENSE`). Writing, pictures and the setting under CC BY-NC-SA 4.0 (`LICENSE-DOCS`).

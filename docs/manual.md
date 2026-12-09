@@ -109,3 +109,7 @@ To come back, choose FROM THE SHIP'S LOG on the title and press fire. Push left 
 ## Sound
 
 Short cues, one at a time: a rush of engine as you fly, a chime as you dock, three rising notes when a card comes up, a blip when credits change hands, and a few notes when the game ends, rising if you paid and falling if you did not.
+
+## How this was made
+
+Michael Borck had the idea and sets the direction. The game, its tests and this manual were written with generative AI under his direction.
