@@ -15,7 +15,7 @@ The lab kit in [`kit/`](kit/) is copied unchanged from [atari-lab-kit](https://g
 
 ## What I did
 
-I had the idea and I set the direction. [`docs/decisions.md`](docs/decisions.md) records the choices I made along the way, such as levels, games that are never the same twice, and a better model of a good player. This repo does not say that I have reviewed the code, and this page does not claim it. I am a long-time watcher of the scene, not a 2600 expert.
+I had the idea and I set the direction. [`docs/decisions.md`](docs/decisions.md) records the choices I made along the way, such as levels, games that are never the same twice, and a better model of a good player. I check the work by playing it. I do not review the code line by line; the automated checks below do that job. I am a long-time watcher of the scene, not a 2600 expert.
 
 ## What AI did not make
 
@@ -25,11 +25,12 @@ I had the idea and I set the direction. [`docs/decisions.md`](docs/decisions.md)
 
 ## How the work is checked
 
+- I have played Collateral in Stella, in the browser, and from a Harmony cartridge on a real Atari 2600, at each stage as it was built. I also have an UnoCart and a Wi-Fi cartridge, and will test on those next.
 - The Python model is the reference for the rules. It has 28 tests of its own (`model/test_model.py`), and it plays many whole games with captains from careless to an oracle to show how games end at each level.
 - `make test` in `rom/` plays the cartridge with the joystick beside the model. After every push it compares the game's state, the ledger, every line of text on screen and every dot of the chart with the model.
 - The build stops if a card in the deck can never be shown or an ending can never be reached.
 - `kit/tools/check_page.py` checks in headless Chrome that the browser player starts the ROM.
-- Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/collateral/issues).
+- Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/collateral/issues) or send a pull request.
 
 ## The project history
 
