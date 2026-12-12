@@ -54,7 +54,7 @@ make
 
 ## How this is made
 
-Michael Borck had the idea and sets the direction. The code, the model, the test ROMs, the mock-ups and the documents were written with generative AI under his direction.
+Michael Borck had the idea and sets the direction. The code, the model, the test ROMs, the mock-ups and the documents were written with generative AI under his direction. [`AI-USE.md`](AI-USE.md) has the full account.
 
 ## Licence
 
