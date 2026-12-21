@@ -17,6 +17,10 @@ The lab kit in [`kit/`](kit/) is copied unchanged from [atari-lab-kit](https://g
 
 I had the idea and I set the direction. [`docs/decisions.md`](docs/decisions.md) records the choices I made along the way, such as levels, games that are never the same twice, and a better model of a good player. I check the work by playing it. I do not review the code line by line; the automated checks below do that job. I am a long-time watcher of the scene, not a 2600 expert.
 
+## The trailer
+
+The trailer at the top of the game's page was made with [Trailerwright](https://github.com/retroverse-studios/trailerwright). The gameplay in it is recorded from the cartridge, played by a program. Generative AI models wrote the narration and made the paintings, the music and the voice. Michael Borck chose the style, watched the first versions of the studio's trailers and asked for changes. [How the trailers are made](https://trailerwright.retroverse.studio/making-trailers.html).
+
 ## What AI did not make
 
 - The tools the game is built and run with were written by people: the [dasm](https://dasm-assembler.github.io/) assembler, the [Stella](https://stella-emu.github.io/) emulator, Python and Pillow.
