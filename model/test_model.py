@@ -367,3 +367,59 @@ def test_history_keeps_sable():
         g.act(("wait",))
     assert g.history[0].sable == g.sable["ship"]
     assert g.history[0].sable_free == (g.sable["owed"] == 0)
+
+
+# -- multi-sector course plotting (decisions 31) -----------------------------
+
+def test_course_step_skirts_choir():
+    """Counting House (1,1) -> Halfway (3,4) and -> Fort Patience (0,6) skirt
+    the Choir without adding distance."""
+    for start, dest in [((1, 1), (3, 4)), ((3, 4), (1, 1)),
+                        ((1, 1), (0, 6)), ((0, 6), (1, 1))]:
+        pos, path = start, [start]
+        while pos != dest:
+            nxt = G.course_step(pos, dest)
+            assert G.dist(pos, nxt) == 1
+            assert G.dist(nxt, dest) == G.dist(pos, dest) - 1
+            pos = nxt
+            path.append(pos)
+        assert not any(p in P.CHOIR for p in path), (start, dest, path)
+
+
+def test_course_stop_rules():
+    """Autopilot stops on arrival, low fuel mid-course, patrol fine, or card."""
+    no_cards = (1 << len(E.DECK.cards)) - 1
+    # Arrival (3 sectors from Halfway (3,4) to Plenty (5,5))
+    g = G.Game(7)
+    g.shown = no_cards
+    g.fuel = 20
+    hops, reason = g.fly_course((5, 5))
+    assert hops == 3 and reason == "ARRIVED" and g.ship == (5, 5)
+
+    # Low fuel stops mid-course before leaving ship stranded in empty space
+    g = G.Game(7)
+    g.shown = no_cards
+    g.fuel = 4
+    hops, reason = g.fly_course((7, 7))   # 7 sectors away; stops at fuel <= 2
+    assert hops == 2 and reason == "LOWFUEL" and g.fuel == 2
+
+    # Fuel 2, destination port 2 sectors away: final hop is allowed when nxt == dest
+    g = G.Game(7)
+    g.shown = no_cards
+    g.ship = (3, 5)
+    g.fuel = 2
+    g.patrol, g.cool = (0, 0), 3
+    hops, reason = g.fly_course((5, 5))   # Plenty, 2 sectors east of (3,5)
+    assert hops == 2 and reason == "ARRIVED" and g.ship == (5, 5) and g.fuel == 0
+
+    # Patrol inspection stops the course
+    g = G.Game(7)
+    g.ship = (3, 3)
+    g.patrol, g.cool = (3, 3), G.COOL_TURNS
+    assert g.course_next((1, 1), started=True) == ("stop", "PATROL")
+
+    # An active event card stops the course
+    g = G.Game(7)
+    g.card = 0
+    assert g.course_next((5, 5), started=True) == ("stop", "CARD")
+

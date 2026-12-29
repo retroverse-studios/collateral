@@ -32,7 +32,7 @@ Settled choices and open questions. Add to this file as things are decided. Star
 
   2026-12-01, later: the test ROM opens on a title with a colour a row, in both pictures (`m0/chart/README.md`, "The title"). Michael asked for a cooler title and menu.
 
-**13. The maze game shares the setting.** Michael, 2026-11-29. `../wake-diver` is set in the Selvage, boarding wrecks in the Wake. A change to a place or a name here has to be made there as well. Nothing passes between the cartridges.
+**13. The maze game shares the setting.** Michael, 2026-11-29. `../wake-diver` began in the Selvage, boarding wrecks in the Wake. Since 2026-12-01 Wake Diver stands alone in Earth's oceans (`../wake-diver/docs/decisions.md`, 11), so the two cartridges no longer share places or names.
 
 **14. The name is Collateral.** Michael, 2026-11-30. The ship's name, and the stakes: the ship is the loan's security. Short and dry, like the game. The folder and the repository are `collateral`, and the page is collateral.retroverse.studio. Quadrant was the working title. No search of AtariAge for a clash yet (see I).
 
@@ -107,11 +107,17 @@ With Sable racing, the careful captain pays on NORMAL in about 75% of games (77%
 - **A lamp lit by a card.** The model's news is sooner from a lamp the moment it is lit; the cartridge's delay map waited for the next turn. The every-card test found it. Now the card leaves a note in the ledger, and the chart, when it is back, works the delay map out again before it takes input (`NLamp`).
 - **Tested.** `make test` now also puts every card up and gives each answer, against the model, then plays on, so the effects a game seldom draws are checked too. The deck proof plays a captain for each flag a card needs, so every card that comes back is shown.
 
+**31. Multi-sector course plotting and live left difficulty switch (v1.1).** Michael, 2026-12-29 (closing the two UX questions opened on 2026-12-02 after M7).
+
+- **Multi-sector course plotting.** Firing on a sector more than one step from the ship plots a course instead of saying `ONE SECTOR AT A TIME`. Each hop runs the normal single-sector move and full turn, with a 16-frame (~0.27s) beat between hops so the player watches the ship cross the chart, the overlays update, and Line 1's news age tick down toward the destination. When both an X and a Y shortest-path step exist, the path skirts the Choir (`model/game.py`, `course_step`; `rom/src/auto.inc`, `AuStep`). Autopilot stops automatically on arrival, on any event card or game ending, on a patrol inspection (`PATROL FINED $50`), when the next hop cannot be afforded (`NOT ENOUGH FUEL`), when fuel falls to 2 or less before a non-final hop (`STOPPED: LOW FUEL`), or immediately on any stick push, Fire, SELECT or RESET. State lives in two bytes of RAM bank 7 (`AUTO_POS = $42`), using no zero-page or fixed-slice bytes.
+- **Live left difficulty switch.** Flipping the console's left difficulty switch (`SWCHB` bit 6) toggles between scanlines and flicker live in every room (`rom/src/sound.inc`, `DiffSwitch`), using unused bits 6–7 of `picture` (zero extra ZP or fixed-slice bytes). The Title's `PICTURE` line redraws live; the chart kernel keeps flickering its symbols while remembering the new choice for Port, Card and Title. The browser player exposes a `Picture` console-switch button alongside `Select` and `Reset`.
+- **Tested.** `rom/tests/test_polish.py` (run by `make test`) verifies the live difficulty switch across Title, Chart and Port, Choir-avoiding round trips against the model, low-fuel stops, patrol-fine stops, Fire cancellation, and event-card stops, with every frame at 262 lines.
+
 ## Open
 
 **A. How the chart's colour a sector is drawn.** Michael likes the mocks (2026-11-30). Test ROM 2 (`m0/chart/`) does it, 2026-11-30: every frame 262 lines in two emulators, both overlays, kernel run from cartridge RAM across two banks. Still to try on a Harmony and a real television before this is settled. The fallback, if hardware disagrees, is one colour a row with danger shown by fill patterns.
 
-**B. How long the loan is, and what else ends a game.** The setting suggests 40 turns. The Python model sets it. First run, 2026-11-30: with the spec's numbers (200 credits to start, 1,500 owed, the first price table) the careful captain never paid. Every port action costs a turn and ports are about 5 sectors apart, so a trade run takes 8 turns or more. Provisional now: prices three times the first table, 300 to start, 1,000 owed, 40 turns. The careful captain pays in 80% of 2,000 games, median turn 30; the careless one never. Not settled. Other levers: let one port visit do more than one thing a turn, or move ports closer. `model/README.md` has the figures.
+**B. How long the loan is, and what else ends a game.** Settled at 40 turns, 1,000 / 1,250 / 1,500 across EASY / NORMAL / HARD (decisions 22), with last-turn grace at the Counting House and 77.5% careful / 0% careless win rates on NORMAL (99% oracle). Kept here for history: first run, 2026-11-30, with the spec's numbers (200 credits to start, 1,500 owed, the first price table) the careful captain never paid. Every port action costs a turn and ports are about 5 sectors apart, so a trade run takes 8 turns or more. Provisional now: prices three times the first table, 300 to start, 1,000 owed, 40 turns. The careful captain pays in 80% of 2,000 games, median turn 30; the careless one never. Other levers: let one port visit do more than one thing a turn, or move ports closer. `model/README.md` has the figures.
 
   2026-12-01: the oracle (decisions 20) pays from every seed the careful captain lost, so the spec's test for M1 ("the careful captain pays from every seed") was testing the captain. Proposed test instead: the oracle pays from 99% of seeds or more, the careful captain from most, the careless from none. A loan of 1,250 gives 99.2%, 72% and 0%, with the oracle paying by turn 27 (median). Provisional, with the bigger hold at 150, which no captain yet buys (`model/README.md`).
 
@@ -121,11 +127,11 @@ With Sable racing, the careful captain pays on NORMAL in about 75% of games (77%
 
 **D. Which story lines go in the first build.** The brief suggests the loan, the war that ended, and the rival. 2026-12-02: the first deck has the war that ended, the crate, Wren's packet, and Plenty and Thin Soup, with the loan underneath (28). The rival comes with Sable (M6).
 
-**E. A fixed map or a generated one.** Proposed: a fixed map, since the places are named and shared with the maze game, with jobs and prices shuffled by a seed.
+**E. A fixed map or a generated one.** Settled: fixed map (`model/places.py`), with prices, jobs, shortages, second lamp, Wake start and patrol start seeded each game (decisions 22). A generated galaxy went into the sibling game `../long-haul`.
 
-**F. How clever Sable is.** Start with "take the best-paid job in reach" and measure.
+**F. How clever Sable is.** Settled in decisions 29: Sable trades by heard prices, takes jobs where it docks, refuels, and races the player to pay off its own loan.
 
-**G. Tunes for the crew.** The kit has no sound driver. 2026-12-02: the cartridge has its own, small one (`rom/src/sound.inc`): seven short effects on one channel, a note at a time. Flying, docking, a card, credits changing hands, the win, the loss and setting sail. They are cues, not tunes; tunes for each crew member can come later, if a real television says the cues are right.
+**G. Tunes for the crew.** Settled for v1.x: seven short TIA cues on channel 0 (`rom/src/sound.inc`): flying, docking, a card, credits changing hands, win, loss and setting sail.
 
 **H. Voice commands through Hey Stella.** Only after the game plays fully on a joystick.
 

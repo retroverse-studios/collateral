@@ -46,6 +46,7 @@ SEED_COL        = $08           ; an ending's last line: the seed and level
         SUBROUTINE
 CardInit
         lda picture             ; the chart forces flicker: the player's choice back
+        and #1
         sta flicker
         lda #C_SETUP
         sta cstep

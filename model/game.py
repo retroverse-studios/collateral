@@ -75,6 +75,7 @@ SHORT_FILL = 2               # each unit sold into it takes this off the extra
 CHOIR_FUEL = 2
 CHOIR_HULL = 2               # hull lost on a bad coin in the Choir
 CHOIR_HULL_CHANCE = 128      # in 256
+LOW_FUEL_STOP = 2            # autopilot stops mid-course at or below this fuel
 
 # Jobs
 JOB_POST_CHANCE = 64         # tune: in 256, per empty board per turn
@@ -105,6 +106,24 @@ def step_toward(a, b):
     if abs(dx) >= abs(dy):
         return (a[0] + (1 if dx > 0 else -1), a[1])
     return (a[0], a[1] + (1 if dy > 0 else -1))
+
+
+def course_step(a, b):
+    """Next shortest-path sector from a toward b for autopilot: skirts the
+    Choir when an equal-length clear step exists, else longer axis (x on tie)."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    if dx == 0 and dy == 0:
+        return a
+    if dx == 0:
+        return (a[0], a[1] + (1 if dy > 0 else -1))
+    if dy == 0:
+        return (a[0] + (1 if dx > 0 else -1), a[1])
+    sx = (a[0] + (1 if dx > 0 else -1), a[1])
+    sy = (a[0], a[1] + (1 if dy > 0 else -1))
+    cx, cy = sx in P.CHOIR, sy in P.CHOIR
+    if cx != cy:
+        return sy if cx else sx
+    return sx if abs(dx) >= abs(dy) else sy
 
 
 def lit_lamps(mask):
@@ -316,6 +335,37 @@ class Game:
 
     def fly_cost(self, to):
         return CHOIR_FUEL if to in P.CHOIR else 1
+
+    def course_next(self, dest, started=False):
+        """Autopilot decision for flying toward `dest`: returns either
+        ("fly", nxt) to take the next hop, or ("stop", reason) where reason is
+        "ARRIVED", "OVER", "CARD", "PATROL", "FUEL", or "LOWFUEL"."""
+        if self.over:
+            return ("stop", "OVER")
+        if self.card is not None:
+            return ("stop", "CARD")
+        if started and self.patrol == self.ship and self.cool == COOL_TURNS:
+            return ("stop", "PATROL")
+        if self.ship == dest:
+            return ("stop", "ARRIVED")
+        nxt = course_step(self.ship, dest)
+        if self.fuel < self.fly_cost(nxt):
+            return ("stop", "FUEL")
+        if started and nxt != dest and self.fuel <= LOW_FUEL_STOP:
+            return ("stop", "LOWFUEL")
+        return ("fly", nxt)
+
+    def fly_course(self, dest):
+        """Fly a multi-sector course until arrival or a stop condition.
+        Returns (hops, reason)."""
+        hops, started = 0, False
+        while True:
+            cmd, val = self.course_next(dest, started=started)
+            if cmd == "stop":
+                return hops, val
+            self.act(("fly", val))
+            hops += 1
+            started = True
 
     def act(self, a):
         """Apply one action, then the rest of the turn."""

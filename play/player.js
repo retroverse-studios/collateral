@@ -6,13 +6,13 @@
 //     rom:    'downloads/....bin',     // from the page
 //     canvas, power, note,             // elements: the screen, the button on it, a line for errors
 //     box,                             // gets the class "on" once running
-//     reset, select, full              // buttons, any may be left out
+//     reset, select, diff, full        // buttons, any may be left out
 //   })
 (function () {
   'use strict';
 
   function mount(o) {
-    var st = null, panel = null;
+    var st = null, panel = null, diffA = false;
 
     function hold(sw) {                    // a console switch pressed for a moment
       if (!sw) return;
@@ -38,11 +38,11 @@
           phosphorLevel: 0.5,              // nothing to blend for scanlines; with flicker, and on the chart, it joins the two halves
           scanlineLevel: 0.2
         });
-        // A 32K 3E cartridge looks like F4 by its size, so the type is given.
+        // A 128K 3E cartridge cannot be told from its size, so the type is given.
         await st.run(rom, S.TvMode.ntsc, { cartridgeType: 'bankswitch_3E' });
         panel = st.getControlPanel();
         o.box.classList.add('on');
-        [o.reset, o.select, o.full].forEach(function (b) { if (b) b.disabled = false; });
+        [o.reset, o.select, o.diff, o.full].forEach(function (b) { if (b) b.disabled = false; });
         o.canvas.focus();
         window.addEventListener('resize', function () { st.isFullscreen() || st.resize(); });
         window.sv = st;
@@ -57,6 +57,13 @@
     o.power.addEventListener('click', start);
     if (o.reset) o.reset.addEventListener('click', function () { hold(panel && panel.reset()); });
     if (o.select) o.select.addEventListener('click', function () { hold(panel && panel.select()); });
+    if (o.diff) o.diff.addEventListener('click', function () {
+      var sw = panel && panel.difficultyPlayer1 && panel.difficultyPlayer1();
+      if (!sw) return;
+      diffA = !diffA;
+      sw.toggle(diffA);
+      o.canvas.focus();
+    });
     if (o.full) o.full.addEventListener('click', function () { st && st.toggleFullscreen(); });
     // The keys that play should not scroll the page while the screen has them.
     o.canvas.addEventListener('keydown', function (e) {

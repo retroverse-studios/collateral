@@ -37,12 +37,13 @@ CURSOR = ["##........##", "#..........#", "............", "............",
 
 
 MESSAGES = [
-    ("REACH", "ONE SECTOR AT A TIME"),
+    ("LOWFUEL", "STOPPED: LOW FUEL"),
     ("FUEL", "NOT ENOUGH FUEL"),
     ("OV0", "DANGER (SELECT: NEXT)"),
     ("OV1", "NEWS AGE (SELECT: NEXT)"),
     ("OV2", "MARKET:"),            # and the good: news.inc, NFact
     ("OV3", "LAMPS (SELECT: NEXT)"),
+    ("PATROL", "PATROL FINED $50"),
 ]
 
 
@@ -121,6 +122,7 @@ def main(outdir):
         "CREDIT_START": G.CREDIT_START, "LOAN_TURNS": G.LOAN_TURNS,
         "CHOIR_FUEL": G.CHOIR_FUEL, "CHOIR_HULL": G.CHOIR_HULL,
         "CHOIR_HULL_CHANCE": G.CHOIR_HULL_CHANCE,
+        "LOW_FUEL_STOP": G.LOW_FUEL_STOP,
         "INTEREST_EVERY": G.INTEREST_EVERY, "WAKE_EVERY": G.WAKE_EVERY,
         "N_LAMPS": len(P.LAMPS), "N_WAKE": len(P.WAKE_STARTS), "BEAT_LEN": beat_len(),
         "N_PORTS": P.N_PORTS, "N_GOODS": P.N_GOODS,
@@ -247,9 +249,12 @@ def main(outdir):
     table(news, "NSecPort", [P.PORT_AT.get(s, 255) for s in secs], 8)
     table(news, "NSecLamp", [P.LAMPS.index(s) if s in P.LAMPS else 255 for s in secs], 8)
 
+    auto = [head, ""]
+    table(auto, "AuChoir", [int((x, y) in P.CHOIR) for y in range(P.H) for x in range(P.W)], 8)
+
     for name, lines in (("map_const.inc", const), ("map_chart.inc", chart), ("map_syms.inc", syms),
                         ("map_rules.inc", rules), ("map_words.inc", words),
-                        ("map_port.inc", port), ("map_news.inc", news)):
+                        ("map_port.inc", port), ("map_news.inc", news), ("map_auto.inc", auto)):
         with open(os.path.join(outdir, name), "w") as f:
             f.write("\n".join(lines) + "\n")
 

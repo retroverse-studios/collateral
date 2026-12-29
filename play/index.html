@@ -52,7 +52,7 @@ kbd{font:inherit;font-size:.85em;border:1px solid var(--line);border-bottom-widt
       <tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd></td><td>Choose on the title</td></tr>
       <tr><td><kbd>Space</kbd></td><td>Fire: set sail, change the level, or switch the picture</td></tr>
       <tr><td><kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&rarr;</kbd></td><td>On the chart: move the cursor a sector</td></tr>
-      <tr><td><kbd>Space</kbd></td><td>On the chart: fly to the cursor's sector, if it is next to the ship. On the ship's own sector: dock at a port, or wait a turn</td></tr>
+      <tr><td><kbd>Space</kbd></td><td>On the chart: fly to the cursor's sector, or plot a multi-sector course to it (press Space or move the stick to stop mid-course). On the ship's own sector: dock at a port, or wait a turn</td></tr>
       <tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&larr;</kbd> <kbd>&rarr;</kbd></td><td>In port: choose a line, and change its amount</td></tr>
       <tr><td><kbd>Space</kbd></td><td>In port: do it. LEAVE goes back to the chart</td></tr>
       <tr><td><kbd>Shift</kbd>+<kbd>Space</kbd></td><td>SELECT, on the chart: the next colouring. Danger, news age, market, lamps</td></tr>
@@ -64,10 +64,11 @@ kbd{font:inherit;font-size:.85em;border:1px solid var(--line);border-bottom-widt
     <div class="switches" role="group" aria-label="Console switches">
       <button id="select" type="button" disabled>SELECT</button>
       <button id="reset" type="button" disabled>RESET</button>
+      <button id="diff" type="button" disabled>PICTURE</button>
       <button id="full" type="button" disabled>Full screen</button>
     </div>
     <p class="keys">Click the picture first, so it hears the keys.</p>
-    <p class="keys">PICTURE on the title: scanlines are steady, with a fine dark line between rows. Flicker is solid but shimmers. The chart flickers either way.</p>
+    <p class="keys">PICTURE (left difficulty switch on a console) switches between scanlines and flicker at any time. The chart always flickers its symbols.</p>
   </div>
 </div>
 
@@ -85,7 +86,7 @@ kbd{font:inherit;font-size:.85em;border:1px solid var(--line);border-bottom-widt
   var player = CollateralPlayer.mount({
     base: '', rom: '../downloads/collateral.bin',
     box: $('box'), canvas: $('screen'), power: $('power'), note: $('note'),
-    reset: $('reset'), select: $('select'), full: $('full')
+    reset: $('reset'), select: $('select'), diff: $('diff'), full: $('full')
   });
   // ?autostart=1 powers on without a click, for checking the page.
   if (new URLSearchParams(location.search).get('autostart') === '1') player.start();

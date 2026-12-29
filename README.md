@@ -4,14 +4,15 @@ A turn-based game for the Atari 2600. You captain *Collateral*, a small ship you
 
 ![The chart in the game cartridge: the ship at Halfway in the cursor's corners](assets/chart-m2.png)
 
-**Status, 2026-12-01:** the rules model (`model/`) plays whole games with four captains, from careless to an oracle, at three levels. The game cartridge (`rom/`) has its title and the chart: the real map, the cursor, flying, fuel, interest and two endings, checked against the model after every push. Ports are next (M3). Page: [collateral.retroverse.studio](https://collateral.retroverse.studio/), where the chart test ROM runs in the browser.
+**Status, 2026-12-29 (v1.1):** complete and playable. Every milestone from M0 through M7 and v1.1 polish is built and tested against the Python model (`model/`): the title with three levels, `SAIL AGAIN` and `FROM THE SHIP'S LOG`, the 8 by 8 per-sector colour chart with four SELECT overlays, multi-sector course plotting that skirts the Choir, live left-difficulty-switch display toggle, nine ports with trade, shortages, jobs and upgrades, 16-turn delayed news and relay lamps, the patrol cutter, 39 event cards with world consequences and twelve endings, rival Captain Sable, Ship's Log restore codes, seven sound cues and the player manual. Page: [collateral.retroverse.studio](https://collateral.retroverse.studio/).
 
 ## Read
 
 | File | What |
 | --- | --- |
 | `BRIEF.md` | Why the game is built this way |
-| `docs/manual.md` | The player's manual: the controls and the rules |
+| `docs/manual.md` | The player's manual: the Selvage, the crew, the nine ports, controls and rules |
+| `docs/strategy-guide.md` | Captain's Almanac: trade tables, tips, three simulated voyages and spoiler-marked story notes |
 | `docs/decisions.md` | What is settled and what is open. Start here |
 | `docs/01-spec.md` | The spec: screens, rules, the cartridge, milestones |
 | `docs/setting-ideas.md` | The Selvage, the crew, twelve places, twelve story lines |
@@ -48,9 +49,10 @@ make
 
 ## Related
 
-- `../wake-diver`, set in the same Selvage: boarding wrecks in the Wake.
+- `../long-haul`, the open-world space-trader sibling that took Collateral's slow-news rule to a 256-quadrant seeded galaxy. Collateral is the tight, 20-minute turn-based strategy game; Long Haul is the long open-world exploration campaign.
+- `../wake-diver`, which started in the Selvage and moved to Earth's oceans on 2026-12-01.
 - The lab kit (`kit/`), copied unchanged from retroverse-studios/atari-lab-kit.
-- Many Worlds (`../many-worlds`), whose card screen and kernel this game starts from.
+- Many Worlds (`../many-worlds`), whose card screen and kernel this game started from.
 
 ## How this is made
 

@@ -26,9 +26,12 @@ SL_SABLE2       = SL_SABLE + 1  ; and its second half
 SL_SYMS         = SL_SABLE2 + 1 ; the chart's symbols: by FarCall
 SL_SOUND        = SL_SYMS + 1   ; sound: by FarCall
 SL_EFFECT       = SL_SOUND + 1  ; an answer's effects: by FarCall
+SL_AUTO         = SL_EFFECT + 1 ; multi-sector course plotting: by FarCall
 TS_LAMP         = 70            ; tstage 70-85: the delay map again, after a lamp is lit
 SNDB            = 7             ; RAM bank: the sound's state (with Sable's prices)
 SND_POS         = $40           ; 2: the next note, and this one's frames left
+AUTO_POS        = $42           ; 2: autopilot dest ($FF none) and frame wait
+AUTO_DELAY      = 16            ; frames between autopilot hops (~0.27s)
 
 ROOMTAB_SLICE   = SL_MENU       ; the table of rooms, out of the fixed slice
 
@@ -265,9 +268,14 @@ SB_CREDIT       = credit - ship ; Sable's credit in L_SABLE, as the ship fields 
         include "effects.inc"
         ECHO "slice", [SL_EFFECT]d, "is the effects:", [$F800 - *]d, "bytes free"
 
-        org (SL_EFFECT + 1) * $800
+        org SL_AUTO * $800
         rorg $F000
-        ds (SLICES - 2 - SL_EFFECT) * $800, $FF
+        include "auto.inc"
+        ECHO "slice", [SL_AUTO]d, "is autopilot:", [$F800 - *]d, "bytes free"
+
+        org (SL_AUTO + 1) * $800
+        rorg $F000
+        ds (SLICES - 2 - SL_AUTO) * $800, $FF
 
         SUBROUTINE              ; the kit's local labels start a scope of their own
         include "kit_fixed.inc"

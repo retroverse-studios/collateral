@@ -24,6 +24,7 @@ PBUILD_TICKS    = 42            ; 39.8 measured
         SUBROUTINE
 PortInit
         lda picture             ; the chart forces flicker: the player's choice back
+        and #1
         sta flicker
         lda #$FF                ; the first unit of the work sets the room up
         sta psel

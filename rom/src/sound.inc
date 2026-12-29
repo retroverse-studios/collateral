@@ -23,12 +23,40 @@ Sound   lda SPOS
         bmi .tick
         jsr SndPlay
         jmp .back
-.tick   jsr SndTick
+.tick   jsr DiffSwitch
+        jsr SndTick
 .back   pla
         sta SLEFT
         pla
         sta SPOS
         rts
+
+; DiffSwitch: live left difficulty switch (SWCHB bit 6) toggles the display
+; mode between scanlines and flicker across all rooms (decisions 31).
+; picture: bit 7 initialized, bit 6 last SWCHB & $40, bit 0 mode (0/1).
+        SUBROUTINE
+DiffSwitch
+        lda SWCHB
+        and #$40
+        bit picture
+        bpl .init               ; first frame: latch switch without flipping
+        eor picture
+        and #$40
+        beq .x                  ; unchanged
+        lda picture
+        eor #$41                ; flip latched bit 6 and display bit 0
+        sta picture
+        lda room
+        cmp #ROOM_CHART
+        beq .x                  ; chart kernel always flickers its symbols
+        lda picture
+        and #1
+        sta flicker
+        rts
+.init   ora #$80
+        ora picture
+        sta picture
+.x      rts
 
 ; SndPlay: Y = an effect: it starts with the next frame's tick.
         SUBROUTINE

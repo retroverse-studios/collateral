@@ -50,6 +50,7 @@ $(ROM): $(SRC) $(TABLES)
 	@size=$$(wc -c < $@); want=$$(( $(SLICES) * 2048 )); if [ $$size -ne $$want ]; then echo "FAIL: ROM is $$size bytes, not $$want"; exit 1; fi
 
 test: $(ROM)
+	$(PY) tests/test_polish.py
 	$(PY) tests/test_game.py
 
 check: $(ROM)

@@ -79,6 +79,7 @@ ChartInit
         sta rpat
         sta rwake
         sta rsable
+        FAR AutoClear, SL_AUTO
         rts
 
 ; A = 0 in the frame's first spell (input is fresh), 1 in the second.
@@ -154,6 +155,31 @@ ChGo    lda over                ; (nstep is tstage: none while dealing)
         bne .units
         jsr ChInput
         jsr ChBlink
+        ; Autopilot: once the chart is settled and idle, advance any plotted course.
+        lda over
+        bne .units
+        lda tstage
+        ora nwork
+        ora ldirty
+        ora lstate
+        ora pdirty
+        ora pdirty+1
+        ora pdirty+2
+        ora pdirty+3
+        bne .units
+        TIME_LEFT 20
+        bcc .units
+        FAR AutoTick, SL_AUTO
+        cpx #0
+        beq .at_go
+        stx msg
+        lda #1
+        jsr ChDirty
+        jmp .units
+.at_go  cpy #$FF
+        beq .units
+        tya
+        jsr ChFlyTo
 .units  lda ckstep
         cmp #CK_DONE
         bcs .pairs
@@ -229,6 +255,7 @@ ChGo    lda over                ; (nstep is tstage: none while dealing)
 ChInput lda btnNew
         lsr                     ; RESET: back to the title
         bcc .r
+        FAR AutoClear, SL_AUTO
         lda #0
         sta nextroom
         rts
@@ -242,6 +269,7 @@ ChInput lda btnNew
 .play   lda btnNew              ; SELECT: the next overlay (KIT_KEEP_SELECT)
         and #2
         beq .nsel
+        FAR AutoClear, SL_AUTO
         ldx ovl
         inx
         txa
@@ -259,9 +287,15 @@ ChInput lda btnNew
 .nsel   lda joyNew
         and #$F0
         beq .fire
+        FAR AutoClear, SL_AUTO
+        lda joyNew
+        and #$F0
         jsr ChMove
 .fire   lda btnNew
         bpl .x
+        FAR AutoCancelIf, SL_AUTO
+        cpy #0
+        bne .x                  ; Fire cancelled an active course
         jmp ChFire
 
 ; ChMove: A = the stick's new pushes. One direction a push: right, left,
@@ -331,25 +365,35 @@ ChFire  lda cursor
 .away   sec
         sbc ship                ; the cursor less the ship
         cmp #8
-        beq .next
+        beq .adj
         cmp #$F8
-        beq .next
+        beq .adj
         cmp #1
         bne .left
         lda cursor              ; one right, unless it wrapped to a new row
         and #7
-        bne .next
+        bne .adj
         beq .far
 .left   cmp #$FF
         bne .far
         lda ship
         and #7
-        bne .next
-.far    lda #MSG_REACH
-.say    sta msg
-        lda #1
-        jmp ChDirty
-.next   ldx cursor              ; the fuel it costs
+        bne .adj
+.far    FAR AutoStart, SL_AUTO  ; plot a multi-sector course
+        cpy #$FF
+        bne .goY
+        txa
+        bne ChSay
+.goY    tya
+        jmp ChFlyTo
+.adj    lda cursor
+        ; fall into ChFlyTo
+
+; ChFlyTo: A = adjacent sector to fly to. Checks fuel, deducts it, moves
+; ship, plays engine cue, checks Choir hull coin, and starts the turn.
+        SUBROUTINE
+ChFlyTo sta r0
+        tax                     ; the fuel it costs
         lda SecLevel,x          ; the Choir is the only level 1 on the map
         beq .one
         lda #CHOIR_FUEL
@@ -360,7 +404,9 @@ ChFire  lda cursor
         cmp t0
         bcs .fly
         lda #MSG_FUEL
-        bne .say
+ChSay   sta msg
+        lda #1
+        jmp ChDirty
 .fly    sbc t0                  ; carry is set
         sta fuel
         lda #0
@@ -369,7 +415,7 @@ ChFire  lda cursor
         jsr Snd
         lda ship
         jsr ChMark
-        lda cursor
+        lda r0
         sta ship
         jsr ChMark
         ldx ship                ; into the Choir: a coin for the hull

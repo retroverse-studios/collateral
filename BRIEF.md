@@ -2,7 +2,7 @@
 
 A turn-based strategy game for the Atari 2600. You captain one mortgaged ship and its crew on the outer edge of settled space, an 8 by 8 map of sectors. You take jobs, keep the ship flying, and try to pay off the loan before a rival crew or the bank gets the better of you. The game is named after the ship, *Collateral*, because it is. Its page will be collateral.retroverse.studio.
 
-**Status, 2026-11-30:** `docs/01-spec.md` and `docs/decisions.md` are written. Colour is now allowed and the layout is chosen (decisions 5 to 12). No code yet. Next: the two test ROMs of the spec's M0.
+**Status, 2026-12-29:** kept as the original design brief. The game itself is built through M7 and v1.1 polish (`rom/`, `model/`, `deck/`, `docs/decisions.md`). Where this brief differs from `docs/decisions.md` (for example colour, port turns, and dropping news as cargo), `decisions.md` is newer.
 
 The idea came from `docs/00-original-concept.md`, a note that covers three games. This is game 1 of that note and the one to build first.
 

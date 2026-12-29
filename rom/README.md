@@ -10,7 +10,7 @@ make check      # the atari-2600 checker: timing and screenshots
 
 In Stella or another emulator, set the cartridge type to 3E: a 3E cartridge cannot be told from its size.
 
-## What works (M2 and M3: the chart and the ports)
+## What works (M2 to M7 and v1.1 polish)
 
 - **The title.** SET SAIL, LEVEL (NORMAL, HARD, EASY) and PICTURE (scanlines or flicker). The seed is the count of frames since power on when fire is pressed on SET SAIL, so no two games are alike (decisions 22).
 - **A new game** as the model deals one: the loan for the level, every price's starting drift, the second lamp, the Wake, the patrol's start, and the first job boards.
@@ -31,7 +31,9 @@ In Stella or another emulator, set the cartridge type to 3E: a 3E cartridge cann
 
 - **Sable (M6; decisions 29).** After every action Sable takes its turn first: it plans from the prices it has heard, from its own sector, trades, takes the job where it docks, refuels and pays its own loan at the Counting House. Its ship is swapped into the game's ship fields for its turn (`src/sable.inc`, `sable_act.inc`). The chart shows it as a diamond where it was last reported. When word that it has paid in full reaches the ship, a card says so, and the endings know.
 
-The test plays Sable too: its ship, goal and jobs aboard, and where the history keeps it, against the model after every push.
+- **Course plotting and live display switch (v1.1; decisions 31).** Firing on any distant sector on the chart plots a multi-sector course (`src/auto.inc`, slice 23; state in RAM bank 7 at `$42-$43`). The ship flies one turn at a time with a brief beat between hops, skirting the Choir when an equal-length clear step exists, and stops automatically on arrival, an event card or ending, a patrol fine (`PATROL FINED $50`), low fuel mid-course (`STOPPED: LOW FUEL`), or any stick/button press. Flipping the console's left difficulty switch (`SWCHB` bit 6) toggles scanlines and flicker live across all rooms (`src/sound.inc`, `DiffSwitch`), updating the Title's `PICTURE` line on screen while keeping the chart kernel's symbols flickering.
+
+`make test` runs `tests/test_polish.py` (course plotting and live difficulty switch) and `tests/test_game.py` (full games, Sable, Ship's Log round-trip, all 39 cards and 74 answers, SAIL AGAIN, and all 7 sound cues) against the Python model.
 
 ## How it is laid out
 
@@ -53,8 +55,9 @@ The test plays Sable too: its ship, goal and jobs aboard, and where the history 
 | 17 | The ship's log: making a code, reading it, the ship put back, and typing it on the title |
 | 18, 19 | Sable's turn: the swap, what Sable knows and its plan; then choosing and a port's actions |
 | 20 | The chart's symbols, a pair of sectors at a time (moved out of the chart's slice for room) |
-| 21 | The sound: the effects, and a frame of them at a time (`src/sound.inc`) |
+| 21 | The sound: the effects, a frame of them at a time, and the live left difficulty switch (`src/sound.inc`) |
 | 22 | An answer's effects, the ship's and the world's (`src/effects.inc`, decisions 30) |
+| 23 | Multi-sector course plotting / autopilot (`src/auto.inc`, decisions 31) |
 | 63 | The fixed slice: the kit, the two kernels' entries, `CkCopy`, `RamLoad`, `CkPatch`, `FarCall`, `Snd` |
 
 | RAM bank | What |
@@ -65,7 +68,7 @@ The test plays Sable too: its ship, goal and jobs aboard, and where the history 
 | 4 | The history: the ledger's first 42 bytes for each of the last 16 turns |
 | 5 | What the ship knows: each sector's delay, rings of where the patrol and the Wake were, the market's known prices, the age of the Wake's report |
 | 6 | The ship's log: the code typed on the title, and its bytes once read |
-| 7 | Sable's knowledge: each price as Sable has heard it, worked out at the start of its turn; and at $40, the sound's two bytes |
+| 7 | Sable's knowledge: each price as Sable has heard it, worked out at the start of its turn; at $40, the sound's two bytes; and at $42, autopilot's destination and hop timer |
 
 **The game's state** is in zero page from `ROOMZP`, before either room's own variables, so it lasts while the player moves between rooms (`src/main.asm`).
 

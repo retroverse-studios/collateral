@@ -25,6 +25,7 @@ Z_ENTRY         = 17            ; the first entry's zone
         SUBROUTINE
 TitleInit
         lda picture             ; the chart forces flicker: put the choice back
+        and #1
         sta flicker
         lda #0
         sta tstep
@@ -48,9 +49,18 @@ TitleInit
 TitleWork
         tax                     ; set the flags from A
         bne .units
-        ldy #$FF                ; the sound: a frame of it
+        lda flicker
+        pha
+        ldy #$FF                ; the sound: a frame of it (also polls SWCHB)
         jsr Snd
-        inc tseed
+        pla
+        cmp flicker
+        beq .ns
+        bit tlog
+        bmi .ns                 ; do not overwrite the log-typing prompt
+        lda #%1000
+        jsr TiDirty
+.ns     inc tseed
         bne .i
         inc tseed+1
 .i      jsr TiInput
@@ -176,6 +186,7 @@ TiInput bit tlog
 .pic    lda picture
         eor #1
         sta picture
+        and #1
         sta flicker             ; from the next frame
         lda #%1000
         jmp TiDirty
@@ -272,7 +283,8 @@ TiText  ldx #0
         asl
         adc #3                  ; carry is clear after asl of 0-2
         bne .add
-.pic    lda picture             ; 9 + 2 * picture
+.pic    lda picture             ; 9 + 2 * (picture & 1)
+        and #1
         asl
         adc #9
 .add    clc
