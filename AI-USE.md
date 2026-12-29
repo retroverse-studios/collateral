@@ -10,6 +10,7 @@ Some people in the Atari 2600 scene would rather not play or support games made 
 - Wrote the event cards and endings in [`deck/deck.toml`](deck/deck.toml): the story text and each card's effects.
 - Wrote the chart test ROM described in [`m0/chart/`](m0/chart/), and the mock-up screens drawn by the scripts in [`tools/`](tools/).
 - Wrote the tests, the README and the landing page ([`index.html`](index.html)).
+- Generated the base paintings for the box, cartridge labels and movie poster locally using `limn` (SwarmUI + SDXL `juggernautXL_v9`), documented with prompts and seeds in [`art/README.md`](art/README.md); composed the print PDFs and PNGs in [`tools/print_art.py`](tools/print_art.py).
 
 The lab kit in [`kit/`](kit/) is copied unchanged from [atari-lab-kit](https://github.com/retroverse-studios/atari-lab-kit), another of my projects. It was also made with generative AI models.
 

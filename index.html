@@ -130,6 +130,17 @@ section { padding: 4.5rem 0; }
 .facts .state { display: inline-block; font: 700 .8rem/1 var(--cond); letter-spacing: .2em; text-transform: uppercase; padding: .3rem .5rem .25rem; margin-bottom: .5rem; color: #fff; }
 .done { background: var(--green); } .going { background: var(--amber); } .next { background: var(--blue); }
 
+/* ---- print pack ---- */
+.printgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.6rem; margin-top: 2rem; }
+.printcard { background: var(--panel); border: 1px solid var(--line); padding: 1rem; display: flex; flex-direction: column; gap: .7rem; }
+.printcard img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: top; border: 3px solid var(--paper); background: #000; }
+.printcard.label img { aspect-ratio: 4 / 3; object-position: center; }
+.printcard h3 { font-size: 1.55rem; color: var(--paper); }
+.printcard p { font-size: .92rem; color: var(--dim); margin: 0; }
+.printlinks { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: auto; padding-top: .3rem; font: 700 .9rem/1 var(--cond); letter-spacing: .12em; text-transform: uppercase; }
+.printlinks a { padding: .42rem .72rem .38rem; border: 2px solid var(--gold); text-decoration: none; }
+.printlinks a:hover { background: var(--gold); color: var(--ink); }
+
 footer { border-top: 1px solid var(--line); padding: 2.2rem 0 3rem; color: var(--dim); font-size: .92rem; }
 footer p { max-width: 52rem; }
 
@@ -151,6 +162,7 @@ footer p { max-width: 52rem; }
     <a href="#game">The game</a>
     <a href="#status">Where it stands</a>
     <a href="#play">Try it</a>
+    <a href="#print">Print</a>
     <a href="https://github.com/retroverse-studios/collateral">Source</a>
   </nav>
 </div></header>
@@ -278,6 +290,55 @@ footer p { max-width: 52rem; }
   <p class="small">The emulator is <a href="https://github.com/6502ts/6502.ts">Stellerator</a>, by Christian Speckner. <a href="play/index.html">Open the player by itself.</a> Read <a href="https://github.com/retroverse-studios/collateral/blob/main/docs/manual.md">the manual</a> and <a href="https://github.com/retroverse-studios/collateral/blob/main/docs/strategy-guide.md">the strategy guide</a>. To run the ROM in Stella, set the cartridge type to 3E and turn phosphor on.</p>
 </section>
 </div></div>
+
+<div class="wrap">
+<section id="print">
+  <p class="over">To print at home</p>
+  <h2>Box, cartridge labels &amp; posters</h2>
+  <p class="lede">1981-style Atari box art, custom cartridge labels with bleed, an 18&times;24 sci-fi movie poster, and a four-incarnations star-chart poster showing every SELECT overlay of the Selvage. Paintings made locally with <code>limn</code> (<code>juggernautXL_v9</code>); type and real cartridge screens set by <a href="https://github.com/retroverse-studios/collateral/blob/main/tools/print_art.py">tools/print_art.py</a>.</p>
+  <div class="printgrid">
+    <article class="printcard">
+      <a href="downloads/collateral-box-front.png"><img src="assets/extra-box.jpg" width="640" height="853" alt="Collateral box front artwork: a weathered red-and-grey freighter sweeping across a burning frontier sky beneath the COLLATERAL title and five-colour Atari bands" loading="lazy"></a>
+      <h3>Game box</h3>
+      <p>Front and back (5&frac58; &times; 7&frac12; in, 300 DPI) with real chart, port and event-card captures.</p>
+      <div class="printlinks">
+        <a href="downloads/collateral-box.pdf" download>PDF</a>
+        <a href="downloads/collateral-box-front.png" download>Front PNG</a>
+        <a href="downloads/collateral-box-back.png" download>Back PNG</a>
+      </div>
+    </article>
+    <article class="printcard label">
+      <a href="downloads/collateral-label.png"><img src="assets/extra-label.jpg" width="640" height="526" alt="Collateral Atari 2600 front cartridge label" loading="lazy"></a>
+      <h3>Cartridge labels</h3>
+      <p>Front (3.65 &times; 3.0 in with &frac18; in bleed) and end label (3.0 &times; 0.65 in) for custom 2600 shells.</p>
+      <div class="printlinks">
+        <a href="downloads/collateral-label.pdf" download>Front PDF</a>
+        <a href="downloads/collateral-label-end.pdf" download>End PDF</a>
+        <a href="downloads/collateral-label.png" download>PNG</a>
+      </div>
+    </article>
+    <article class="printcard">
+      <a href="downloads/collateral-poster.png"><img src="assets/extra-poster.jpg" width="640" height="853" alt="Collateral 18x24 movie poster with freighter artwork above the four CRT overlay incarnations of the Selvage" loading="lazy"></a>
+      <h3>Movie poster</h3>
+      <p>18 &times; 24 in cinema poster pairing the <i>Collateral</i> lift-off painting with all four Selvage overlays and cast billing.</p>
+      <div class="printlinks">
+        <a href="downloads/collateral-poster.pdf" download>PDF</a>
+        <a href="downloads/collateral-poster.png" download>PNG</a>
+      </div>
+    </article>
+    <article class="printcard">
+      <a href="downloads/collateral-chart-poster.png"><img src="assets/extra-chart-poster.jpg" width="640" height="853" alt="Collateral 18x24 star-chart poster showing the 64-sector Selvage in all four SELECT colour incarnations" loading="lazy"></a>
+      <h3>Four Incarnations chart</h3>
+      <p>18 &times; 24 in tactical star-chart poster showing the same 64 sectors under Danger, News Age, Market and Lamps.</p>
+      <div class="printlinks">
+        <a href="downloads/collateral-chart-poster.pdf" download>PDF</a>
+        <a href="downloads/collateral-chart-poster.png" download>PNG</a>
+      </div>
+    </article>
+  </div>
+  <p class="small" style="margin-top:1.4rem"><a href="https://github.com/retroverse-studios/collateral/blob/main/art/README.md">art/README.md</a> has the exact <code>limn</code> prompts, seeds and rebuild commands.</p>
+</section>
+</div>
 
 <div class="wrap">
 <section id="made">
