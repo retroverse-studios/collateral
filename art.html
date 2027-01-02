@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Art: Collateral</title>
+<meta name="description" content="The paintings for the box, the cartridge labels, the movie poster and the web page. Made with a generative image model run on the author's own machine: limn, through SwarmUI, with the SDXL model…">
+<meta property="og:title" content="Art: Collateral">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070b12'/%3E%3Cpath d='M16 5 26 25H6Z' fill='%23e6d250'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-art">
+<div class="bands"></div>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="index.html">Collateral</a>
+  <nav>
+    <a href="index.html#play">Play</a>
+    <a href="manual.html">Manual</a>
+    <a href="strategy-guide.html">Strategy guide</a>
+    <a href="index.html#print">Print</a>
+    <a href="https://github.com/retroverse-studios/collateral">Source</a>
+  </nav>
+</div></header>
+
+<div class="doc-head"><div class="wrap">
+  <p class="over"><a href="index.html">A trading game for the Atari 2600</a></p>
+  <h1>Art: Collateral</h1>
+  
+</div></div>
+
+<main class="wrap doc-wrap">
+  
+  <article class="doc">
+<p>The paintings for the box, the cartridge labels, the movie poster and the web page. Made with a generative image model run on the author's own machine: <code>limn</code>, through SwarmUI, with the SDXL model <code>juggernautXL_v9</code>.</p>
+<p>The model cannot spell, so the prompts ask for no lettering and all type, bands, starbursts and real cartridge screens are set afterwards by <a href="https://github.com/retroverse-studios/collateral/blob/main/tools/print_art.py"><code>tools/print_art.py</code></a>. <code>print_art.py</code> trims the bottom 5% of each painting before laying it onto the box, labels and poster, where SDXL tends to leave a faint corner scribble.</p>
+<h2 id="prompt-and-parameters">Prompt and parameters</h2>
+<pre><code>STYLE=&quot;1981 vintage video game box art, epic airbrushed painting, rich saturated gouache and airbrush, dramatic rim light, 1980s pulp sci-fi illustration, no text&quot;
+NEG=&quot;text, letters, numbers, words, typography, logo, watermark, signature, frame, border, photo, 3d render, anime, cartoon, blurry&quot;
+limn -m juggernautXL_v9 -s 896x1152 --seed SEED --negative &quot;$NEG&quot; -o OUT.png &quot;$STYLE, PROMPT&quot;</code></pre>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Size</th>
+<th>Seed</th>
+<th>Used on</th>
+<th>Prompt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>boxart.png</code></td>
+<td>896×1152</td>
+<td>77</td>
+<td>Box front, cartridge front label</td>
+<td>a small battered boxy space freighter with weathered grey hull, bold amber and red stripes, and warm glowing engine vents flying diagonally through deep starry space past a swirling amber and crimson nebula, a bright golden relay beacon shining in the distance, a sleek dark rival ship and a red-lit patrol cutter pursuing through a field of wrecked hulks below, vast cosmic scale, deep shadows, Chris Foss and Robert McCall style</td>
+</tr>
+<tr>
+<td><code>posterart.png</code></td>
+<td>896×1152</td>
+<td>19</td>
+<td>18×24 movie poster</td>
+<td>same prompt as <code>boxart.png</code></td>
+</tr>
+</tbody>
+</table>
+<p>Three seeds were generated (<code>40</code>, <code>77</code>, <code>19</code>) and two kept:</p>
+<ul>
+<li><strong>Seed 77 (<code>boxart.png</code>):</strong> the weathered red-and-grey freighter sweeps cleanly across the middle with dark starry space behind the title, a sleek rival ship climbing past a glowing beacon above, and frontier port domes below.</li>
+<li><strong>Seed 19 (<code>posterart.png</code>):</strong> the freighter lifts off on twin red thrusters over a frontier landing field with a heavy mining rig silhouette below, a dagger-like rival overhead, and a sweeping golden ring across the sky.</li>
+</ul>
+<h2 id="rebuilding-the-print-pack">Rebuilding the print pack</h2>
+<pre><code>python3 tools/print_art.py             # capture real ROM screens + render PDFs/PNGs/thumbs
+python3 tools/print_art.py --screens   # capture real ROM screens and write HTML only
+python3 tools/print_art.py --render    # render PDFs, PNGs and thumbnails with headless Chrome</code></pre>
+<p>Outputs in <code>downloads/</code>:</p>
+<ul>
+<li><code>collateral-box.pdf</code>, <code>collateral-box-front.png</code>, <code>collateral-box-back.png</code> (5⅝ × 7½ in, 300 DPI)</li>
+<li><code>collateral-label.pdf</code>, <code>collateral-label.png</code> (3.65 × 3.0 in with ⅛ in bleed, 300 DPI)</li>
+<li><code>collateral-label-end.pdf</code>, <code>collateral-label-end.png</code> (3.0 × 0.65 in, 300 DPI)</li>
+<li><code>collateral-poster.pdf</code>, <code>collateral-poster.png</code> (18 × 24 in movie poster, 150 DPI)</li>
+<li><code>collateral-chart-poster.pdf</code>, <code>collateral-chart-poster.png</code> (18 × 24 in Four Incarnations Selvage star-chart poster, 150 DPI)</li>
+</ul>
+<h2 id="licence">Licence</h2>
+<p>Artwork and print layouts are under CC BY-NC-SA 4.0 (<a href="https://github.com/retroverse-studios/collateral/blob/main/LICENSE-DOCS"><code>LICENSE-DOCS</code></a>).</p>
+
+  </article>
+</main>
+
+<div class="bands thin"></div>
+<footer><div class="wrap">
+  <p>Made with the help of generative AI models. <a href="ai-use.html">How AI was used</a>. This page is made from <code>art/README.md</code> in the <a href="https://github.com/retroverse-studios/collateral">repository</a>. CC BY-NC-SA 4.0. Atari and Atari 2600 are trademarks of their owner. This is an independent project, not made or endorsed by Atari.</p>
+  <p><a href="https://retroverse.studio/">Retroverse Studios</a></p>
+</div></footer>
+</body>
+</html>

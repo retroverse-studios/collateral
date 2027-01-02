@@ -1,0 +1,17 @@
+{
+  "repo": "https://github.com/retroverse-studios/collateral",
+  "site": ".",
+  "template": "template.html.in",
+  "pages": [
+    { "from": "docs/strategy-guide.md", "to": "strategy-guide.html", "toc": 2, "pdf": true,
+      "description": "The strategy guide for Collateral, a trading game for the Atari 2600: trade tables, seven rules for beating turn 40, three voyages played through, and story notes marked as spoilers." },
+    { "from": "docs/manual.md", "to": "manual.html", "toc": 2, "pdf": true,
+      "description": "The manual for Collateral, a turn-based strategy game for the Atari 2600: the Selvage, the crew, the nine ports, the controls and the rules." },
+    { "from": "docs/decisions.md", "to": "decisions.html", "toc": 2 },
+    { "from": "docs/prior-art.md", "to": "prior-art.html", "toc": 2 },
+    { "from": "art/README.md", "to": "art.html" },
+    { "from": "BRIEF.md", "to": "brief.html" },
+    { "from": "play/LICENSE-stellerator.md", "to": "stellerator-licence.html" },
+    { "from": "AI-USE.md", "to": "ai-use.html" }
+  ]
+}

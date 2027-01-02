@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{plainTitle}}</title>
+<meta name="description" content="{{description}}">
+<meta property="og:title" content="{{plainTitle}}">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070b12'/%3E%3Cpath d='M16 5 26 25H6Z' fill='%23e6d250'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-{{name}}">
+<div class="bands"></div>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="index.html">Collateral</a>
+  <nav>
+    <a href="index.html#play">Play</a>
+    <a href="manual.html">Manual</a>
+    <a href="strategy-guide.html">Strategy guide</a>
+    <a href="index.html#print">Print</a>
+    <a href="{{repo}}">Source</a>
+  </nav>
+</div></header>
+
+<div class="doc-head"><div class="wrap">
+  <p class="over"><a href="index.html">A trading game for the Atari 2600</a></p>
+  <h1>{{title}}</h1>
+  {{pdf}}
+</div></div>
+
+<main class="wrap doc-wrap{{tocClass}}">
+  {{toc}}
+  <article class="doc">
+{{content}}
+  </article>
+</main>
+
+<div class="bands thin"></div>
+<footer><div class="wrap">
+  <p>Made with the help of generative AI models. <a href="ai-use.html">How AI was used</a>. This page is made from <code>{{from}}</code> in the <a href="{{repo}}">repository</a>. CC BY-NC-SA 4.0. Atari and Atari 2600 are trademarks of their owner. This is an independent project, not made or endorsed by Atari.</p>
+  <p><a href="https://retroverse.studio/">Retroverse Studios</a></p>
+</div></footer>
+</body>
+</html>

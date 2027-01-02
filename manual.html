@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collateral: the manual</title>
+<meta name="description" content="The manual for Collateral, a turn-based strategy game for the Atari 2600: the Selvage, the crew, the nine ports, the controls and the rules.">
+<meta property="og:title" content="Collateral: the manual">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070b12'/%3E%3Cpath d='M16 5 26 25H6Z' fill='%23e6d250'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-manual">
+<div class="bands"></div>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="index.html">Collateral</a>
+  <nav>
+    <a href="index.html#play">Play</a>
+    <a href="manual.html">Manual</a>
+    <a href="strategy-guide.html">Strategy guide</a>
+    <a href="index.html#print">Print</a>
+    <a href="https://github.com/retroverse-studios/collateral">Source</a>
+  </nav>
+</div></header>
+
+<div class="doc-head"><div class="wrap">
+  <p class="over"><a href="index.html">A trading game for the Atari 2600</a></p>
+  <h1>Collateral: the manual</h1>
+  <a class="pdf" href="manual.pdf" download>Download PDF</a>
+</div></div>
+
+<main class="wrap doc-wrap has-toc">
+  <nav class="toc" aria-label="Contents"><ol><li class="l2"><a href="#the-selvage">The Selvage</a></li><li class="l2"><a href="#the-ship-and-the-crew">The ship and the crew</a></li><li class="l2"><a href="#the-nine-ports">The nine ports</a></li><li class="l2"><a href="#starting">Starting</a></li><li class="l2"><a href="#the-chart">The chart</a></li><li class="l2"><a href="#news-and-the-lamps">News and the lamps</a></li><li class="l2"><a href="#the-port">The port</a></li><li class="l2"><a href="#the-loan">The loan</a></li><li class="l2"><a href="#the-patrol">The patrol</a></li><li class="l2"><a href="#sable">Sable</a></li><li class="l2"><a href="#the-crew-and-the-cards">The crew and the cards</a></li><li class="l2"><a href="#endings">Endings</a></li><li class="l2"><a href="#the-ships-log">The ship's log</a></li><li class="l2"><a href="#sound">Sound</a></li><li class="l2"><a href="#how-this-was-made">How this was made</a></li></ol></nav>
+  <article class="doc">
+<p>You captain <em>Collateral</em>, a small freighter you still owe the bank for, on the Selvage, the edge of settled space. The Ledger lent you the money and holds the ship as security. Pay it all back at the Counting House by the end of turn 40, or the Ledger takes the ship.</p>
+<p>Out here, news travels at the speed of ships. Everything you know about a sector is as old as it is far away.</p>
+<p>For trade tables, overlay tactics, three simulated voyages and spoiler-marked story notes, see <a href="strategy-guide.html"><code>strategy-guide.md</code></a>.</p>
+<hr />
+<h2 id="the-selvage">The Selvage</h2>
+<p>A selvage is the woven edge of a cloth, the strip that keeps it from fraying. This outermost quadrant — sixty-four sectors, from A1 to H8 — is where the core's charts run out. Most people here were sent, or ran, or were born to someone who did.</p>
+<p><strong>The Ledger</strong> is the core's bank and the only government this far out. It holds the note on your ship, runs one branch office at the Counting House, and keeps a patrol cutter walking the lane to Halfway. Its orders arrive thirty turns stale from the core, so its clerks and officers improvise.</p>
+<p><strong>The Lamp Guild</strong> keeps the four relay beacons scattered across the Selvage. News normally moves no faster than a hull can carry it, except through a chain of lit lamps, which passes word across the map in a single turn. Half the lamps have gone dark from the edge inward.</p>
+<p><strong>The Choir</strong> is a three-sector nebula in the western quadrant that sings on every radio channel. Engines burn double fuel crossing it and instruments misread inside it. Ships that linger come out with the tune stuck in the crew.</p>
+<p><strong>The Wake</strong> is a drifting field of dead hulls and salvage that shifts a sector every few turns. It is never quite where the last report put it.</p>
+<hr />
+<h2 id="the-ship-and-the-crew">The ship and the crew</h2>
+<p>The freighter is named <em>Collateral</em>, because it is. Four misfits keep it flying; each looks after one gauge and has their own reasons for staying at the edge of the map.</p>
+<table>
+<thead>
+<tr>
+<th>Crew</th>
+<th>Role</th>
+<th>Gauge</th>
+<th>Background</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Wren</strong></td>
+<td>Pilot</td>
+<td>Fuel</td>
+<td>Ran from the Ledger's courier service with a sealed packet she never delivered. It is twelve years late.</td>
+</tr>
+<tr>
+<td><strong>Moss</strong></td>
+<td>Engineer</td>
+<td>Hull</td>
+<td>A colony of lichen living in the engine room. Speaks in pictures, gets along well with the Choir, and is slowly growing over the ship.</td>
+</tr>
+<tr>
+<td><strong>Tonne</strong></td>
+<td>Loader</td>
+<td>Hold</td>
+<td>A retired mining rig with a Ledger scrap order against it. Counts the cargo and the crew; is always one out.</td>
+</tr>
+<tr>
+<td><strong>Pell</strong></td>
+<td>Purser</td>
+<td>Credit</td>
+<td>A former Ledger auditor, struck off for finding an error in the books that the Ledger preferred to leave unfound.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Captain Ferro Sable</strong> flies a rival ship on the same map, owes the Ledger the same loan, and is considerably better dressed. Sable plays by your rules — trading on stale news, taking jobs, and racing you to pay off the Counting House first.</p>
+<hr />
+<h2 id="the-nine-ports">The nine ports</h2>
+<table>
+<thead>
+<tr>
+<th>Sector</th>
+<th>Port</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>B2</strong></td>
+<td><strong>Counting House</strong></td>
+<td>The Ledger's branch office. Pay down the loan and record a Ship's Log code here.</td>
+</tr>
+<tr>
+<td><strong>D5</strong></td>
+<td><strong>Halfway</strong></td>
+<td>The market hub where every game starts. Everyone owes Halfway and Halfway owes the Ledger.</td>
+</tr>
+<tr>
+<td><strong>E1</strong></td>
+<td><strong>Lantern Row</strong></td>
+<td>Home of the Lamp Guild and the permanently lit hub beacon. Buys ore and parts.</td>
+</tr>
+<tr>
+<td><strong>A7</strong></td>
+<td><strong>Fort Patience</strong></td>
+<td>An old garrison still fighting a war the core ended years ago. Nobody has brought them stamped proof.</td>
+</tr>
+<tr>
+<td><strong>F6</strong></td>
+<td><strong>Plenty</strong></td>
+<td>A farm moon with barns full of cheap grain and not enough ships to move it.</td>
+</tr>
+<tr>
+<td><strong>G6</strong></td>
+<td><strong>Thin Soup</strong></td>
+<td>A mining world one sector from Plenty. Mines cheap ore and is perpetually short of grain.</td>
+</tr>
+<tr>
+<td><strong>C8</strong></td>
+<td><strong>Dry Well</strong></td>
+<td>An ice mine that ran dry. The town refuses to leave; pays well for grain and parts.</td>
+</tr>
+<tr>
+<td><strong>H8</strong></td>
+<td><strong>Tonne's Yard</strong></td>
+<td>The breaker's yard in the far corner. Sells cheap parts and installs bigger holds and fuel tanks.</td>
+</tr>
+<tr>
+<td><strong>G4</strong></td>
+<td><strong>Nobody's</strong></td>
+<td>A port missing from the Ledger's books. No tax, no loans, no questions, and top prices for grain.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="starting">Starting</h2>
+<p>The title has three entries. Push up and down to choose one, and press fire.</p>
+<ul>
+<li><strong>SET SAIL</strong> starts a new game. Push left or right on it for the other ways to start:
+<ul>
+<li><strong>SAIL AGAIN</strong> deals the last game's seed again, so you can try the same game another way. It shows once you have played a game.</li>
+<li><strong>FROM THE SHIP'S LOG</strong> puts back a game saved as a code at the Counting House (see "The ship's log").</li>
+</ul></li>
+<li><strong>LEVEL</strong> sets what you owe: EASY 1,000, NORMAL 1,250, HARD 1,500.</li>
+<li><strong>PICTURE</strong> chooses scanlines (steady) or flicker (sharper on a television with phosphor). You can also flip the console's left difficulty switch (<code>F5</code>/<code>F6</code> in Stella, or the <strong>Picture</strong> button in the browser player) at any time to switch live.</li>
+</ul>
+<hr />
+<h2 id="the-chart">The chart</h2>
+<p>The chart is the whole map: 64 sectors, eight by eight, columns A to H and rows 1 to 8. Your ship is where it is. Everything else is shown as it was last reported.</p>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ship</td>
+<td><em>Collateral</em></td>
+</tr>
+<tr>
+<td>Ring</td>
+<td>A port</td>
+</tr>
+<tr>
+<td>Star</td>
+<td>A lit lamp</td>
+</tr>
+<tr>
+<td>Small cross</td>
+<td>A dark lamp</td>
+</tr>
+<tr>
+<td>Cross</td>
+<td>The Ledger's patrol, where last reported</td>
+</tr>
+<tr>
+<td>Diamond</td>
+<td>Sable's ship, where last reported</td>
+</tr>
+<tr>
+<td>Scatter</td>
+<td>The Wake, a drifting field of wrecks, where last reported</td>
+</tr>
+</tbody>
+</table>
+<p>The amber sectors are the Choir, a nebula that sings on every channel.</p>
+<p><strong>The stick</strong> moves the cursor, the box round one sector. <strong>Fire</strong> acts on the cursor's sector:</p>
+<ul>
+<li><strong>next to the ship:</strong> fly there. That is a turn and costs a fuel, or two into the Choir, where the hull may take damage.</li>
+<li><strong>more than one sector away:</strong> plot a course there. The ship flies one turn at a time along a shortest path that skirts the Choir when a clear step exists. It stops automatically when you arrive, if an event card opens, if the patrol fines you (<code>PATROL FINED $50</code>), if fuel runs low mid-course (<code>STOPPED: LOW FUEL</code> at 2 or less before a non-final hop), or as soon as you press fire or push the stick.</li>
+<li><strong>on the ship, at a port:</strong> dock. That is a turn too. Once docked, fire on the ship again goes back into the port without using a turn.</li>
+<li><strong>on the ship, anywhere else:</strong> wait a turn.</li>
+</ul>
+<p><strong>SELECT</strong> steps the chart's colours through four overlays. <strong>RESET</strong> goes back to the title. <strong>Left difficulty switch</strong> toggles scanlines and flicker live (the chart always flickers its symbols, and the choice takes effect on the title, port and card screens).</p>
+<h3 id="the-two-lines-under-the-map">The two lines under the map</h3>
+<p>Line 1 names the sector under the cursor and, at the right, what the overlay showing knows of it. <code>T</code> is turns.</p>
+<table>
+<thead>
+<tr>
+<th>Overlay</th>
+<th>What the colours show</th>
+<th>What line 1 adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DANGER</td>
+<td>Red where the patrol was last seen, amber as far as it could have got since</td>
+<td><code>PATROL 3T</code>, <code>SABLE 2T</code>, <code>WAKE 5T</code>: reported here, that long ago</td>
+</tr>
+<tr>
+<td>NEWS AGE</td>
+<td>Bright for fresh news, dim for old</td>
+<td><code>NOW</code>, or <code>6T OLD</code></td>
+</tr>
+<tr>
+<td>MARKET</td>
+<td>The ports that buy the good you carry most of, brightest where it pays best</td>
+<td><code>$54 3T</code>: the price as you heard it, and how old. <code>ORE +40</code>: a shortage, and the extra it should still pay when you could get there</td>
+</tr>
+<tr>
+<td>LAMPS</td>
+<td>Lit and dark lamps, and the sectors whose news they bring faster</td>
+<td><code>LIT</code>, <code>DARK</code>, or <code>3T NOT 7T</code>: how old the news is, and how old it would be without the lamps</td>
+</tr>
+</tbody>
+</table>
+<p>Line 2 is your gauges and the turn: fuel, hull, cargo, credit. <code>F12 H16 C4 $300 TURN 9</code>.</p>
+<hr />
+<h2 id="news-and-the-lamps">News and the lamps</h2>
+<p>A port next door is one turn old; one eight sectors off is eight turns old. Fly toward a port and its news gets fresher two turns at a time. Prices, job boards, the patrol and Sable may all have moved on since the news you have.</p>
+<p>Lit lamps pass news along in a single turn, so a sector near a lit lamp is fresh even when it is far away. A dark lamp can be lit again with a unit of parts, if you fly onto it carrying some.</p>
+<hr />
+<h2 id="the-port">The port</h2>
+<p>Docking takes the turn. While docked, everything is free: buy, sell, refuel, repair, take jobs and pay as much as you like, then choose LEAVE.</p>
+<p>The top two lines are the port and what you owe, then your gauges and the turn. Under them, one line for each thing the port offers. Push up and down to choose, left and right to change the amount, and fire to do it. Each amount starts at the useful one: sell all you carry, buy as much as fits and you can pay for, fill the tank.</p>
+<table>
+<thead>
+<tr>
+<th>Line</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A good, <code>GRAIN AT 42</code></td>
+<td>Buy or sell it. Every 4 units you trade moves the price a step</td>
+</tr>
+<tr>
+<td><code>REFUEL</code></td>
+<td>4 credits a unit</td>
+</tr>
+<tr>
+<td><code>REPAIR</code></td>
+<td>10 credits a point of hull</td>
+</tr>
+<tr>
+<td><code>PAY</code></td>
+<td>At the Counting House: pay down the loan</td>
+</tr>
+<tr>
+<td><code>BIGGER HOLD</code>, <code>BIGGER TANK</code></td>
+<td>At Tonne's Yard, 150 each, once: a hold of 24, a tank of 30</td>
+</tr>
+<tr>
+<td>A job, <code>4 TO PLENTY $180</code></td>
+<td>Carry cargo to another port in time. Jobs for this port are delivered automatically as you dock</td>
+</tr>
+<tr>
+<td><code>SHIP'S LOG</code></td>
+<td>At the Counting House: a code to come back to this game later</td>
+</tr>
+<tr>
+<td><code>LEAVE</code></td>
+<td>Back to the chart, no turn used</td>
+</tr>
+</tbody>
+</table>
+<p>Prices drift every turn. Now and then a port runs short of a good and pays a large extra for it, which falls each turn and as goods are sold into it. The first ship there gets the best of it.</p>
+<hr />
+<h2 id="the-loan">The loan</h2>
+<p>What you owe gains 2% every 5 turns (rounded down). Pay it all at the Counting House by the end of turn 40. If you dock there on turn 40 with the money, you may still pay before you leave.</p>
+<hr />
+<h2 id="the-patrol">The patrol</h2>
+<p>The Ledger's cutter walks its beat between the Counting House and Halfway. When it learns where you are (within 2 sectors), it chases you for three turns. If it ends a turn in your sector, it fines you 50 credits, then leaves you alone for three turns. It leaves a new ship alone for its first three turns.</p>
+<hr />
+<h2 id="sable">Sable</h2>
+<p>Captain Ferro Sable flies the same map by the same rules, owes the Ledger as much as you do, and starts with more working cash. Sable trades and takes jobs, so a shortage or a job you heard of may be gone when you arrive. You see Sable's ship where it was last reported. If word reaches you that Sable has paid in full, you will hear of it. Your game goes on.</p>
+<hr />
+<h2 id="the-crew-and-the-cards">The crew and the cards</h2>
+<p>Now and then, after a turn, an event card comes up: a hail, a knock in the hold, an offer at a port. It shows your gauges at the top, a picture, what has happened and two answers.</p>
+<p>Push left or right to choose an answer; the gauges it would change brighten. Press fire to give it. The pips beside each gauge are that crew member's trust (0 to 3). A crew member whose trust runs out asks to leave the next time you dock; you can pay them to stay.</p>
+<p>Some cards start stories that run over several ports. What you answer is remembered. A port you turn away, a rival you report, a favour you do: it comes back, some turns later, as a card, the cutter on your tail, a shortage, or a debt. A few answers reach the world at once: the patrol hunts you, or leaves you be, or a port runs short of something.</p>
+<hr />
+<h2 id="endings">Endings</h2>
+<p>The game ends when you pay off the loan, when the Ledger takes the ship, when you are stranded with no fuel and no way to get any, when the hull gives way, or when the last of the crew has gone. A few stories end it their own way. The ending's first line says how close a loss came, and its last line is the game's seed and level, so you can compare games or sail the same one again.</p>
+<hr />
+<h2 id="the-ships-log">The ship's log</h2>
+<p>There is no battery save. At the Counting House, with no jobs aboard, choose <code>SHIP'S LOG</code> and press fire for a code of 19 letters and digits. Write it down.</p>
+<p>To come back, choose <code>FROM THE SHIP'S LOG</code> on the title and press fire. Push left and right to move along the code, up and down to change a letter, and fire to sail. You are back at the Counting House with your ship, cargo, money, debt, crew and stories as they were. Prices, jobs, the patrol and Sable start afresh, and the world forgets its grudges and favours. A code with a letter wrong is refused.</p>
+<hr />
+<h2 id="sound">Sound</h2>
+<p>Short cues, one at a time: a rush of engine as you fly, a chime as you dock, three rising notes when a card comes up, a blip when credits change hands, and a few notes when the game ends, rising if you paid and falling if you did not.</p>
+<hr />
+<h2 id="how-this-was-made">How this was made</h2>
+<p>Michael Borck had the idea and sets the direction. The game, its tests and this manual were written with generative AI under his direction. See <a href="ai-use.html"><code>AI-USE.md</code></a> for the full account.</p>
+
+  </article>
+</main>
+
+<div class="bands thin"></div>
+<footer><div class="wrap">
+  <p>Made with the help of generative AI models. <a href="ai-use.html">How AI was used</a>. This page is made from <code>docs/manual.md</code> in the <a href="https://github.com/retroverse-studios/collateral">repository</a>. CC BY-NC-SA 4.0. Atari and Atari 2600 are trademarks of their owner. This is an independent project, not made or endorsed by Atari.</p>
+  <p><a href="https://retroverse.studio/">Retroverse Studios</a></p>
+</div></footer>
+</body>
+</html>

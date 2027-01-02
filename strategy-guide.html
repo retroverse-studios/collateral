@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collateral: Captain's Almanac, Tips &amp; Strategy Guide</title>
+<meta name="description" content="The strategy guide for Collateral, a trading game for the Atari 2600: trade tables, seven rules for beating turn 40, three voyages played through, and story notes marked as spoilers.">
+<meta property="og:title" content="Collateral: Captain's Almanac, Tips &amp; Strategy Guide">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070b12'/%3E%3Cpath d='M16 5 26 25H6Z' fill='%23e6d250'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-strategy-guide">
+<div class="bands"></div>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="index.html">Collateral</a>
+  <nav>
+    <a href="index.html#play">Play</a>
+    <a href="manual.html">Manual</a>
+    <a href="strategy-guide.html">Strategy guide</a>
+    <a href="index.html#print">Print</a>
+    <a href="https://github.com/retroverse-studios/collateral">Source</a>
+  </nav>
+</div></header>
+
+<div class="doc-head"><div class="wrap">
+  <p class="over"><a href="index.html">A trading game for the Atari 2600</a></p>
+  <h1>Collateral: Captain's Almanac, Tips &amp; Strategy Guide</h1>
+  <a class="pdf" href="strategy-guide.pdf" download>Download PDF</a>
+</div></div>
+
+<main class="wrap doc-wrap has-toc">
+  <nav class="toc" aria-label="Contents"><ol><li class="l2"><a href="#1-welcome-to-the-selvage-a-traders-note">1. Welcome to the Selvage (a trader's note)</a></li><li class="l2"><a href="#2-the-numbers-at-a-glance">2. The numbers at a glance</a></li><li class="l2"><a href="#3-trade-routes-and-the-eastern-loop">3. Trade routes and the Eastern Loop</a></li><li class="l2"><a href="#4-seven-practical-rules-for-beating-turn-40">4. Seven practical rules for beating Turn 40</a></li><li class="l2"><a href="#5-three-simulated-voyages">5. Three simulated voyages</a></li><li class="l2"><a href="#6-field-notes-stories-consequences--endings-spoilers">6. Field notes: stories, consequences &amp; endings (SPOILERS)</a></li></ol></nav>
+  <article class="doc">
+<p><em>Compiled from the Counting House's public tariff rolls, Lamp Guild charts, and five hundred simulated voyages on the Selvage.</em></p>
+<p>Everything up to <strong>Field Notes (Spoilers)</strong> is safe to read before your first run. The final section discusses specific event cards, delayed consequences, and story endings.</p>
+<hr />
+<h2 id="1-welcome-to-the-selvage-a-traders-note">1. Welcome to the Selvage (a trader's note)</h2>
+<p>The Ledger will tell you the Selvage is a simple market: nine ports, three goods, forty turns to pay back what you borrowed for the hull. Pell, who used to audit the Ledger's own books before they struck him off, will tell you there are three things the brochure leaves out:</p>
+<ol type="1">
+<li><strong>You never buy or sell on today's prices unless you are already docked.</strong> Every number on the chart is as old as the trip it took to reach you.</li>
+<li><strong>Interest is smaller than you think; wasted turns are larger.</strong> Over forty turns, an untouched loan grows by only about 17%. Making an early trip across the map just to shave $20 in interest usually costs you an entire trade run worth $500.</li>
+<li><strong>Captain Ferro Sable is not decoration.</strong> Sable starts at Nobody's with $800 in pocket and plays the same market you do. If you hear about a fat shortage eight sectors away and dawdle, Sable will drain it before you dock.</li>
+</ol>
+<hr />
+<h2 id="2-the-numbers-at-a-glance">2. The numbers at a glance</h2>
+<p>From 500 simulated games at each difficulty level played by the model's careful captain (the heuristic trader in <code>model/players.py</code>, which sees only stale news just as a human captain does):</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Starting loan</th>
+<th>If left untouched to turn 40</th>
+<th>Careful captain win rate</th>
+<th>Median winning turn</th>
+<th>Sable pays off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>EASY</strong></td>
+<td>$1,000</td>
+<td>$1,168 (+$168)</td>
+<td>88.2%</td>
+<td>Turn 27 (90% by turn 33)</td>
+<td>41.4%</td>
+</tr>
+<tr>
+<td><strong>NORMAL</strong></td>
+<td>$1,250</td>
+<td>$1,462 (+$212)</td>
+<td>75.0%</td>
+<td>Turn 28 (90% by turn 37)</td>
+<td>33.0%</td>
+</tr>
+<tr>
+<td><strong>HARD</strong></td>
+<td>$1,500</td>
+<td>$1,754 (+$254)</td>
+<td>57.8%</td>
+<td>Turn 33 (90% by turn 38)</td>
+<td>26.6%</td>
+</tr>
+</tbody>
+</table>
+<p>The model's oracle (which cheats by seeing future dice rolls) pays off <strong>100%</strong> of EASY seeds, <strong>99%</strong> of NORMAL seeds, and <strong>93%</strong> of HARD seeds. If you lose on NORMAL, the seed was almost certainly winnable — write down the hex seed on the ending screen and try <code>SAIL AGAIN</code> on the title with a different route.</p>
+<hr />
+<h2 id="3-trade-routes-and-the-eastern-loop">3. Trade routes and the Eastern Loop</h2>
+<p>Only three ports produce goods: <strong>Plenty</strong> (grain), <strong>Thin Soup</strong> (ore), and <strong>Tonne's Yard</strong> (parts). Prices wander up to ±9 from their base each turn, and every 4 units traded moves the local price by 1.</p>
+<p>Here are the base margins ranked by <strong>credits per unit per turn</strong> (including 1 turn to dock):</p>
+<h3 id="grain-from-plenty-f6-base-18">Grain from Plenty (<code>F6</code>, base $18)</h3>
+<table>
+<thead>
+<tr>
+<th>Buyer</th>
+<th>Sector</th>
+<th>Base price</th>
+<th>Base margin</th>
+<th>Distance</th>
+<th>Margin / turn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Nobody's</strong></td>
+<td>G4</td>
+<td>$54</td>
+<td><strong>+$36/u</strong></td>
+<td>3</td>
+<td><strong>~$9.0/u</strong></td>
+</tr>
+<tr>
+<td>Thin Soup</td>
+<td>G6</td>
+<td>$30</td>
+<td>+$12/u</td>
+<td>1</td>
+<td>~$6.0/u</td>
+</tr>
+<tr>
+<td>Dry Well</td>
+<td>C8</td>
+<td>$45</td>
+<td>+$27/u</td>
+<td>5</td>
+<td>~$4.5/u</td>
+</tr>
+<tr>
+<td>Halfway</td>
+<td>D5</td>
+<td>$36</td>
+<td>+$18/u</td>
+<td>3</td>
+<td>~$4.5/u</td>
+</tr>
+<tr>
+<td>Fort Patience</td>
+<td>A7</td>
+<td>$48</td>
+<td>+$30/u</td>
+<td>6</td>
+<td>~$4.3/u</td>
+</tr>
+<tr>
+<td>Counting House</td>
+<td>B2</td>
+<td>$42</td>
+<td>+$24/u</td>
+<td>8</td>
+<td>~$2.7/u</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ore-from-thin-soup-g6-base-24">Ore from Thin Soup (<code>G6</code>, base $24)</h3>
+<table>
+<thead>
+<tr>
+<th>Buyer</th>
+<th>Sector</th>
+<th>Base price</th>
+<th>Base margin</th>
+<th>Distance</th>
+<th>Margin / turn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tonne's Yard</strong></td>
+<td>H8</td>
+<td>$51</td>
+<td><strong>+$27/u</strong></td>
+<td>3</td>
+<td><strong>~$6.8/u</strong></td>
+</tr>
+<tr>
+<td>Lantern Row</td>
+<td>E1</td>
+<td>$54</td>
+<td>+$30/u</td>
+<td>7</td>
+<td>~$3.8/u</td>
+</tr>
+<tr>
+<td>Halfway</td>
+<td>D5</td>
+<td>$42</td>
+<td>+$18/u</td>
+<td>4</td>
+<td>~$3.6/u</td>
+</tr>
+<tr>
+<td>Counting House</td>
+<td>B2</td>
+<td>$48</td>
+<td>+$24/u</td>
+<td>9</td>
+<td>~$2.4/u</td>
+</tr>
+</tbody>
+</table>
+<h3 id="parts-from-tonnes-yard-h8-base-30">Parts from Tonne's Yard (<code>H8</code>, base $30)</h3>
+<table>
+<thead>
+<tr>
+<th>Buyer</th>
+<th>Sector</th>
+<th>Base price</th>
+<th>Base margin</th>
+<th>Distance</th>
+<th>Margin / turn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Dry Well</strong></td>
+<td>C8</td>
+<td>$57</td>
+<td><strong>+$27/u</strong></td>
+<td>5</td>
+<td><strong>~$4.5/u</strong></td>
+</tr>
+<tr>
+<td>Plenty</td>
+<td>F6</td>
+<td>$48</td>
+<td>+$18/u</td>
+<td>4</td>
+<td>~$3.6/u</td>
+</tr>
+<tr>
+<td>Nobody's</td>
+<td>G4</td>
+<td>$51</td>
+<td>+$21/u</td>
+<td>5</td>
+<td>~$3.5/u</td>
+</tr>
+<tr>
+<td>Fort Patience</td>
+<td>A7</td>
+<td>$60</td>
+<td>+$30/u</td>
+<td>8</td>
+<td>~$3.3/u</td>
+</tr>
+<tr>
+<td>Lantern Row</td>
+<td>E1</td>
+<td>$54</td>
+<td>+$24/u</td>
+<td>10</td>
+<td>~$2.2/u</td>
+</tr>
+<tr>
+<td>Halfway</td>
+<td>D5</td>
+<td>$45</td>
+<td>+$15/u</td>
+<td>7</td>
+<td>~$1.9/u</td>
+</tr>
+</tbody>
+</table>
+<h3 id="the-strongest-opening-on-the-board">The strongest opening on the board</h3>
+<p>You start at <strong>Halfway (<code>D5</code>)</strong> with <strong>$300</strong> and <strong>12 fuel</strong>. Plenty (<code>F6</code>) is only 3 sectors away.</p>
+<ul>
+<li><strong>Step 1:</strong> Plot a course straight to <strong>Plenty</strong> (arrive turn 4), dock, and buy a full hold of <strong>grain</strong> (16 units at ~$18 ≈ $288).</li>
+<li><strong>Step 2:</strong> Haul 3 sectors north to <strong>Nobody's (<code>G4</code>)</strong>. Selling 16 grain there at ~$54 turns $300 into <strong>$850–$950</strong> by turn 8 — and Nobody's sits far from the Ledger's patrol beat.</li>
+<li><strong>Step 3 (the Eastern Loop):</strong> From Nobody's, either grab a fat job heading northwest toward the <strong>Counting House</strong>, or drop 2 sectors south to <strong>Thin Soup (<code>G6</code>)</strong>, fill up on <strong>ore</strong>, and haul 3 sectors southeast to <strong>Tonne's Yard (<code>H8</code>)</strong> for another <strong>+$400 to +$600</strong>.</li>
+</ul>
+<p>Two clean eastern runs plus one or two jobs heading toward <code>B2</code> will clear a NORMAL loan with ten turns to spare.</p>
+<hr />
+<h2 id="4-seven-practical-rules-for-beating-turn-40">4. Seven practical rules for beating Turn 40</h2>
+<ol type="1">
+<li><strong>Keep working capital; pay the loan in one or two trips.</strong> Interest is 2% every 5 turns. On NORMAL, waiting until turn 25–30 to pay in one lump sum costs only ~$150 extra, whereas burning 12 turns flying empty to the Counting House at turn 15 costs you a $500 cargo run. Only visit the Counting House early if a job or a shortage already pays for the trip there.</li>
+<li><strong>Use <code>MARKET</code> for shortage forecasts, not guesswork.</strong> A shortage starts at <strong>+$40/unit</strong> and falls by <strong>$4 every turn</strong> (and $2 per unit sold into it). When you press <code>SELECT</code> to the <code>MARKET</code> overlay and put the cursor on a port, Line 1 already subtracts the news age <em>and</em> your flight time (<code>ORE +24</code>). If it still shows <code>+16</code> or better, it is worth chasing — unless Sable was last reported next door to it.</li>
+<li><strong>Relight dark lamps if you are passing by with parts.</strong> With only two starting lamps lit, average news delay across the map is <strong>4.8 to 5.2 turns</strong>. With all four lit it drops to <strong>3.76 turns</strong>. Carry 1 unit of parts out of Tonne's Yard if you plan to cross the southern lamps (<code>C7</code> or <code>G7</code>): stepping onto a dark lamp triggers Wren's repair card (<code>+1</code> Wren trust, fresher market and patrol reports for the rest of the game).</li>
+<li><strong>Stay out of the Counting House–Halfway corridor when you can.</strong> The Ledger's patrol cutter walks between <code>B2</code> and <code>D5</code>. Check the <code>DANGER</code> overlay before crossing the middle of the map: red is where it was last seen, amber is how far it could have moved since. One fine is only $50, but four or five fines quietly eat your margin (see Voyage 3 below).</li>
+<li><strong>Respect the Choir (<code>B4</code>, <code>C4</code>, <code>B5</code>).</strong> Each Choir sector costs <strong>2 fuel</strong> and flips a 50/50 coin to take <strong>2 hull</strong> ($20 in repairs). Multi-sector course plotting automatically skirts the Choir whenever an equal-length clear step exists — only enter it deliberately if you want Moss's Choir event.</li>
+<li><strong>Stack jobs onto routes you are already flying.</strong> Job pay scales with distance and cargo (<code>9 × distance × (units + 4)</code>), and you can hold up to four jobs at once. A 4-unit job from Tonne's Yard to the Counting House pays <strong>~$864</strong> — more than half a NORMAL loan — and still leaves 12 units of hold free for goods. Always check the due turn before taking one: late deliveries pay nothing.</li>
+<li><strong>Tonne's Yard upgrades are situational.</strong> <code>BIGGER HOLD</code> ($150 for +8 cargo) pays for itself in a single grain or ore run <em>only</em> if you buy it before turn 20 and still have at least two full runs left. <code>BIGGER TANK</code> ($150 for +10 fuel) is rarely needed on NORMAL unless you plan long diagonal runs without refuelling.</li>
+</ol>
+<hr />
+<h2 id="5-three-simulated-voyages">5. Three simulated voyages</h2>
+<p>Every voyage below was played by the Python model's careful captain on <strong>NORMAL ($1,250 loan)</strong> with full rules, patrol, event cards, and rival Captain Sable active.</p>
+<h3 id="voyage-1--the-textbook-sprint-seed-000a">Voyage 1 — The textbook sprint (<code>SEED 000A</code>)</h3>
+<p><strong>Result:</strong> <code>PAID</code> on <strong>Turn 17</strong>, <strong>$333</strong> cash left, <strong>1</strong> patrol fine, Sable still in debt.</p>
+<ul>
+<li><strong>T02:</strong> Moss grows over the fuel gauge; captain leaves it (<code>+1</code> Moss trust, <code>-1</code> fuel).</li>
+<li><strong>T04–T05:</strong> Docks at <strong>Plenty (<code>F6</code>)</strong>, buys <strong>16 grain</strong> ($300 → $92).</li>
+<li><strong>T08–T09:</strong> Docks at <strong>Nobody's (<code>G4</code>)</strong>. Takes the wet-coat crate job for <strong>+$150</strong> upfront, sells all 16 grain into a hot market (<strong>$242 → $1,170</strong>!), and picks up a <strong>5-unit job to Counting House</strong> paying <strong>$567</strong> (due T20).</li>
+<li><strong>T11:</strong> Patrol catches the ship at <code>E3</code> (<code>-$50</code>).</li>
+<li><strong>T16–T17:</strong> Docks at <strong>Counting House (<code>B2</code>)</strong>, delivers the job (<strong>$1,092 → $1,659</strong>), and pays off the full <strong>$1,326</strong> loan on Turn 17 — 23 turns ahead of deadline.</li>
+</ul>
+<p><strong>Takeaway:</strong> The Plenty → Nobody's grain run plus one Counting House return job can win a game in under twenty turns. Do not overthink a clean seed.</p>
+<hr />
+<h3 id="voyage-2--the-eastern-loop--sable-race-seed-001f">Voyage 2 — The Eastern Loop &amp; Sable race (<code>SEED 001F</code>)</h3>
+<p><strong>Result:</strong> <code>PAID</code> on <strong>Turn 32</strong>, <strong>$534</strong> cash left, <strong>2</strong> patrol fines, <strong>Sable paid first on Turn 22</strong>.</p>
+<ul>
+<li><strong>T04–T09:</strong> Classic opening — <strong>Plenty</strong> (16 grain) → <strong>Nobody's</strong> (takes crate <code>+$150</code>, sells grain for $752, grabs a $432 job to Dry Well). Takes a $50 patrol fine at <code>G4</code>.</li>
+<li><strong>T11–T16:</strong> Pivots straight into the second half of the Eastern Loop: docks at <strong>Thin Soup (<code>G6</code>)</strong>, buys <strong>14 ore</strong>, pays $100 to clear Tonne's scrap order along the way, sells all 14 ore at <strong>Tonne's Yard (<code>H8</code>)</strong> ($484 → $1,198), and grabs an <strong>$864 job to Counting House</strong> (due T35).</li>
+<li><strong>T19–T22:</strong> The crate starts knocking — opens it and lets <strong>Bit</strong> stay (<code>+1</code> Tonne trust). At <strong>Dry Well (<code>C8</code>)</strong>, the buyer sees the empty box; the captain shows him out (<code>-3</code> hull instead of paying $150 back). Delivers the Dry Well job late (T22 vs due T21 — zero pay!), so the $864 Counting House job is now the whole run.</li>
+<li><strong>T26–T27:</strong> Another $50 patrol fine at <code>A5</code>. Word arrives that <strong>Sable paid off on Turn 22</strong>; the crew raises a glass (<code>-$20</code>, <code>+1</code> Pell trust).</li>
+<li><strong>T31–T32:</strong> Docks at <strong>Counting House</strong>, declines the Ledger's desk offer, delivers the $864 job (<strong>$1,076 → $1,940</strong>), and clears <strong>$1,406</strong> with $534 left over.</li>
+</ul>
+<p><strong>Takeaway:</strong> Two lessons in one run: (1) chaining <strong>Plenty → Nobody's → Thin Soup → Tonne's Yard</strong> generates huge cash even when you eat fines, a scrap fee, and a missed job deadline; (2) <strong>Sable winning the race does not end your game</strong> — stay steady and finish your contract.</p>
+<hr />
+<h3 id="voyage-3--death-by-five-fines-seed-0016">Voyage 3 — Death by five fines (<code>SEED 0016</code>)</h3>
+<p><strong>Result:</strong> <code>SEIZED</code> on <strong>Turn 41</strong>, <strong>$208 short</strong>, <strong>5</strong> patrol fines, Sable did not pay.</p>
+<ul>
+<li><strong>T04–T09:</strong> Great start — Plenty (12 grain) → Nobody's (<code>+$150</code> crate, sells grain to $906, takes $441 job to Counting House).</li>
+<li><strong>T11–T17:</strong> Pays $100 for Tonne's scrap order, takes a $50 patrol fine at <code>D2</code>, docks at <strong>Counting House</strong> on T16, delivers the job ($1,157), and <strong>pays $797 down early</strong> (reducing owed from $1,326 to $529, leaving only $360 in pocket).</li>
+<li><strong>T18–T31:</strong> Stuck hovering around the middle of the map with thin cash, the ship crosses the patrol corridor over and over — taking <strong>four more patrol fines</strong> (<code>C3</code>, <code>Halfway</code>, <code>D2</code>, <code>Lantern Row</code>: another <strong>-$200</strong>!) while chasing a small $270 job to Lantern Row instead of rebuilding cargo capital in the east.</li>
+<li><strong>T36–T37:</strong> Docks at <strong>Counting House</strong>, refuses the desk, pays the remaining $366 — leaving <strong>$204</strong> owed ($208 after T40 interest) with $0 cash and 3 turns left. Seized on Turn 41.</li>
+</ul>
+<p><strong>Takeaway:</strong> Five patrol fines (<strong>$250</strong>) exceeded the entire <strong>$208</strong> shortfall. Paying down half the loan on Turn 17 starved the hold of buying cash right when a single 16-unit grain run would have ended the game cleanly.</p>
+<hr />
+<h2 id="6-field-notes-stories-consequences--endings-spoilers">6. Field notes: stories, consequences &amp; endings (SPOILERS)</h2>
+<blockquote>
+<p><strong>Spoiler warning:</strong> Stop reading here if you want to discover the Selvage's story cards and twelve endings on your own.</p>
+</blockquote>
+<h3 id="the-four-main-story-arcs">The four main story arcs</h3>
+<ol type="1">
+<li><strong>The war that ended (<code>Fort Patience</code> → <code>Counting House</code> → <code>Fort Patience</code>):</strong> Dock at Fort Patience (<code>A7</code>) and tell the Major the war is over, then offer to fetch stamped proof. Buy the treaty at the Counting House for <strong>$120</strong> and bring it back to Fort Patience. Offering a lift home pays <strong>+$500</strong> (<code>+1</code> Wren trust) and unlocks the special <strong>peace</strong> victory ending.</li>
+<li><strong>The crate (<code>Nobody's</code> → open space → <code>Dry Well</code>):</strong> At Nobody's (turns 3–32), taking the crate pays <strong>+$150</strong> upfront. Delivering it unopened to Dry Well pays a <strong>+$100</strong> bonus (or <code>+1</code> Pell trust). If it starts knocking in space and you open it, <strong>Bit</strong> the small robot climbs out — letting Bit stay unlocks special Bit endings (both win and loss!), though the Dry Well buyer will demand $150 back or knock 3 off your hull.</li>
+<li><strong>Wren's sealed packet (open space → <code>Dry Well</code>):</strong> Between turns 5 and 30, agree to deliver Wren's 12-year-old packet to Dry Well for trust (<code>+1</code> to <code>+2</code>) and <strong>+$60</strong>.</li>
+<li><strong>Moss's Choir map (<code>The Choir</code> → <code>The Wake</code>):</strong> Flying through the Choir with Moss aboard can draw a map card. Following it into the Wake's current sector lets you cut <strong>+4 parts</strong> out of a wreck at the cost of <code>-3</code> hull.</li>
+</ol>
+<h3 id="delayed-world-consequences-decisions-30">Delayed world consequences (Decisions 30)</h3>
+<p>Several answers change the live world or come back turns later:</p>
+<ul>
+<li><strong>Thin Soup's grain (<code>docked THIN SOUP</code> with ≥ 4 grain):</strong> Giving them 4 grain earns crew trust and a later freighter hail offering either <strong>10 turns of patrol immunity</strong> or <strong>+6 fuel</strong>. Turning them away triggers an immediate <strong>grain shortage at Thin Soup</strong> (which a ruthless captain can sell into!) — but Thin Soup later reports you to the Ledger (<code>patrol +8</code> or a $100 apology).</li>
+<li><strong>Sable's loan &amp; tip:</strong> Lending Sable <strong>$100</strong> boosts Sable's credit (helping it in the race), but Sable's mate later repays your $100 <em>plus</em> creates a <strong>parts shortage at Fort Patience</strong> that you hear of first.</li>
+<li><strong>Reporting Sable at the Counting House:</strong> Turning Sable in knocks <strong>$200</strong> off Sable's cash and pays you <strong>$50</strong>, but Sable later sets the patrol cutter on you (<code>patrol +10</code> or <code>$150</code> bribe).</li>
+<li><strong>The Harbourmaster's dispatch (<code>Halfway</code> → <code>Fort Patience</code> or <code>Nobody's</code>):</strong> Deliver it to Fort Patience for <strong>$200</strong> or a <strong>15-turn patrol pass (+$60)</strong> — or sell it at Nobody's for <strong>$300</strong> (just don't expect the Counting House to forget; the Ledger adds <strong>$300</strong> to your loan when you dock there).</li>
+<li><strong>Pell's Ledger error:</strong> Keeping quiet shaves <strong>$50</strong> off your loan immediately, but a cutter auditor may catch up later (<code>+$100</code> to your loan or <code>-3</code> Pell trust).</li>
+</ul>
+<h3 id="all-twelve-endings">All twelve endings</h3>
+<ul>
+<li><strong>PAID (4 variants):</strong> With peace at Fort Patience; after Sable paid first; with Bit aboard; or standard crew victory.</li>
+<li><strong>SEIZED (3 variants):</strong> With Bit left behind; with Sable buying <em>Collateral</em> at auction; or standard drink at Halfway.</li>
+<li><strong>STRANDED / BROKE UP / ALONE:</strong> Zero fuel with no way to refuel; zero hull; or all four crew members gone.</li>
+<li><strong>NOBODY'S / CLERK (2 story bail-outs):</strong> Late in the game (turn 28+ at Nobody's or turn 32+ at Counting House) while still owing $400+, you can walk away from the race — settle permanently on Nobody's, or sign on for a desk job at the Ledger.</li>
+</ul>
+
+  </article>
+</main>
+
+<div class="bands thin"></div>
+<footer><div class="wrap">
+  <p>Made with the help of generative AI models. <a href="ai-use.html">How AI was used</a>. This page is made from <code>docs/strategy-guide.md</code> in the <a href="https://github.com/retroverse-studios/collateral">repository</a>. CC BY-NC-SA 4.0. Atari and Atari 2600 are trademarks of their owner. This is an independent project, not made or endorsed by Atari.</p>
+  <p><a href="https://retroverse.studio/">Retroverse Studios</a></p>
+</div></footer>
+</body>
+</html>

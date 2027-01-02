@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How AI was used to make Collateral</title>
+<meta name="description" content="Some people in the Atari 2600 scene would rather not play or support games made with AI. This page is here so they can decide with the facts in front of them. It will be updated as the game is built.">
+<meta property="og:title" content="How AI was used to make Collateral">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070b12'/%3E%3Cpath d='M16 5 26 25H6Z' fill='%23e6d250'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ai-use">
+<div class="bands"></div>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="index.html">Collateral</a>
+  <nav>
+    <a href="index.html#play">Play</a>
+    <a href="manual.html">Manual</a>
+    <a href="strategy-guide.html">Strategy guide</a>
+    <a href="index.html#print">Print</a>
+    <a href="https://github.com/retroverse-studios/collateral">Source</a>
+  </nav>
+</div></header>
+
+<div class="doc-head"><div class="wrap">
+  <p class="over"><a href="index.html">A trading game for the Atari 2600</a></p>
+  <h1>How AI was used to make Collateral</h1>
+  
+</div></div>
+
+<main class="wrap doc-wrap">
+  
+  <article class="doc">
+<p>Some people in the Atari 2600 scene would rather not play or support games made with AI. This page is here so they can decide with the facts in front of them. It will be updated as the game is built.</p>
+<h2 id="what-generative-ai-models-did">What generative AI models did</h2>
+<ul>
+<li>Wrote the brief, the spec, the list of decisions, the setting notes, the prior-art notes and the manual, in <a href="brief.html"><code>BRIEF.md</code></a> and <a href="https://github.com/retroverse-studios/collateral/tree/main/docs"><code>docs/</code></a>.</li>
+<li>Wrote the rules model in Python (<a href="https://github.com/retroverse-studios/collateral/tree/main/model"><code>model/</code></a>): the game, the news, the event cards, the rival captain Sable, and the captains that play it.</li>
+<li>Wrote the game cartridge in 6502 assembly (<a href="https://github.com/retroverse-studios/collateral/tree/main/rom"><code>rom/</code></a>), its sound effects, and the Python tools that make its font, map, title, pictures and packed deck.</li>
+<li>Wrote the event cards and endings in <a href="https://github.com/retroverse-studios/collateral/blob/main/deck/deck.toml"><code>deck/deck.toml</code></a>: the story text and each card's effects.</li>
+<li>Wrote the chart test ROM described in <a href="https://github.com/retroverse-studios/collateral/tree/main/m0/chart"><code>m0/chart/</code></a>, and the mock-up screens drawn by the scripts in <a href="https://github.com/retroverse-studios/collateral/tree/main/tools"><code>tools/</code></a>.</li>
+<li>Wrote the tests, the README and the landing page (<a href="https://github.com/retroverse-studios/collateral/blob/main/index.html"><code>index.html</code></a>), and the strategy guide. The site's pages for the manual, the guide and the other documents are made from the files in this repo with <a href="https://github.com/retroverse-studios/landing-kit">landing-kit</a>.</li>
+<li>Generated the base paintings for the box, cartridge labels and movie poster locally using <code>limn</code> (SwarmUI + SDXL <code>juggernautXL_v9</code>), documented with prompts and seeds in <a href="art.html"><code>art/README.md</code></a>; composed the print PDFs and PNGs in <a href="https://github.com/retroverse-studios/collateral/blob/main/tools/print_art.py"><code>tools/print_art.py</code></a>.</li>
+</ul>
+<p>The lab kit in <a href="https://github.com/retroverse-studios/collateral/tree/main/kit"><code>kit/</code></a> is copied unchanged from <a href="https://github.com/retroverse-studios/atari-lab-kit">atari-lab-kit</a>, another of my projects. It was also made with generative AI models.</p>
+<h2 id="what-i-did">What I did</h2>
+<p>I had the idea and I set the direction. <a href="decisions.html"><code>docs/decisions.md</code></a> records the choices I made along the way, such as levels, games that are never the same twice, and a better model of a good player. I check the work by playing it. I do not review the code line by line; the automated checks below do that job. I am a long-time watcher of the scene, not a 2600 expert.</p>
+<h2 id="the-trailer">The trailer</h2>
+<p>The trailer at the top of the game's page was made with <a href="https://github.com/retroverse-studios/trailerwright">Trailerwright</a>. The gameplay in it is recorded from the cartridge, played by a program. Generative AI models wrote the narration and made the paintings, the music and the voice. Michael Borck chose the style, watched the first versions of the studio's trailers and asked for changes. <a href="https://trailerwright.retroverse.studio/making-trailers.html">How the trailers are made</a>.</p>
+<h2 id="the-song">The song</h2>
+<p><em>The Bank Holds the Ship</em>, the song on the game's page, is not in the cartridge. Generative AI models wrote its words, from the cartridge's manual and README, and made its music and singing. Michael Borck picked it by ear from three takes. <a href="https://third-voice.retroverse.studio/making-of.html">How the song was made</a> is told in the Third Voice project, which keeps a song for each game.</p>
+<h2 id="what-ai-did-not-make">What AI did not make</h2>
+<ul>
+<li>The tools the game is built and run with were written by people: the <a href="https://dasm-assembler.github.io/">dasm</a> assembler, the <a href="https://stella-emu.github.io/">Stella</a> emulator, Python and Pillow.</li>
+<li>The browser player in <a href="https://github.com/retroverse-studios/collateral/tree/main/play"><code>play/</code></a> is Stellerator, from the 6502.ts project by Christian Speckner and contributors, release 1.1.2, unchanged. See <a href="stellerator-licence.html"><code>play/LICENSE-stellerator.md</code></a>.</li>
+<li>The earlier trading games this one learns from are listed with their authors in <a href="prior-art.html"><code>docs/prior-art.md</code></a>. Some facts there are marked "not checked".</li>
+</ul>
+<h2 id="how-the-work-is-checked">How the work is checked</h2>
+<ul>
+<li>I have played Collateral in Stella, in the browser, and from a Harmony cartridge on a real Atari 2600, at each stage as it was built. I also have an UnoCart and a Wi-Fi cartridge, and will test on those next.</li>
+<li>The Python model is the reference for the rules. It has 28 tests of its own (<code>model/test_model.py</code>), and it plays many whole games with captains from careless to an oracle to show how games end at each level.</li>
+<li><code>make test</code> in <code>rom/</code> plays the cartridge with the joystick beside the model. After every push it compares the game's state, the ledger, every line of text on screen and every dot of the chart with the model.</li>
+<li>The build stops if a card in the deck can never be shown or an ending can never be reached.</li>
+<li><code>kit/tools/check_page.py</code> checks in headless Chrome that the browser player starts the ROM.</li>
+<li>Mistakes may remain. If you find one, please <a href="https://github.com/retroverse-studios/collateral/issues">open an issue</a> or send a pull request.</li>
+</ul>
+<h2 id="the-project-history">The project history</h2>
+<p>Every commit so far carries a co-author line that names the model which helped. Treat the whole of Collateral as made with AI help.</p>
+
+  </article>
+</main>
+
+<div class="bands thin"></div>
+<footer><div class="wrap">
+  <p>Made with the help of generative AI models. <a href="ai-use.html">How AI was used</a>. This page is made from <code>AI-USE.md</code> in the <a href="https://github.com/retroverse-studios/collateral">repository</a>. CC BY-NC-SA 4.0. Atari and Atari 2600 are trademarks of their owner. This is an independent project, not made or endorsed by Atari.</p>
+  <p><a href="https://retroverse.studio/">Retroverse Studios</a></p>
+</div></footer>
+</body>
+</html>

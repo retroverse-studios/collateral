@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collateral, a brief</title>
+<meta name="description" content="A turn-based strategy game for the Atari 2600. You captain one mortgaged ship and its crew on the outer edge of settled space, an 8 by 8 map of sectors. You take jobs, keep the ship flying, and…">
+<meta property="og:title" content="Collateral, a brief">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070b12'/%3E%3Cpath d='M16 5 26 25H6Z' fill='%23e6d250'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-brief">
+<div class="bands"></div>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="index.html">Collateral</a>
+  <nav>
+    <a href="index.html#play">Play</a>
+    <a href="manual.html">Manual</a>
+    <a href="strategy-guide.html">Strategy guide</a>
+    <a href="index.html#print">Print</a>
+    <a href="https://github.com/retroverse-studios/collateral">Source</a>
+  </nav>
+</div></header>
+
+<div class="doc-head"><div class="wrap">
+  <p class="over"><a href="index.html">A trading game for the Atari 2600</a></p>
+  <h1>Collateral, a brief</h1>
+  
+</div></div>
+
+<main class="wrap doc-wrap">
+  
+  <article class="doc">
+<p>A turn-based strategy game for the Atari 2600. You captain one mortgaged ship and its crew on the outer edge of settled space, an 8 by 8 map of sectors. You take jobs, keep the ship flying, and try to pay off the loan before a rival crew or the bank gets the better of you. The game is named after the ship, <em>Collateral</em>, because it is. Its page will be collateral.retroverse.studio.</p>
+<p><strong>Status, 2026-12-29:</strong> kept as the original design brief. The game itself is built through M7 and v1.1 polish (<code>rom/</code>, <code>model/</code>, <code>deck/</code>, <code>docs/decisions.md</code>). Where this brief differs from <code>docs/decisions.md</code> (for example colour, port turns, and dropping news as cargo), <code>decisions.md</code> is newer.</p>
+<p>The idea came from <code>docs/00-original-concept.md</code>, a note that covers three games. This is game 1 of that note and the one to build first.</p>
+<h2 id="what-is-settled">What is settled</h2>
+<p>Michael settled these on 2026-11-29.</p>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One ship and a crew, not fleets</td>
+<td>It suits the setting, puts the ROM into story, and needs no clever computer player</td>
+</tr>
+<tr>
+<td>A computer-run rival ship that plays by the player's rules</td>
+<td>It gives an opponent without a fleet commander to write and balance</td>
+</tr>
+<tr>
+<td>A second player may take the rival's ship later</td>
+<td>Not in the first build. See "The rival" for the one thing to do now</td>
+</tr>
+<tr>
+<td>No ARM chip</td>
+<td>With one, the cartridge does the thinking and the Atari only drives the screen. Extra ROM and RAM are fine, because the console's 6507 still does every sum</td>
+</tr>
+<tr>
+<td>One colour and a detailed picture</td>
+<td>He prefers detail to colour. Shade with patterns of lit and unlit dots</td>
+</tr>
+</tbody>
+</table>
+<h2 id="why-this-one-first">Why this one first</h2>
+<p>Nothing on the screen moves by itself. The picture changes only when the player acts, and that is the case the lab kit's 96 by 80 picture was made for. SwipeVerse already proved the kit can carry a whole game this way, so most of the display work exists.</p>
+<h2 id="what-exists-already">What exists already</h2>
+<p><em>Stellar Track</em>, which Atari made for Sears around 1980, is the 1971 mainframe <em>Star Trek</em> game squeezed onto a 2600. You hunt enemies sector by sector and read cramped text. Nothing on the 2600 that I could find is about one ship, a crew and jobs. Two web searches prove little. Search AtariAge properly before the spec claims this is a first.</p>
+<h2 id="the-game">The game</h2>
+<p>The setting is in <code>docs/setting-ideas.md</code>: the Selvage, the ship <em>Collateral</em>, a crew of four, twelve places and twelve story lines. The tone is Firefly's frame with Guardians of the Galaxy's humour, on the old Star Trek game's board. Every name is original. Treat that file as material to choose from. The spec decides how much of it fits.</p>
+<p><strong>A turn.</strong> Move a sector, scan, dock, trade, or take a job. Jobs are hauling, carrying news, ferrying a passenger, salvage, relighting a beacon, and cargo you are paid not to open.</p>
+<p><strong>Gauges.</strong> Fuel, hull, cargo, credit, and the crew's trust. Each crew member looks after one. Run one to nothing and the game ends or a crew member leaves.</p>
+<p><strong>The pressure.</strong> There are three sources, and all three are simple rules.</p>
+<ul>
+<li>The loan. Pay off the ship within a set number of turns or the bank takes it.</li>
+<li>The patrol. A cutter that moves a sector a turn and fines what it catches.</li>
+<li>The rival. See below.</li>
+</ul>
+<p><strong>Old news.</strong> News travels at the speed of a ship. A report from eight sectors away is eight turns old. The job board, prices and distress calls are all stale by distance, and news is a cargo you can carry and sell. A chain of lit beacons passes news along in one turn, so relighting dark beacons is a goal on the map. This rule is what makes the game its own. Keep it if anything has to go.</p>
+<p><strong>Events.</strong> Each turn the game finds the event cards that match the place, the gauges and the story flags, and picks one with a seeded coin. A card is a few lines and two answers, the shape SwipeVerse uses.</p>
+<p>A game should last about 20 minutes. The cartridge's RAM forgets everything at power off, so there is no saved game.</p>
+<h2 id="the-rival">The rival</h2>
+<p>Captain Ferro Sable flies a second ship on the same map. Sable takes jobs, moves a sector a turn, and races the player to ports. The computer runs Sable in the first build.</p>
+<p>Write Sable's turn so that it produces the same moves a joystick would: a direction, or a choice from a menu. The game then applies those moves through the code that applies the player's. Three things follow.</p>
+<ul>
+<li>Sable cannot cheat, because Sable has no rules of its own.</li>
+<li>The Python model can play both ships, which is how the game gets tested.</li>
+<li>A second player can replace the computer later by reading the other joystick in the same place.</li>
+</ul>
+<p>Do nothing else for two players now. One catch to remember for later: both players would see one screen, so each side's own stale news cannot stay secret without a turn where the other player looks away.</p>
+<h2 id="how-it-works-underneath">How it works underneath</h2>
+<p>There are three layers, and only the middle one does sums.</p>
+<ol type="1">
+<li><strong>Tables in ROM.</strong> The map, ports, base prices, the job list and every event card. Looked up, never worked out.</li>
+<li><strong>Rules that run each turn.</strong> Fuel burned, loan interest, prices drifting, news ageing, the patrol and the rival moving. About a dozen small rules in whole numbers.</li>
+<li><strong>The event picker.</strong> Described above.</li>
+</ol>
+<p>The game feels rich when the cards read the numbers. The same card plays one way with grain in the hold and another way without.</p>
+<p>Memory is not the limit. A whole game's state is a few hundred bytes. The limit is ROM for words. An event card is about 100 bytes, so a few hundred should fit in 128K beside the code. That is an estimate until a build measures it.</p>
+<h2 id="the-screen">The screen</h2>
+<p>The concept note proposes four panels of 48 by 40 dots: map, stats, resources, comms. The sums hold. An 8 by 8 map at 6 by 5 dots a cell is 48 by 40. With one ship, stats and resources are one panel of gauges, which frees a panel for a picture of the port or the crew member speaking.</p>
+<p>Facts from the kit that shape the layout:</p>
+<ul>
+<li><strong>One colour a row, across the whole width.</strong> That is fine, since one colour is the choice. Row colour is a free extra from SwipeVerse's kernel. One use is to dim old news and brighten fresh.</li>
+<li><strong>Text lines are 8 rows apart in the kit</strong>, so a 40-row panel holds 5 lines of 12 characters. The note says 6. Six needs a tighter text routine.</li>
+<li><strong>The picture flickers at 30 Hz</strong>, because each frame draws half the columns. Stella needs phosphor on. A player looks at this screen for 20 minutes, so judge the flicker early on a real mock.</li>
+<li><strong>M and W take two cells each</strong> in SwipeVerse's font. Short names help.</li>
+</ul>
+<p>Shade pictures with patterns of lit and unlit dots. <code>../wake-diver/BRIEF.md</code> has the notes on shading and what to test. Draw pictures by hand at this size. SwipeVerse found that paintings shrunk down came out as noise.</p>
+<p>Draw the layouts as pictures in Python before any assembly. Compare the note's two by two against a full-width map with a strip under it, and pick by eye.</p>
+<h2 id="machine">Machine</h2>
+<ul>
+<li>A 3E cartridge. ROM in 2K slices, RAM in 1K banks, no processor in the cartridge.</li>
+<li>The lab kit, copied in unchanged. Read <code>../atari-lab-kit/KIT.md</code>.</li>
+<li>A room gets 86 bytes of its own. The map, the news each port last sent and the story flags go in cartridge RAM, where 31 banks sit unused.</li>
+<li>About 3,600 cycles of work before the picture and 3,200 after, each frame. A turn's rules and the rival's move have to be cut into units that fit. A turn may take several frames.</li>
+</ul>
+<p><code>../many-worlds/docs/how-it-works.md</code> shows how SwipeVerse added a colour per row to the kit's kernel, a wider M and W to its font, and a deck of cards with endings. Start from that cartridge's kernel and card code, not from the bare kit.</p>
+<h2 id="how-to-prove-it-works">How to prove it works</h2>
+<p>Follow the kit's pattern. Write the rules as a Python model in whole numbers, drive the ROM with the joystick, and compare the two exactly, every turn.</p>
+<p>The model has a second use. Play it thousands of times, with a careful player and a careless one against Sable. That shows whether the loan can be paid from every start, whether each story line can reach an ending, and how long a game runs.</p>
+<p>Story lines need flags, which record what has happened. SwipeVerse put flags off until a proof could show every deck can still be finished. See <code>../swipeverse/docs/deck-state-roadmap.md</code>. The same rule holds here: add no flag or rule the model cannot check.</p>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li>How many turns is the loan, and what else ends a game?</li>
+<li>Five gauges or four? SwipeVerse stacks four.</li>
+<li>Which story lines go in the first build? I would start with the loan, the war that ended, and the rival.</li>
+<li>Is the map fixed with a seeded shuffle of jobs, or generated?</li>
+<li>How clever is Sable? Start with "take the best-paid job in reach" and measure.</li>
+<li>Tunes for the crew. The kit has no sound driver, so this is new work.</li>
+<li>Voice commands through Hey Stella. The game must play fully on a joystick first.</li>
+<li>None left on the maze game. Michael settled on 2026-11-29 that <code>../wake-diver</code> is set in the Selvage too, boarding wrecks in the Wake. The two share places and names, and nothing passes between the cartridges. A change to a place or a name here has to be made there as well.</li>
+</ol>
+<h2 id="next-step">Next step</h2>
+<p>Write <code>docs/01-spec.md</code> and start <code>docs/decisions.md</code>, in the shape <code>../cartographer</code> uses. Put the settled choices above in as the first decisions. Another model may write the code, so the spec has to stand alone. Cycle and byte figures in it are targets until a build measures them.</p>
+<p>Writing here follows the plain-writing rules: no em dashes, plain words, sentence-case headings.</p>
+
+  </article>
+</main>
+
+<div class="bands thin"></div>
+<footer><div class="wrap">
+  <p>Made with the help of generative AI models. <a href="ai-use.html">How AI was used</a>. This page is made from <code>BRIEF.md</code> in the <a href="https://github.com/retroverse-studios/collateral">repository</a>. CC BY-NC-SA 4.0. Atari and Atari 2600 are trademarks of their owner. This is an independent project, not made or endorsed by Atari.</p>
+  <p><a href="https://retroverse.studio/">Retroverse Studios</a></p>
+</div></footer>
+</body>
+</html>
